@@ -1001,6 +1001,19 @@ constexpr KeyModifiers command{.control = true};
 constexpr KeyModifiers shifted{.shift = true, .control = true};
 #endif
 
+// Use for every row of a menu that contains toggles. HuxerUI uses the same
+// themed size and gap for a leading icon and a check, but omits unchecked marks.
+MenuItem CheckColumnItem(StringVariant label, std::function<void()> action,
+                         std::optional<bool> checked = std::nullopt) {
+  static const auto blank = VectorAsset::Create({1, 1}, [](VectorBuilder&) {});
+  auto item = checked.value_or(false)
+      ? MenuItem(std::move(label), std::move(action))
+      : MenuItem(blank, std::move(label), std::move(action));
+  // Keep ordinary commands distinct from unchecked toggles for accessibility.
+  if (checked.has_value()) return std::move(item).Checked(*checked);
+  return item;
+}
+
 [[huxerui::composable]]
 View Toolbar(Workspace w, Options options, std::function<void()> find, std::function<void()> help) {
   const auto& c = UseTheme().colors;
@@ -1072,22 +1085,22 @@ View Toolbar(Workspace w, Options options, std::function<void()> find, std::func
     MenuItem(msg::go_to_line, [w] { w.Show(Panel::Line); }).Shortcut(Key::G, command),
   });
   auto view = MenuItem(msg::view_menu, {
-    MenuItem(msg::zoom_in, [w] { w.Active()->Zoom(10); }).Shortcut(Key::Equal, command),
-    MenuItem(msg::zoom_out, [w] { w.Active()->Zoom(-10); }).Shortcut(Key::Minus, command),
-    MenuItem(msg::zoom_reset, [w] { w.Active()->Zoom(0); }).Shortcut(Key::Digit0, command),
+    CheckColumnItem(msg::zoom_in, [w] { w.Active()->Zoom(10); }).Shortcut(Key::Equal, command),
+    CheckColumnItem(msg::zoom_out, [w] { w.Active()->Zoom(-10); }).Shortcut(Key::Minus, command),
+    CheckColumnItem(msg::zoom_reset, [w] { w.Active()->Zoom(0); }).Shortcut(Key::Digit0, command),
     MenuSection{},
-    MenuItem(msg::wrap, [options] { options.Set(&Preferences::wrap, !options.values->wrap); })
-        .Checked(options.values->wrap),
-    MenuItem(msg::focus_mode, [w] { w.FocusMode(); }).Checked(w.focus_mode).Shortcut(Key::F8),
-    MenuItem(msg::status_bar, [options] { options.Set(&Preferences::status_bar, !options.values->status_bar); })
-        .Checked(options.values->status_bar),
+    CheckColumnItem(msg::wrap, [options] { options.Set(&Preferences::wrap, !options.values->wrap); },
+                    options.values->wrap),
+    CheckColumnItem(msg::focus_mode, [w] { w.FocusMode(); }, w.focus_mode.Get()).Shortcut(Key::F8),
+    CheckColumnItem(msg::status_bar, [options] { options.Set(&Preferences::status_bar, !options.values->status_bar); },
+                    options.values->status_bar),
 #ifndef PLUMORA_MOBILE
-    MenuItem(msg::fullscreen, [window] { window.SetFullscreen(!window.IsFullscreen()); })
-        .Checked(window.IsFullscreen()).Shortcut(Key::F11),
+    CheckColumnItem(msg::fullscreen, [window] { window.SetFullscreen(!window.IsFullscreen()); },
+                    window.IsFullscreen()).Shortcut(Key::F11),
 #endif
     MenuSection{},
-    MenuItem(msg::shortcuts, help).Shortcut(Key::F1),
-    MenuItem(msg::settings, settings).Shortcut(Key::Comma, command),
+    CheckColumnItem(msg::shortcuts, help).Shortcut(Key::F1),
+    CheckColumnItem(msg::settings, settings).Shortcut(Key::Comma, command),
   });
 
   auto buttons = UseEnvironment<IconButtonStyle>();

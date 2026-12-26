@@ -4,12 +4,14 @@
 
 ### 中文
 
+- 「查看」菜单为对勾保留固定位置，切换选项时文字和快捷键保持对齐。
 - 桌面端可左右拖动标签排序。有多个标签时，向下拖入编辑区松开就能拆成新窗口。拖到另一窗口的标签栏可合并，移走最后一个标签时自动关闭空窗口。
 - 移动标签时保留未保存的内容、文件关联、光标、选区、缩放和撤销重做记录。移动端长按标签后拖动排序。
 - Windows x64 提供安装包及便携 ZIP，Linux x86-64 提供 tar.gz、DEB 和 RPM。Android ARM64 测试版使用调试签名，跨构建可能无法覆盖安装。卸载前请先备份文件。
 
 ### English
 
+- The View menu reserves a checkmark column so labels and shortcuts stay aligned when options change.
 - Drag desktop tabs horizontally to reorder. Drag one of several tabs down into the editor to open a new window. Drop it on another window’s tab strip to merge. Moving the last tab closes the empty window.
 - Moving a tab preserves unsaved text, file access, caret, selection, zoom and undo/redo history. On mobile, press and hold a tab to reorder it.
 - Windows x64 includes an installer and portable ZIP. Linux x86-64 includes tar.gz, DEB and RPM. Android ARM64 uses a debug signature that can change between builds. Back up files before uninstalling an earlier preview.
