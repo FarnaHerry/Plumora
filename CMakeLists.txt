@@ -38,6 +38,9 @@ huxerui_add_app(Plumora
     BUNDLE_NAME Plumora
     BUNDLE_IDENTIFIER dev.farna.plumora)
 target_compile_features(Plumora PRIVATE cxx_std_20)
+if(APPLE)
+    target_link_libraries(Plumora PRIVATE "-framework CoreGraphics")
+endif()
 set_target_properties(Plumora PROPERTIES CXX_EXTENSIONS OFF)
 target_include_directories(Plumora PRIVATE src)
 huxerui_add_resources(Plumora ROOT "${CMAKE_CURRENT_SOURCE_DIR}/resources" NAMESPACE plumora_ui)

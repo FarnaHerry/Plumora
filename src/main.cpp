@@ -7,6 +7,10 @@
 #elif defined(__linux__) && !defined(__ANDROID__)
 #include <huxerui/linux/platform_registry.h>
 #include <gtk/gtk.h>
+#elif defined(__APPLE__)
+#ifndef PLUMORA_MOBILE
+#include <CoreGraphics/CoreGraphics.h>
+#endif
 #endif
 
 #ifdef _WIN32
@@ -17,6 +21,17 @@ bool plumora::DragPointer(const huxerui::WindowHandle& window, huxerui::Point& p
   const auto dpi = GetDpiForWindow(hwnd);
   if (!dpi) return false;
   point = {pos.x * 96.0F / dpi, pos.y * 96.0F / dpi};
+  return true;
+}
+#elif defined(__APPLE__) && !defined(PLUMORA_MOBILE)
+bool plumora::DragPointer(const huxerui::WindowHandle& window, huxerui::Point& point) {
+  const auto origin = window.Position();
+  if (!origin) return false;
+  const auto event = CGEventCreate(nullptr);
+  if (!event) return false;
+  const auto pos = CGEventGetLocation(event);
+  CFRelease(event);
+  point = {static_cast<float>(pos.x) - origin->x, static_cast<float>(pos.y) - origin->y};
   return true;
 }
 #endif

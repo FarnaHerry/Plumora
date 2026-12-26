@@ -187,6 +187,7 @@ struct Session {
   State<Preferences> preferences{Preferences{}};
   State<Book> book{Book{}};
   std::vector<WindowHandle> windows;
+  State<std::size_t> window_count{1};
   std::vector<FileReference> files;
   State<std::size_t> pending{0};
 
@@ -733,6 +734,10 @@ struct LiveDrag {
   Book::Ptr previous;
   bool failed = false;
   std::size_t motion = 0;
+  bool single = false;
+  bool maximized = false;
+  std::optional<Point> original_position;
+  float grab_x = 110;
 
   bool Move(const TabHost& target, std::size_t slot) {
     if (!target.window.IsOpen() || !owner.window.IsOpen()) return false;
@@ -785,7 +790,7 @@ struct TabDrag {
       source.window.Hide();
   }
 
-  void Start() const {
+  void Start(const DragEvent& event) const {
     if (!Ready() || source.session->drag) return;
     auto& tabs = source.book->pages;
     const auto index = static_cast<std::size_t>(std::ranges::find(tabs, page) - tabs.begin());
@@ -793,24 +798,30 @@ struct TabDrag {
         {source.window, source.book}, page, source.Active(), index, {}, source.Active()});
     source.session->drag = drag;
     source.lifted = page;
-#ifdef _WIN32
-    // The OLE drag loop stops sending target events over the desktop.
+    drag->single = tabs.size() == 1;
+    drag->grab_x = std::clamp(52.0F + event.origin.x, 52.0F, 230.0F);
+    drag->original_position = source.window.Position();
+    drag->maximized = source.window.IsMaximized();
+#if defined(_WIN32) || (defined(__APPLE__) && !defined(PLUMORA_MOBILE))
+    if (drag->single && drag->maximized) source.window.Restore();
+    // Native drag transports stop sending target events over the desktop.
+    // Keep the cursor just above the moving frame to expose underlying strips.
     source.tasks.Launch([self = *this, drag]() -> Task<void> {
       while (self.Live() == drag) {
         co_await Delay(std::chrono::milliseconds(16));
         if (self.Live() != drag) break;
         Point local;
-        const auto& window = drag->owner.window;
+        const auto window = drag->owner.window;
         if (!plumora::DragPointer(window, local)) continue;
+        const auto pos = window.Position();
+        if (!pos) continue;
         const auto size = window.ClientSize();
-        if ((!drag->floating || window != drag->floating->window) &&
-            (local.x < 0 || local.y < 0 || local.x >= size.width || local.y >= size.height))
+        if ((drag->single && window == self.source.window) ||
+            (drag->floating && window == drag->floating->window)) {
+          const Point next{pos->x + local.x - drag->grab_x, pos->y + local.y + 8};
+          if (*pos != next) window.SetPosition(next);
+        } else if (local.x < 0 || local.y < 0 || local.x >= size.width || local.y >= size.height) {
           self.Detach(local);
-        if (drag->floating && drag->owner.window == drag->floating->window) {
-          if (auto pos = self.source.window.Position(); pos && plumora::DragPointer(self.source.window, local)) {
-            const Point next{pos->x + local.x - 110, pos->y + local.y + 8};
-            if (drag->owner.window.Position() != next) drag->owner.window.SetPosition(next);
-          }
         }
       }
     });
@@ -827,7 +838,13 @@ struct TabDrag {
     options.initial_size = {std::min(size.width, options.initial_size.width),
                             std::min(size.height, options.initial_size.height)};
     if (auto pos = drag->owner.window.Position())
-      options.initial_position = Point{pos->x + point.x - 110, pos->y + point.y + 8};
+      options.initial_position = Point{pos->x + point.x - drag->grab_x, pos->y + point.y + 8};
+    if (drag->single) {
+      if (drag->owner.window == source.window || !drag->Move({source.window, source.book}, 0)) return;
+      if (options.initial_position) source.window.SetPosition(*options.initial_position);
+      source.window.Show();
+      return;
+    }
     if (!drag->floating) {
       State<Book> book{Book{}};
       try {
@@ -849,9 +866,9 @@ struct TabDrag {
   void Outside(const Workspace& host, Point point) const {
     auto drag = Live();
     if (!drag || drag->owner.window != host.window) return;
-#ifdef _WIN32
+#if defined(_WIN32) || (defined(__APPLE__) && !defined(PLUMORA_MOBILE))
     // Horizontal movement into the native caption buttons is not a split.
-    // The OLE poll handles movement beyond the actual window edges.
+    // Native pointer tracking handles movement beyond actual window edges.
     if (point.y < 72) return;
 #endif
     const auto motion = ++drag->motion;
@@ -869,24 +886,26 @@ struct TabDrag {
       const auto slot = source.book->RestoreSlot(page, drag->original_index);
       drag->Move({source.window, source.book}, slot);
       source.book.Update([drag](Book& tabs) { tabs.SelectPage(drag->originally_active); });
+      if (drag->single && drag->original_position) source.window.SetPosition(*drag->original_position);
+      if (drag->single && drag->maximized) source.window.Maximize();
       source.window.Show();
     }
     source.lifted = Book::Ptr{};
-    source.tasks.Post([source = source, drag] {
+    source.tasks.Post([source = source, drag, canceled] {
       if (drag->floating) {
         if (drag->floating->book->pages.empty()) drag->floating->window.Close();
-        else {
-          const auto& window = drag->floating->window;
-          window.SetPointerPassThrough(false);
-          // At the edge of a display keep the detached title bar reachable.
-          const auto display = window.CurrentDisplay();
-          if (auto pos = window.Position(); pos && display) {
-            const auto area = display->work_area;
-            const auto size = window.ClientSize();
-            window.SetPosition({
-                std::clamp(pos->x, area.x, area.x + std::max(0.0F, area.width - size.width)),
-                std::clamp(pos->y, area.y, area.y + std::max(0.0F, area.height - size.height))});
-          }
+        else drag->floating->window.SetPointerPassThrough(false);
+      }
+      const auto& window = drag->owner.window;
+      if (!canceled && ((drag->single && window == source.window) ||
+                        (drag->floating && window == drag->floating->window))) {
+        const auto display = window.CurrentDisplay();
+        if (auto pos = window.Position(); pos && display) {
+          const auto area = display->work_area;
+          const auto size = window.ClientSize();
+          window.SetPosition({
+              std::clamp(pos->x, area.x, area.x + std::max(0.0F, area.width - size.width)),
+              std::clamp(pos->y, area.y, area.y + std::max(0.0F, area.height - size.height))});
         }
       }
       if (drag->owner.window.IsOpen()) {
@@ -920,7 +939,7 @@ View DraggableLabel(View label, TabDrag drag, const std::string& name, ColorSche
   gesture.minimum_distance = 6.0F;
 #endif
   return std::move(label).With(DragSource(drag, preview, gesture).Scope(drag_scope))
-      .On<DragSourceEvents::Started>([drag](const DragEvent&) { drag.Start(); })
+      .On<DragSourceEvents::Started>([drag](const DragEvent& event) { drag.Start(event); })
       .On<DragSourceEvents::Canceled>([drag](const DragEvent&) { drag.Finish(true); })
       .On<DragSourceEvents::Ended>([drag](const DragDropResult& end) {
 #ifndef PLUMORA_MOBILE
@@ -975,12 +994,21 @@ View TabStrip(Workspace w) {
     }
     const bool before = insertion.Get() == i;
     const bool after = i + 1 == tabs.pages.size() && insertion.Get() == i + 1;
-    items.push_back(Row {
-      DraggableLabel(Text(label).Style({font, selected ? c.on_surface : c.on_surface_variant})
+    auto title = Text(label).Style({font, selected ? c.on_surface : c.on_surface_variant})
           .VerticalAlign(TextVerticalAlign::Center)
           .LineLimit(1).Overflow(TextOverflow::MiddleEllipsis)
-          .With(Grow(), Frame{.height = 40.0F}, Padding(EdgeInsets::Symmetric(12, 0)), Tooltip(name))
-          .OnClick([w, i] { w.Select(i); }), {w, tab}, name, c),
+          .With(Grow(), Frame{.height = 40.0F}, Padding(EdgeInsets::Symmetric(12, 0)));
+#ifndef PLUMORA_MOBILE
+    // With no possible merge target, let the compositor move the actual
+    // window, including native snap, restore and multi-display behavior.
+    const bool native_move = tabs.pages.size() == 1 && w.session->window_count.Get() == 1 && !lifted;
+#else
+    constexpr bool native_move = false;
+#endif
+    items.push_back(Row {
+      native_move ? View(std::move(title).With(WindowDragRegion{})) :
+          DraggableLabel(std::move(title).With(Tooltip(name)).OnClick([w, i] { w.Select(i); }),
+                         {w, tab}, name, c),
       show_close ? Tool(plumora_ui::images::close_tab, w.tr(msg::close_named, name),
                         [w, tab] { w.Close(tab); })
                  : View(Text(tab->dirty ? "●" : "").Style({Font::System(12), c.secondary})
@@ -991,7 +1019,7 @@ View TabStrip(Workspace w) {
            Background(hot ? c.surface_container_high : selected ? c.background : Color::Transparent()),
            Border(c.secondary, EdgeInsets{.right = after ? 3.0F : 0.0F, .bottom = selected ? 2.0F : 0.0F,
                                          .left = before ? 3.0F : 0.0F}),
-           PointerCursor(PointerCursorKind::Hand))
+           PointerCursor(native_move ? PointerCursorKind::Default : PointerCursorKind::Hand))
       .On<ViewEvents::Hover>([hovered, id = tab->id](const HoverEvent& event) {
         if (event.type == HoverEventType::Enter) hovered = id;
         if (event.type == HoverEventType::Leave && hovered.Get() == id) hovered = 0;
@@ -1531,7 +1559,11 @@ View Notebook(State<Book> book) {
   Lifecycle([window, inbox] {
     plumora::SetWindowIcon(window);
     inbox->windows.push_back(window);
-    return [window, inbox] { std::erase(inbox->windows, window); };
+    inbox->window_count = inbox->windows.size();
+    return [window, inbox] {
+      std::erase(inbox->windows, window);
+      inbox->window_count = inbox->windows.size();
+    };
   });
   window.OnLifecycleChanged([window, inbox](WindowLifecycleState state) {
     if (state == WindowLifecycleState::Active) {
