@@ -127,11 +127,24 @@ article, .fingerprint { margin-top: 1.75rem; }
   header .brand { font-size: 1.35rem; }
   header .brand img { width: 2rem; height: 2rem; }
 }
-#files { display: flex; gap: .5rem; overflow: auto; }
-#files button { color: var(--muted); border-bottom: 2px solid transparent; }
-#files button:focus-visible { outline-offset: -3px; }
-#files [aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--seal); }
-#add { font-size: 1.25rem; padding-block: .25rem; }
+.tabs { justify-content: start; gap: .25rem; }
+#files { display: flex; overflow-x: auto; }
+.file { position: relative; display: flex; flex: none; align-items: center; }
+.file button { color: var(--muted); }
+.tabs button:focus-visible { outline-offset: -3px; }
+.file [aria-pressed="true"] { color: var(--ink); }
+.file [aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-bottom: 2px solid var(--seal);
+  pointer-events: none;
+}
+.close, #add { font: 1.25rem/1 system-ui, sans-serif; width: 2.25rem; height: 2.5rem; flex: none; padding: 0; }
+.close:hover, #add:hover { text-decoration: none; color: var(--seal); }
+@media (hover: hover) and (pointer: fine) {
+  .file:not(:hover, :focus-within) .close { opacity: 0; pointer-events: none; }
+}
 textarea {
   display: block;
   width: 100%;

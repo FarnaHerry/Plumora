@@ -5,8 +5,10 @@ const scheme = matchMedia('(prefers-color-scheme: dark)');
 const files = document.querySelector('#files');
 const note = document.querySelector('#note');
 const count = document.querySelector('#count');
-const pages = [];
-let current = 0;
+const pages = Array.from(files.children, (element, sample) => ({element, sample}));
+const template = pages[0].element.cloneNode(true);
+let current = pages[0];
+let nextId = 1;
 const examples = {
   zh: ['十二月，山里\n\n昨夜下了一场雪。\n\n清早推开窗，远处只剩几笔淡墨。\n桌上的茶还热着，正好写一封信。', '周末的行囊\n\n- 相机和一卷黑白胶片\n- 保温杯\n- 铅笔两支\n- 一本读到一半的书'],
   en: ['December in the hills\n\nIt snowed last night.\n\nThe hills are ink strokes against the sky.\nMy tea is still warm. Time to write a letter.', 'Weekend packing list\n\n- Camera and a roll of film\n- Thermos\n- Two pencils\n- A half-finished book']
@@ -33,12 +35,8 @@ function applyLanguage(pref) {
     el.title = translate(el.dataset.zh, el.dataset.en);
     el.setAttribute('aria-label', el.title);
   });
-  const samples = examples[zh ? 'zh' : 'en'];
-  Array.from(files.children).forEach((tab, i) => {
-    tab.textContent = i === 0 ? translate('山间手记.txt','Hills.txt') : i === 1 ? translate('行囊.md','Packing.md') :
-      translate('未命名 ', 'Untitled ') + (i - 1) + '.txt';
-  });
-  if (pages[current] === undefined) note.value = samples[current];
+  pages.forEach(labelPage);
+  if (current.text === undefined) note.value = examples[zh ? 'zh' : 'en'][current.sample];
   updateCount();
 }
 
@@ -58,36 +56,60 @@ window.addEventListener('languagechange', () => applyLanguage(language.value));
 applyTheme(root.dataset.theme);
 applyLanguage(root.dataset.language);
 
-function select(index) {
-  files.children[current].setAttribute('aria-pressed', 'false');
-  current = index;
-  const tab = files.children[current];
-  tab.setAttribute('aria-pressed', 'true');
-  tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  note.value = pages[index] ?? examples[translate('zh', 'en')][index];
+function labelPage(page) {
+  const name = page.sample === 0 ? translate('山间手记.txt', 'Hills.txt') :
+    page.sample === 1 ? translate('行囊.md', 'Packing.md') :
+    translate('未命名 ', 'Untitled ') + page.id + '.txt';
+  page.element.firstElementChild.textContent = name;
+  page.element.lastElementChild.setAttribute('aria-label', translate('关闭“' + name + '”', 'Close “' + name + '”'));
+}
+
+function select(page) {
+  current.element.firstElementChild.setAttribute('aria-pressed', 'false');
+  current = page;
+  page.element.firstElementChild.setAttribute('aria-pressed', 'true');
+  page.element.scrollIntoView({block: 'nearest', inline: 'nearest', container: 'nearest'});
+  note.value = page.text ?? examples[translate('zh', 'en')][page.sample];
   updateCount();
-  note.focus({ preventScroll: true });
+  note.focus();
+}
+
+function addPage() {
+  const page = {element: template.cloneNode(true), id: nextId++, text: ''};
+  labelPage(page);
+  files.append(page.element);
+  pages.push(page);
+  select(page);
+}
+
+function closePage(page) {
+  const name = page.element.firstElementChild.textContent;
+  if (page.edited && !window.confirm(translate('放弃“' + name + '”中未保存的更改？',
+      'Discard unsaved changes to “' + name + '”?'))) return;
+  const index = pages.indexOf(page);
+  pages.splice(index, 1);
+  page.element.remove();
+  if (!pages.length) addPage();
+  else if (page === current) select(pages[index] ?? pages.at(-1));
+  else note.focus();
 }
 
 files.addEventListener('click', event => {
-  const index = Array.from(files.children).indexOf(event.target);
-  if (index !== -1) select(index);
+  const button = event.target.closest('button');
+  const page = pages.find(item => item.element === button?.parentElement);
+  if (!page) return;
+  if (button.classList.contains('close')) closePage(page);
+  else select(page);
 });
 note.addEventListener('input', () => {
-  pages[current] = note.value;
+  current.text = note.value;
+  current.edited = true;
   updateCount();
 });
-document.querySelector('#add').addEventListener('click', () => {
-  const index = files.children.length;
-  const tab = document.createElement('button');
-  tab.textContent = translate('未命名 ', 'Untitled ') + (index - 1) + '.txt';
-  files.append(tab);
-  pages[index] = '';
-  select(index);
-});
+document.querySelector('#add').addEventListener('click', addPage);
 document.querySelector('#save').addEventListener('click', () => {
   const link = document.createElement('a');
-  link.download = files.children[current].textContent;
+  link.download = current.element.firstElementChild.textContent;
   link.href = URL.createObjectURL(new Blob([note.value], { type: 'text/plain;charset=utf-8' }));
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);

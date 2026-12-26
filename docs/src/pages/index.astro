@@ -87,9 +87,14 @@ const keys = [
             </div>
             <div class="tabs">
               <div id="files" role="group" aria-label="试写 / Demo">
-                <button aria-pressed="true">山间手记.txt</button><button aria-pressed="false">行囊.md</button>
+                {['山间手记.txt', '行囊.md'].map((name, index) => (
+                  <span class="file">
+                    <button type="button" aria-pressed={index === 0}>{name}</button>
+                    <button type="button" class="close" aria-label={'关闭“' + name + '”'}>×</button>
+                  </span>
+                ))}
               </div>
-              <button id="add" data-zh="新建标签页" data-en="New tab" aria-label="新建标签页">＋</button>
+              <button type="button" id="add" data-zh="新建标签页" data-en="New tab" aria-label="新建标签页">＋</button>
             </div>
             <textarea aria-label="在线试写" data-zh="在线试写" data-en="Try writing" id="note" spellcheck="false"></textarea>
             <div class="status"><span id="count"></span><span>UTF-8</span></div>
@@ -105,11 +110,11 @@ const keys = [
       {sources.map(([name,path,target,install]) => (
         <article>
           <div class="bar">
-            <h3>{name}</h3>
+            <h3 id={'title-' + name}>{name}</h3>
             <a href={base + '/' + path} download>{path.split('/')[1]} ↓</a>
             <button class="copy"><T zh="复制命令" en="Copy commands"/></button>
           </div>
-          <pre tabindex="0"><code>{'file=$(mktemp) &&\ncurl -fsSL ' + base + '/' + path + ' -o "$file" &&\nsudo install -m 644 "$file" ' + target + ' &&\nrm -f "$file" &&\n' + install}</code></pre>
+          <pre role="region" aria-labelledby={'title-' + name} tabindex="0"><code>{'file=$(mktemp) &&\ncurl -fsSL ' + base + '/' + path + ' -o "$file" &&\nsudo install -m 644 "$file" ' + target + ' &&\nrm -f "$file" &&\n' + install}</code></pre>
         </article>
       ))}
       <p class="fingerprint"><a href={base + '/apt/plumora.asc'}><T zh="下载签名公钥" en="Signing key"/> ↓</a> · <code>8FE0 D0E7 66B4 FBEA FDF4 F592 3674 1EFF 9A01 66DC</code></p>
