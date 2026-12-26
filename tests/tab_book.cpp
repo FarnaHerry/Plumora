@@ -56,4 +56,16 @@ int main() {
   if (!tabs.MoveTo(third, other, 0) || tabs.Current() != detached || other.Current() != third) return 15;
   if (plumora::TabSlot({64, 232}, 63, 0) != 0 || plumora::TabSlot({64, 232}, 64, 0) != 1 ||
       plumora::TabSlot({64, 232}, 160, 80) != 2 || plumora::TabSlot({}, 12, 0)) return 16;
+
+  // Leave, re-enter the same strip at another position, then press Escape.
+  auto original = tabs;
+  const auto moving = tabs.pages.back();
+  const auto index = tabs.pages.size() - 1;
+  plumora::TabBook<Page> floating;
+  if (!tabs.MoveTo(moving, floating, 0) || !floating.MoveTo(moving, tabs, 0)) return 18;
+  if (!tabs.MoveTo(moving, tabs, tabs.RestoreSlot(moving, index))) return 19;
+  tabs.SelectPage(original.Current());
+  if (tabs.pages != original.pages || tabs.active != original.active) return 20;
+  if (!tabs.MoveTo(moving, other, 1) || !other.MoveTo(moving, tabs, tabs.RestoreSlot(moving, index))) return 21;
+  if (tabs.pages != original.pages || other.Current() != third) return 22;
 }

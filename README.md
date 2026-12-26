@@ -7,7 +7,7 @@
 Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](https://github.com/FarnaHerry/HuxerUI-Ink) theme pairs a paper background with brush strokes and a small vermilion seal.
 
 - Open multiple files from the file picker or desktop. Each tab keeps its own cursor, undo history and unsaved text.
-- Drag a desktop tab by its title to reorder it. With multiple tabs, drag down into the editor to open a new window. Drop on the insertion line in another window’s tab strip to merge. Moving the last tab closes the empty window and keeps the document. On mobile, press and hold to reorder.
+- Drag a desktop tab sideways to reorder. With multiple tabs, drag into the editor or out of the window to detach immediately. Move over another tab strip to merge while still holding the button. Release to finish or press Esc to cancel. Moving the last tab closes the empty window and preserves the document and undo history. On mobile, press and hold to reorder.
 - File → Open recent lists up to eight documents. Clear list removes the history without deleting files. Temporary file grants last only for this session.
 - Find and replace floats over the editor. Expand it to replace one match or all matches and move the panel between the top and bottom. Click the line and column in the status bar to jump to a line.
 - View → Focus mode hides the tabs, toolbar and status bar. The title bar keeps an exit button for touch screens.

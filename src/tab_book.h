@@ -30,6 +30,19 @@ struct TabBook {
     if (index < pages.size()) active = index;
   }
 
+  void SelectPage(const Ptr& page) {
+    const auto it = std::find(pages.begin(), pages.end(), page);
+    if (it != pages.end()) active = static_cast<std::size_t>(it - pages.begin());
+  }
+
+  // A canceled drag returns to a page index, while MoveTo expects the
+  // insertion gap before removing a page already in this strip.
+  std::size_t RestoreSlot(const Ptr& page, std::size_t index) const {
+    const auto it = std::find(pages.begin(), pages.end(), page);
+    if (it != pages.end() && static_cast<std::size_t>(it - pages.begin()) < index) ++index;
+    return std::min(index, pages.size());
+  }
+
   void Cycle(bool backwards) {
     if (!pages.empty()) active = (active + (backwards ? pages.size() - 1 : 1)) % pages.size();
   }

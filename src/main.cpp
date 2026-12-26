@@ -9,6 +9,18 @@
 #include <gtk/gtk.h>
 #endif
 
+#ifdef _WIN32
+bool plumora::DragPointer(const huxerui::WindowHandle& window, huxerui::Point& point) {
+  const auto hwnd = huxerui::windows::GetPlatformWindow(window);
+  POINT pos;
+  if (!hwnd || !GetCursorPos(&pos) || !ScreenToClient(hwnd, &pos)) return false;
+  const auto dpi = GetDpiForWindow(hwnd);
+  if (!dpi) return false;
+  point = {pos.x * 96.0F / dpi, pos.y * 96.0F / dpi};
+  return true;
+}
+#endif
+
 void plumora::SetWindowIcon(const huxerui::WindowHandle& window) {
 #if defined(_WIN32)
   if (HWND hwnd = huxerui::windows::GetPlatformWindow(window)) {
