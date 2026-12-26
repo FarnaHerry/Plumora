@@ -11,6 +11,17 @@
 #include <huxerui/linux/platform_registry.h>
 #include <gtk/gtk.h>
 #include <pango/pangocairo.h>
+#ifdef GDK_WINDOWING_WAYLAND
+#include <gdk/wayland/gdkwayland.h>
+#endif
+
+bool plumora::IsWayland() {
+#ifdef GDK_WINDOWING_WAYLAND
+  return GDK_IS_WAYLAND_DISPLAY(gdk_display_get_default());
+#else
+  return false;
+#endif
+}
 #elif defined(__APPLE__)
 #include <CoreText/CoreText.h>
 #ifndef PLUMORA_MOBILE

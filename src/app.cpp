@@ -861,7 +861,7 @@ struct TabDrag {
            (Live() || std::ranges::find(source.book->pages, page) != source.book->pages.end());
   }
 
-  void Over(const Workspace& target, std::size_t slot, bool drop) const {
+  void Over(const Workspace& target, std::size_t slot) const {
     if (!Ready() || !target.window.IsOpen() || target.busy || target.confirming ||
         target.focus_mode || target.settings) return;
     auto drag = Live();
@@ -869,7 +869,8 @@ struct TabDrag {
     ++drag->motion;
     if (drag->floating && target.window == drag->floating->window) return;
     const bool same = drag->owner.window == target.window;
-    if (same && !drop) return;
+    if (same && target.Active() == page &&
+        (slot == target.book->active || slot == target.book->active + 1)) return;
     target.DismissPanel();
     if (!same && source.Active() == page) source.DismissPanel();
     if (drag->Move({target.window, target.book}, slot) && !same && source.book->pages.empty())
@@ -1010,26 +1011,44 @@ constexpr auto drag_scope = DragDropScope::Application;
 #endif
 using TabDrop = DropEvents<TabDrag>;
 
-View DraggableLabel(View label, TabDrag drag, const std::string& name, ColorScheme colors) {
+View DraggableLabel(View label, TabDrag drag) {
   if (drag.source.busy || drag.source.confirming) return label;
-  auto preview = [name, colors] {
-    return Text(name).Style({Font::System(14), colors.on_surface})
-        .LineLimit(1).Overflow(TextOverflow::MiddleEllipsis)
-        .With(Frame{.max_width = 220.0F}, Padding(10), Background(colors.surface_container_high),
-              CornerRadius(tab_radius), Border::Bottom(colors.secondary, 2));
-  };
+  auto scope = drag_scope;
+#if defined(__linux__) && !defined(PLUMORA_MOBILE)
+  // With no merge target, keep Wayland's implicit pointer grab. A system
+  // drag can be canceled by the compositor when it crosses the last surface.
+  if (plumora::IsWayland() && drag.source.session->window_count.Get() == 1)
+    scope = DragDropScope::Window;
+#endif
   DragGesture gesture;
 #ifdef PLUMORA_MOBILE
   gesture.minimum_press_duration = std::chrono::milliseconds(350);
 #else
   gesture.minimum_distance = 6.0F;
 #endif
-  return std::move(label).With(DragSource(drag, preview, gesture).Scope(drag_scope))
+  return std::move(label).With(DragSource(drag, gesture).Scope(scope))
       .On<DragSourceEvents::Started>([drag](const DragEvent& event) { drag.Start(event); })
+#if defined(__linux__) && !defined(PLUMORA_MOBILE)
+      .On<DragSourceEvents::Changed>([drag](const DragEvent& event) {
+        const auto p = event.window_position;
+        const auto size = drag.source.window.ClientSize();
+        if (p.x < 0 || p.y < 0 || p.x >= size.width || p.y >= size.height)
+          drag.Outside(drag.source, p);
+      })
+#endif
       .On<DragSourceEvents::Canceled>([drag](const DragEvent&) { drag.Finish(true); })
-      .On<DragSourceEvents::Ended>([drag](const DragDropResult& end) {
+      .On<DragSourceEvents::Ended>([drag, scope](const DragDropResult& end) {
 #ifndef PLUMORA_MOBILE
-        if (end.released_outside_application) drag.Detach(end.drag.window_position);
+        bool outside = end.released_outside_application;
+#ifdef __linux__
+        // GTK delivers NO_TARGET as a normal end without an outside flag.
+        // Explicit cancellation takes the separate Canceled path above.
+        const auto p = end.drag.window_position;
+        const auto size = drag.source.window.ClientSize();
+        if (!end.dropped && (scope == DragDropScope::Application ||
+            p.x < 0 || p.y < 0 || p.x >= size.width || p.y >= size.height)) outside = true;
+#endif
+        if (outside) drag.Detach(end.drag.window_position);
 #endif
         drag.Finish(false);
       });
@@ -1040,7 +1059,6 @@ View TabStrip(Workspace w) {
   const auto& theme = UseTheme();
   const auto& c = theme.colors;
   auto hovered = UseState<std::size_t>(0);
-  auto insertion = UseState(std::optional<std::size_t>{});
   std::vector<float> centers;
   auto scroll = UseScrollController();
   auto& measure = UseTextMeasurer();
@@ -1078,8 +1096,6 @@ View TabStrip(Workspace w) {
       centers.push_back(offset + width / 2);
       offset += width;
     }
-    const bool before = insertion.Get() == i;
-    const bool after = i + 1 == tabs.pages.size() && insertion.Get() == i + 1;
     auto title = Text(label).Style({font, selected ? c.on_surface : c.on_surface_variant})
           .VerticalAlign(TextVerticalAlign::Center)
           .LineLimit(1).Overflow(TextOverflow::MiddleEllipsis)
@@ -1094,7 +1110,7 @@ View TabStrip(Workspace w) {
     items.push_back(Row {
       native_move ? View(std::move(title).With(WindowDragRegion{})) :
           DraggableLabel(std::move(title).With(Tooltip(name)).OnClick([w, i] { w.Select(i); }),
-                         {w, tab}, name, c),
+                         {w, tab}),
       show_close ? Tool(plumora_ui::images::close_tab, w.tr(msg::close_named, name),
                         [w, tab] { w.Close(tab); })
                  : View(Text(tab->dirty ? "●" : "").Style({Font::System(12), c.secondary})
@@ -1103,8 +1119,7 @@ View TabStrip(Workspace w) {
     }.With(center, Frame{.width = hidden ? 0.0F : width, .height = 42.0F}, Opacity(hidden ? 0.0F : 1.0F),
            CornerRadius(tab_radius),
            Background(hot ? c.surface_container_high : selected ? c.background : Color::Transparent()),
-           Border(c.secondary, EdgeInsets{.right = after ? 3.0F : 0.0F, .bottom = selected ? 2.0F : 0.0F,
-                                         .left = before ? 3.0F : 0.0F}),
+           Border::Bottom(c.secondary, selected ? 2.0F : 0.0F),
            PointerCursor(native_move ? PointerCursorKind::Default : PointerCursorKind::Hand))
       .On<ViewEvents::Hover>([hovered, id = tab->id](const HoverEvent& event) {
         if (event.type == HoverEventType::Enter) hovered = id;
@@ -1139,13 +1154,12 @@ View TabStrip(Workspace w) {
   auto slot = [scroll, centers = std::move(centers)](const DropEvent& event) {
     return plumora::TabSlot(centers, event.position.x, scroll.Offset());
   };
-  auto mark = [w, slot, insertion, scroll](const TabDrag& drag, const DropEvent& event) {
+  auto mark = [w, slot, scroll](const TabDrag& drag, const DropEvent& event) {
     if (scroll.ContentExtent() > scroll.ViewportExtent()) {
       if (event.position.x < 24) scroll.ScrollBy(-12);
       else if (event.position.x > scroll.ViewportExtent() - 24) scroll.ScrollBy(12);
     }
-    insertion = slot(event);
-    drag.Over(w, slot(event), false);
+    drag.Over(w, slot(event));
   };
   auto target = Row {
     w.settings ? View{} : View(std::move(strip)),
@@ -1159,15 +1173,13 @@ View TabStrip(Workspace w) {
         return drag.Ready() && !w.settings && !w.confirming && !w.busy;
       }).Scope(drag_scope))
       .On<TabDrop::Entered>(mark).On<TabDrop::Moved>(mark)
-      .On<TabDrop::Exited>([insertion, w](const TabDrag& drag, const DropEvent& event) {
-        insertion = std::nullopt;
+      .On<TabDrop::Exited>([w](const TabDrag& drag, const DropEvent& event) {
 #ifndef PLUMORA_MOBILE
         drag.Outside(w, event.window_position);
 #endif
       })
-      .On<TabDrop::Dropped>([slot, w, insertion](const TabDrag& drag, const DropEvent& event) {
-        insertion = std::nullopt;
-        drag.Over(w, slot(event), true);
+      .On<TabDrop::Dropped>([slot, w](const TabDrag& drag, const DropEvent& event) {
+        drag.Over(w, slot(event));
       });
 #ifdef PLUMORA_MOBILE
   return std::move(target).With(center, Frame{.height = 44.0F}, Background(bar_color));
