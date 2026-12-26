@@ -63,6 +63,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y rpm dpkg-dev desktop-file-utils libgtk-4-1 libsoup-3.0-0
           bash .github/scripts/package-linux.sh "$TAG"
+          python3 .github/scripts/release.py stage "$TAG"
       - name: Sign RPM and checksums
         env:
           PRIVATE_KEY: ${{ secrets.REPOSITORY_GPG_PRIVATE_KEY }}
@@ -74,4 +75,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "$TAG" --verify-tag --draft --generate-notes --title "Plumora $TAG" Plumora-* plumora* SHA256SUMS SHA256SUMS.asc
+          gh release create "$TAG" --verify-tag --draft --notes-file ../release-notes.md --title "Plumora $TAG" Plumora-* plumora*

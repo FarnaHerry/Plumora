@@ -23,12 +23,14 @@ while IFS= read -r tag; do
   if [[ $tag == v0.1.0 ]]; then name=pluma-ink; fi
   deb=${name}_${v}-1_amd64.deb
   pkg=$name-$v-1.x86_64.rpm
-  gh release download "$tag" -D "$work/$tag" -p "$deb" -p "$pkg" -p 'SHA256SUMS*'
+  sums="Plumora-$tag-SHA256SUMS"
+  case "$tag" in v0.1.0|v0.1.1|v0.1.2) sums=SHA256SUMS ;; esac
+  gh release download "$tag" -D "$work/$tag" -p "$deb" -p "$pkg" -p "$sums" -p "$sums.asc"
   (
     cd "$work/$tag"
-    gpg --batch --verify SHA256SUMS.asc SHA256SUMS
+    gpg --batch --verify "$sums.asc" "$sums"
     sha256sum "$deb" "$pkg" | while read -r hash file; do
-      grep -Fx "$hash  $file" SHA256SUMS
+      grep -Fx "$hash  $file" "$sums"
     done
     test "$(dpkg-deb -f "$deb" Package)" = "$name"
     test "$(dpkg-deb -f "$deb" Version)" = "$v-1"

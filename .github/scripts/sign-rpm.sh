@@ -8,5 +8,8 @@ for file in packages/*.rpm; do
     --resign "$file"
   rpm --dbpath "$GNUPGHOME/rpmdb" --checksig --verbose "$file" | grep -i 'signature.*: OK'
 done
-(cd packages && sha256sum Plumora-* plumora* > SHA256SUMS)
-sign --detach-sign packages/SHA256SUMS
+sums="Plumora-${TAG:?}-SHA256SUMS"
+(cd packages && sha256sum Plumora-* plumora* > "$sums")
+sign --detach-sign "packages/$sums"
+gpg --verify "packages/$sums.asc" "packages/$sums"
+(cd packages && sha256sum --check "$sums")

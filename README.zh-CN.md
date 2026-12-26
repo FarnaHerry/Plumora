@@ -7,10 +7,11 @@
 Plumora 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本。它采用 [Ink](https://github.com/FarnaHerry/HuxerUI-Ink) 的宣纸底色、墨色笔触和朱砂印。
 
 - 从文件选择器或系统一次打开多个文件。每个标签页单独保留光标、撤销历史和未保存的文字。
+- 桌面端按住标签标题左右拖动排序。窗口有多个标签时，向下拖到编辑区松开即可拆出新窗口。将标签拖到另一窗口的标签栏，在朱色插入线处松开即可合并。移走最后一个标签会关闭空窗口，不会丢弃文档。移动端长按标签后拖动排序。
 - 「文件 → 最近打开的文件」最多保留 8 项。清空列表不会删除原文件。只获得临时访问权限的文件仅在本次会话中保留。
 - 查找面板浮在编辑区上方，展开后可单次替换、全部替换，或将面板切换到编辑区下方。点击状态栏行列信息可跳转到指定行。
 - 「查看 → 专注模式」隐藏标签、工具栏和状态栏。触屏设备可点击标题栏的退出按钮返回。
-- 文件名旁的圆点表示有未保存的修改。关闭最后一个标签页时，可选择「关闭软件」或「取消」。若有未保存的内容，同一窗口会提示丢弃风险。
+- 文件名旁的圆点表示有未保存的修改。手动关闭最后一个标签页会询问是否关闭当前窗口，最后一个窗口关闭后退出软件。若有未保存的内容，同一窗口会提示丢弃风险。
 - 桌面端的标签页位于标题栏内。下方的工具栏提供撤销、重做、打开、保存和查找。macOS 上的「文件」「编辑」「查看」位于系统菜单栏。
 - 状态栏按窗口宽度显示行列、选中字符数、总字符数、缩放比例、换行符和编码。可在「查看」或设置页中开关。
 - 每个标签页独立缩放。设置中的字号决定所有标签页的基础字号。
@@ -20,7 +21,7 @@ Plumora 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本
 
 ## 下载与安装
 
-[Android ARM64 测试版（.APK）](https://github.com/FarnaHerry/Plumora/releases/latest/download/Plumora-android-arm64-debug.APK) 使用调试签名。不同构建的签名密钥可能不同，导致无法覆盖安装。卸载旧版前请先备份文件。
+[Android ARM64 测试版（.APK）](https://github.com/FarnaHerry/Plumora/releases/latest) 使用调试签名。不同构建的签名密钥可能不同，导致无法覆盖安装。卸载旧版前请先备份文件。
 
 从 [Releases](https://github.com/FarnaHerry/Plumora/releases) 获取发布包。Linux 软件源面向 x86-64，要求 GTK 4.14+，具体依赖由包管理器检查。从 v0.1.1 开始，包名和命令都是 `plumora`，安装时会替换原来的 `pluma-ink` v0.1.0。旧软件源用户请先停用指向 `/Pluma/` 的源，再导入新配置。
 
@@ -74,7 +75,7 @@ cmake --install build --config Release --component Plumora --prefix dist
 
 ## 桌面集成
 
-**Windows 安装版** 使用 `Plumora-windows-x64-Setup.exe`。安装向导支持选择安装位置和桌面快捷方式，自动添加开始菜单项和「打开方式」候选项。再次运行可修复或卸载。升级前请保存文档。安装版无需运行下方的便携版注册脚本。
+**Windows 安装版** 使用 `Plumora-vX.Y.Z-windows-x64-Setup.exe`。安装向导支持选择安装位置和桌面快捷方式，自动添加开始菜单项和「打开方式」候选项。再次运行可修复或卸载。升级前请保存文档。安装版无需运行下方的便携版注册脚本。
 
 **Windows 便携版** 在 Visual Studio 构建后运行 `build/Release/Plumora.exe`，或从安装目录启动 `dist/Plumora.exe`。移动程序时请保留同级的 `Plumora.resources`。下面的命令将安装目录里的程序加入当前用户的「打开方式」，并保留现有默认应用。
 
@@ -105,9 +106,11 @@ cmake --build build --config Release --target PlumoraSetup --parallel 3
 
 ## 开发与发布
 
-项目采用 CMake、HuxerUI 0.9.5、Ink 和 Lib-CodeEditor。构建时会应用 [焦点补丁](cmake/editor-focus.patch)，方便启动和切换标签页时直接打字。图标源文件位于 [assets](assets)，重建方式见 [tools/icons.cjs](tools/icons.cjs)。
+项目采用 CMake、HuxerUI 0.9.5、Ink 和 Lib-CodeEditor。构建时会应用 [焦点补丁](cmake/editor-focus.patch)，和 [历史记录补丁](cmake/editor-history.patch)，切换标签后可直接打字，跨窗口移动后可继续撤销和重做。图标源文件位于 [assets](assets)，重建方式见 [tools/icons.cjs](tools/icons.cjs)。
 
 [CI](.github/workflows/ci.yml) 检查 Windows、Linux 和 Android。[Apple 工作流](.github/workflows/apple.yml) 在版本标签、Apple 平台配置变更或手动触发时独立运行。macOS 和 iOS 的排队、失败都不阻塞主流程。
+
+从 v0.1.3 开始，发布标题、[更新日志](CHANGELOG.md)、各平台附件和签名清单都包含版本号。请用同一版本的 `Plumora-vX.Y.Z-SHA256SUMS` 和 `.asc` 校验下载文件。构建目录中的本地文件名保持不变。
 
 推送 `vX.Y.Z` 标签会触发 [Release](.github/workflows/release.yml)，生成 Windows 安装包、桌面压缩包、Android ARM64 调试版 APK、DEB、已签名 RPM，以及附带签名的 SHA256SUMS。发布草稿转为正式版后，[Pages](.github/workflows/pages.yml) 校验稳定版签名和包信息，重建 APT 和 DNF 索引。Apple 的测试产物可单独在 Actions 中下载。
 

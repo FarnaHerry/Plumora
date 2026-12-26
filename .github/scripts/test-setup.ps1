@@ -4,6 +4,13 @@ if ($env:SETUP_TEST_ENVIRONMENT -ne 'github-hosted' -or $env:RUNNER_OS -ne 'Wind
     throw 'This test installs a machine-wide application. Run it on the Windows CI runner.'
 }
 $setup = (Resolve-Path .\Plumora-windows-x64-Setup.exe).Path
+$version = (Get-Item .\dist\Plumora.exe).VersionInfo.ProductVersion
+if ($version -notmatch '^\d+\.\d+\.\d+$' -or (Get-Item $setup).VersionInfo.ProductVersion -ne $version) {
+    throw "Expected a matching program and installer version, got program $version"
+}
+if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
+    throw "Version $version does not match $env:GITHUB_REF_NAME"
+}
 $root = Join-Path $env:ProgramFiles 'Plumora'
 $command = 'HKLM:\SOFTWARE\Classes\dev.farna.Plumora.Installed.Text\shell\open\command'
 if ((Test-Path $root) -or (Test-Path $command)) { throw 'Expected a clean runner' }

@@ -7,10 +7,11 @@
 Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](https://github.com/FarnaHerry/HuxerUI-Ink) theme pairs a paper background with brush strokes and a small vermilion seal.
 
 - Open multiple files from the file picker or desktop. Each tab keeps its own cursor, undo history and unsaved text.
+- Drag a desktop tab by its title to reorder it. With multiple tabs, drag down into the editor to open a new window. Drop on the insertion line in another window’s tab strip to merge. Moving the last tab closes the empty window and keeps the document. On mobile, press and hold to reorder.
 - File → Open recent lists up to eight documents. Clear list removes the history without deleting files. Temporary file grants last only for this session.
 - Find and replace floats over the editor. Expand it to replace one match or all matches and move the panel between the top and bottom. Click the line and column in the status bar to jump to a line.
 - View → Focus mode hides the tabs, toolbar and status bar. The title bar keeps an exit button for touch screens.
-- Closing the last tab asks whether to close Plumora or cancel. A dot marks edited files. Plumora asks before discarding changes when you close a tab or quit.
+- Closing the last tab asks whether to close the window or cancel. Closing the last window exits Plumora. A dot marks edited files. Plumora asks before discarding changes when you close a tab or quit.
 - Desktop tabs share the title bar. Use the toolbar below for undo, redo, open, save and find. File, Edit and View appear in the system menu bar on macOS.
 - The status bar shows the cursor position, selection and character counts, zoom, line endings and encoding as space allows. Toggle it in View or Settings.
 - Zoom each tab independently. Changing the font size in Settings sets the base size for all tabs.
@@ -20,7 +21,7 @@ Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](ht
 
 ## Download and install
 
-The [Android ARM64 preview (.APK)](https://github.com/FarnaHerry/Plumora/releases/latest/download/Plumora-android-arm64-debug.APK) uses a debug signature. Signing keys can differ between builds, so an in-place update may fail. Back up your files before uninstalling an earlier build.
+The [Android ARM64 preview (.APK)](https://github.com/FarnaHerry/Plumora/releases/latest) uses a debug signature. Signing keys can differ between builds, so an in-place update may fail. Back up your files before uninstalling an earlier build.
 
 Download archives from [Releases](https://github.com/FarnaHerry/Plumora/releases). The Linux repositories target x86-64 and require GTK 4.14+ and the runtime libraries checked by your package manager. Starting with v0.1.1, the package and command are `plumora`. Installing this package replaces the original `pluma-ink` v0.1.0. If you used the old repository, disable its `/Pluma/` entry before importing the new configuration.
 
@@ -74,7 +75,7 @@ To reuse local HuxerUI 0.9.5 sources from mcpp, configure with `-DFETCHCONTENT_S
 
 ## Desktop integration
 
-**Windows installer** Run `Plumora-windows-x64-Setup.exe` to choose the destination and optionally create a desktop shortcut. Setup adds a Start menu entry and an Open With candidate. Run it again to repair or uninstall. Save your work before upgrading. The registration script below is for portable builds.
+**Windows installer** Run `Plumora-vX.Y.Z-windows-x64-Setup.exe` to choose the destination and optionally create a desktop shortcut. Setup adds a Start menu entry and an Open With candidate. Run it again to repair or uninstall. Save your work before upgrading. The registration script below is for portable builds.
 
 **Windows portable** Run `build/Release/Plumora.exe` after a Visual Studio build, or launch `dist/Plumora.exe`. Keep `Plumora.resources` beside it. The following command adds the staged app to Open With for the current user and preserves existing defaults.
 
@@ -105,9 +106,11 @@ Mobile builds use a compact toolbar and safe-area layout. Tap × on the active t
 
 ## Development and releases
 
-Plumora uses CMake, HuxerUI 0.9.5, Ink and Lib-CodeEditor. A [focus patch](cmake/editor-focus.patch) allows typing immediately after launch or tab switches. See [tools/icons.cjs](tools/icons.cjs) to regenerate the [icons](assets).
+Plumora uses CMake, HuxerUI 0.9.5, Ink and Lib-CodeEditor. The [focus patch](cmake/editor-focus.patch) focuses the active tab. The [history patch](cmake/editor-history.patch) keeps undo and redo available when moving tabs between windows. See [tools/icons.cjs](tools/icons.cjs) to regenerate the [icons](assets).
 
 [CI](.github/workflows/ci.yml) checks Windows, Linux and Android. [Apple builds](.github/workflows/apple.yml) run independently on version tags, Apple configuration changes and manual dispatches. Their queues and failures do not block CI or releases.
+
+Starting with v0.1.3, release titles, [changelog](CHANGELOG.md) entries, platform downloads and checksum files carry the version. Verify downloads with the matching `Plumora-vX.Y.Z-SHA256SUMS` and its `.asc` signature. Local build filenames stay unchanged.
 
 Pushing `vX.Y.Z` runs [Release](.github/workflows/release.yml) to draft the Windows installer, desktop archives, Android ARM64 debug APK, DEB, signed RPM and signed SHA256SUMS. When the draft is published, [Pages](.github/workflows/pages.yml) verifies stable release signatures and package metadata and rebuilds the APT and DNF indexes. Apple test artifacts are available separately in Actions.
 

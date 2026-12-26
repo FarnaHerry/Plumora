@@ -1,2 +1,28 @@
 #include "resource.h"
 IDI_PLUMORA ICON "plumora.ico"
+
+#ifdef PLUMORA_VERSION
+#include <winver.h>
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION PLUMORA_MAJOR,PLUMORA_MINOR,PLUMORA_PATCH,0
+ PRODUCTVERSION PLUMORA_MAJOR,PLUMORA_MINOR,PLUMORA_PATCH,0
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", "Plumora"
+      VALUE "FileVersion", PLUMORA_VERSION
+      VALUE "ProductName", "Plumora"
+      VALUE "ProductVersion", PLUMORA_VERSION
+      VALUE "OriginalFilename", "Plumora.exe"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 1200
+  END
+END
+#endif

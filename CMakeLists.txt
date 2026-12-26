@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(Plumora VERSION 0.1.2 LANGUAGES C CXX)
+project(Plumora VERSION 0.1.3 LANGUAGES C CXX)
 
 include(FetchContent)
 find_package(Git REQUIRED)
@@ -50,6 +50,9 @@ elseif(WIN32)
     enable_language(RC)
     option(PLUMORA_WINDOWS_SETUP "Build the x64 WiX Burn installer" OFF)
     target_sources(Plumora PRIVATE platform/windows/plumora.rc)
+    target_compile_definitions(Plumora PRIVATE
+        PLUMORA_VERSION="${PROJECT_VERSION}" PLUMORA_MAJOR=${PROJECT_VERSION_MAJOR}
+        PLUMORA_MINOR=${PROJECT_VERSION_MINOR} PLUMORA_PATCH=${PROJECT_VERSION_PATCH})
     target_include_directories(Plumora PRIVATE platform/windows assets)
     set_property(SOURCE platform/windows/plumora.rc APPEND PROPERTY
         OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/plumora.ico")
