@@ -1,5 +1,23 @@
 # Plumora
 
+## v0.1.5
+
+### 中文
+
+- 在「设置 → 常规 → 启动时」选择「恢复上次打开的标签页」，退出后可继续编辑最后一个窗口中的文档，包括未命名草稿。标签顺序、当前页、光标位置和缩放比例都会保留。默认仍显示起始页。
+- 桌面端和移动端会定期将未保存的内容以明文备份到应用本地数据目录，异常退出后可恢复。若原文件无法访问或与草稿冲突，Plumora 会恢复为副本，请用另存为保留修改。
+- 「自动保存已打开的文件」默认关闭。启用后，停止编辑约 2 秒会写回可写文件。检测到外部修改时暂停自动保存。
+- 横向拖动标签时实时排序，所有平台均移除了重复的拖拽预览块。改进了 Linux 在 KDE Wayland 下的拆窗处理。新窗口位置由合成器决定，尚未在 KDE 实机验证。
+- Android ARM64 正式签名包 `Plumora-v0.1.5-android-arm64.APK` 可覆盖安装 v0.1.4 正式版。调试版用户请先将文档备份到应用外，再卸载旧版并安装正式包。
+
+### English
+
+- Choose Restore previous tabs in Settings → General → On startup to reopen the last window, including untitled drafts, tab order, active tab, cursor positions and zoom. The start page remains the default.
+- Desktop and mobile periodically back up unsaved edits in plain text in the app's local data directory for recovery after an unexpected exit. If a file is unavailable or conflicts with a draft, use Save As to keep the recovered copy.
+- Auto-save open files is off by default. Turn it on to write to writable files after about two idle seconds. Auto-save pauses when it detects external changes.
+- Tabs reorder as you drag. The duplicate drag preview is gone on all platforms. Linux includes a fallback for detaching tabs on KDE Wayland. The compositor controls window placement. This change has not yet been tested on a KDE desktop.
+- The release-signed Android ARM64 package `Plumora-v0.1.5-android-arm64.APK` can update the official v0.1.4 build in place. If switching from a debug build, back up documents outside the app before uninstalling it.
+
 ## v0.1.4
 
 ### 中文
