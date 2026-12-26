@@ -1,0 +1,29 @@
+# Plumora 仓库约定
+
+## 开发
+
+- 使用 C++20、CMake 3.24+ 和仓库锁定的 HuxerUI、Ink、Lib-CodeEditor。依赖版本、哈希和补丁由根目录 CMake 管理。不要提交 build 目录和手工修改的依赖副本。
+- `src/app.cpp` 负责组合界面和窗口交互，独立逻辑放入 `src/` 下可测试的头文件。系统接口放在平台边界，移动端保留触摸滚动和单窗口回退。
+- 文档和编辑历史随标签移动，控制器和焦点句柄属于当前视图。移动标签不得触发丢弃确认，关闭最后一页须确认。不得静默丢弃未保存的修改。
+- 新文案同时维护 `resources/strings/` 和 `resources/strings-zh/`，键与占位符保持一致。检查深色、浅色、窄窗口和键盘操作。行为变更同步更新中英文 README。
+- 修改前查看 `git status` 与相关差异。按主题提交，提交前执行 `git diff --check` 和相关测试。保留用户已有改动，密钥、签名凭据和构建产物不进 Git。
+
+## 验证
+
+```sh
+cmake -S . -B build -DBUILD_TESTING=ON
+cmake --build build --config Release --target Plumora preferences_tests navigation_tests tab_tests text_file_tests --parallel 3
+ctest --test-dir build -C Release --output-on-failure --no-tests=error
+python .github/scripts/release.py check
+```
+
+- Windows 使用 MSVC 和 UTF-8 源码。安装、修复和卸载测试只在隔离环境运行。修改标签时覆盖排序、拆分、合并、取消、最后一页及未保存内容的撤销重做。
+- Windows x64、Linux x64 和 Android ARM64 是必过项。macOS 与 iOS 使用独立的可选工作流，排队或失败不阻塞发布。
+
+## 版本与发布
+
+- 使用语义化版本 `X.Y.Z`，根 CMake 项目版本为准。每版同步 Android versionName、iOS CFBundleShortVersionString，并递增 versionCode 与 CFBundleVersion。Windows 程序、安装器和 macOS 包使用项目版本。
+- 在 `CHANGELOG.md` 用 `## vX.Y.Z` 分节，逐版写明中英文变化、适用平台及已知限制。Git 标签固定为 `vX.Y.Z`，Release 标题固定为 `Plumora vX.Y.Z`，正文带版本。已发布的标签、文件和签名保持不变。
+- 发布附件使用 `Plumora-vX.Y.Z-平台-架构[-类型].扩展名`，Android 保留大写 `.APK` 并注明调试签名。DEB 和 RPM 使用发行版命名 `plumora_X.Y.Z-1_amd64.deb` 和 `plumora-X.Y.Z-1.x86_64.rpm`。签名清单为 `Plumora-vX.Y.Z-SHA256SUMS` 和同名 `.asc`。
+- 获得该版本发布授权并确认目标提交 CI 通过后，再推送标签。Release 工作流重新构建、检查版本、打包签名并创建草稿。核对附件、SHA-256、OpenPGP 签名和 APK 签名后再发布。不要把调试签名描述为正式签名。
+- 正式发布触发 Pages 重建软件源。验证线上 APT InRelease、DNF repomd.xml 签名、软件包版本以及 DEB/RPM 与 Release 的校验值。维护对旧版签名清单的兼容。
