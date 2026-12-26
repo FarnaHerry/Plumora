@@ -36,8 +36,18 @@ jobs:
           echo "CC=gcc-14" >> "$GITHUB_ENV"
           echo "CXX=g++-14" >> "$GITHUB_ENV"
           desktop-file-validate platform/linux/dev.farna.Plumora.desktop
-      - name: Configure
+      - name: Configure Linux
+        if: runner.os == 'Linux'
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+      - name: Configure Windows and WiX
+        if: runner.os == 'Windows'
+        run: |
+          $version = @()
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            if ($env:GITHUB_REF_NAME -notmatch '^v(\d+\.\d+\.\d+)$') { throw 'Expected vX.Y.Z' }
+            $version = @("-DPLUMORA_SETUP_VERSION=$($Matches[1])")
+          }
+          cmake -S . -B build -A x64 -DBUILD_TESTING=ON -DPLUMORA_WINDOWS_SETUP=ON @version
       - name: Build
         env:
           CL: /utf-8 /bigobj /MP3
@@ -46,17 +56,27 @@ jobs:
         run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
       - name: Stage app
         run: cmake --install build --config Release --component Plumora --prefix dist
+      - name: Build and test Windows setup
+        if: runner.os == 'Windows'
+        env:
+          CL: /utf-8 /bigobj /MP3
+          SETUP_TEST_ENVIRONMENT: ${{ runner.environment }}
+        run: |
+          cmake --build build --config Release --target PlumoraSetup --parallel 3
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item build/Plumora-windows-x64-Setup.exe .
+          ./.github/scripts/test-setup.ps1
       - name: Package Windows
-        if: runner.os == 'Windows' && startsWith(github.ref, 'refs/tags/v')
+        if: runner.os == 'Windows'
         run: Compress-Archive -Path dist/* -DestinationPath Plumora-windows-x64.zip
       - name: Package Unix
         if: runner.os != 'Windows' && startsWith(github.ref, 'refs/tags/v')
         run: tar -czf Plumora-${{ matrix.platform }}.tar.gz -C dist .
       - uses: actions/upload-artifact@v4
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: runner.os == 'Windows' || startsWith(github.ref, 'refs/tags/v')
         with:
           name: Plumora-${{ matrix.platform }}
-          path: Plumora-${{ matrix.platform }}.*
+          path: Plumora-${{ matrix.platform }}*
           if-no-files-found: error
   android:
     name: Android ARM64

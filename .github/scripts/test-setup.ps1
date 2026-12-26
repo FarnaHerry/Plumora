@@ -1,0 +1,32 @@
+# Exercise only on a disposable GitHub-hosted Windows runner.
+$ErrorActionPreference = 'Stop'
+if ($env:SETUP_TEST_ENVIRONMENT -ne 'github-hosted' -or $env:RUNNER_OS -ne 'Windows') {
+    throw 'This test installs a machine-wide application. Run it on the Windows CI runner.'
+}
+$setup = (Resolve-Path .\Plumora-windows-x64-Setup.exe).Path
+$root = Join-Path $env:ProgramFiles 'Plumora'
+$command = 'HKLM:\SOFTWARE\Classes\dev.farna.Plumora.Installed.Text\shell\open\command'
+if ((Test-Path $root) -or (Test-Path $command)) { throw 'Expected a clean runner' }
+function Invoke-PlumoraSetup([string]$Action) {
+    $process = Start-Process -FilePath $setup -WindowStyle Hidden -PassThru -Wait -ArgumentList @(
+        "/$Action", '/quiet', '/norestart', '/log', "$Action.log"
+    )
+    if ($process.ExitCode -ne 0) {
+        Get-Content "$Action.log" -Tail 40 -ErrorAction SilentlyContinue
+        throw "$Action failed with exit code $($process.ExitCode)"
+    }
+}
+Invoke-PlumoraSetup install
+try {
+    Invoke-PlumoraSetup repair
+    foreach ($file in 'Plumora.exe', 'Plumora.resources\huxerui\resources.bin', 'licenses\LICENSE') {
+        $installed = (Get-FileHash (Join-Path $root $file)).Hash
+        if ($installed -ne (Get-FileHash (Join-Path dist $file)).Hash) { throw "Unexpected $file" }
+    }
+    if ((Get-Item $command).GetValue('') -ne ('"{0}\Plumora.exe" "%1"' -f $root)) {
+        throw 'Missing Open With command'
+    }
+} finally {
+    Invoke-PlumoraSetup uninstall
+}
+if ((Test-Path "$root\Plumora.exe") -or (Test-Path $command)) { throw 'Incomplete uninstall' }

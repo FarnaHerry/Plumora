@@ -57,6 +57,7 @@ jobs:
       - name: Build Linux packages
         run: |
           test -s packages/Plumora-windows-x64.zip
+          test -s packages/Plumora-windows-x64-Setup.exe
           test -s packages/Plumora-linux-x64.tar.gz
           sudo apt-get update
           sudo apt-get install -y rpm dpkg-dev desktop-file-utils libgtk-4-1 libsoup-3.0-0

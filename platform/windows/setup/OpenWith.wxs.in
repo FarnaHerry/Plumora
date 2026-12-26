@@ -1,0 +1,21 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Fragment>
+    <Component Id="OpenWith" Directory="INSTALLFOLDER" Guid="054BBB02-91E8-4035-A147-65337DED55F3">
+      <RegistryKey Root="HKLM" Key="Software">
+        <RegistryValue Key="Classes\dev.farna.Plumora.Installed.Text"
+                       Type="string" Value="Plumora Text Document" KeyPath="yes" />
+        <RegistryValue Key="Classes\dev.farna.Plumora.Installed.Text\DefaultIcon"
+                       Type="string" Value="&quot;[INSTALLFOLDER]Plumora.exe&quot;,0" />
+        <RegistryValue Key="Classes\dev.farna.Plumora.Installed.Text\shell\open\command"
+                       Type="string" Value="&quot;[INSTALLFOLDER]Plumora.exe&quot; &quot;%1&quot;" />
+        <RegistryValue Key="RegisteredApplications" Name="Plumora"
+                       Type="string" Value="Software\dev.farna.Plumora\Capabilities" />
+        <RegistryValue Key="dev.farna.Plumora\Capabilities" Name="ApplicationName"
+                       Type="string" Value="Plumora" />
+        <RegistryValue Key="dev.farna.Plumora\Capabilities" Name="ApplicationDescription"
+                       Type="string" Value="Plumora UTF-8 text editor" />
+@extensions@
+      </RegistryKey>
+    </Component>
+  </Fragment>
+</Wix>
