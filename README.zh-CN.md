@@ -4,7 +4,7 @@
 
 [English](README.md) · **简体中文** · [项目主页](https://farnaherry.github.io/Plumora/) · [GitHub Actions](https://github.com/FarnaHerry/Plumora/actions) · [MIT](LICENSE)
 
-Plumora 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本。它采用 [Ink](https://github.com/FarnaHerry/HuxerUI-Ink) 的宣纸底色、墨色笔触和朱砂印。标签栏、工具栏和主题选项使用 Ink 的笔刷图标。
+Plumora 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本。它采用 [Ink](https://github.com/FarnaHerry/HuxerUI-Ink) 的宣纸底色、墨色笔触和朱砂印。标签栏、工具栏、查找面板、最近文档和主题选项使用 Ink 的笔刷图标。
 
 - 从文件选择器或系统一次打开多个文件。每个标签页单独保留光标、撤销历史和未保存的文字。
 - 左右拖动标签页可实时排序，相邻标签会滑动让位。悬停时显示关闭按钮，长标题在按钮前渐隐。纯图标按钮采用圆形交互反馈。
@@ -62,7 +62,7 @@ ctest --test-dir build -C Release --output-on-failure
 cmake --install build --config Release --component Plumora --prefix dist
 ```
 
-若已通过 mcpp 获取 HuxerUI 0.9.5，可在配置时追加 `-DFETCHCONTENT_SOURCE_DIR_HUXERUI=/path/to/HuxerUI`。
+若已通过 mcpp 获取 HuxerUI 0.9.7，可在配置时追加 `-DFETCHCONTENT_SOURCE_DIR_HUXERUI=/path/to/HuxerUI`。
 
 ## 快捷键
 
@@ -98,7 +98,7 @@ cmake --install build --config Release --component Plumora --prefix dist
 
 支持 `.txt`, `.md`, `.markdown`, `.log`, `.ini`, `.cfg`, `.json`, `.yaml`, `.yml`, `.csv`。可在「设置 → 应用 → 默认应用」选用 Plumora。移动或删除前用原路径运行 `.\dist\associations.ps1 -Unregister`。
 
-**构建安装包** 使用 Visual Studio x64 和 .NET 8 运行时。CMake 会获取 [HuxerUI PR #259](https://github.com/HuxerUI/HuxerUI/pull/259) 中固定版本的安装组件，并校验 WiX 5.0.2。Release 从标签读取版本号，安装向导在执行 MSI 之前检查已安装目录中运行的 Plumora。安装、更新、修复和卸载界面共用 [Ink 安装向导](platform/windows/setup/app.cpp)，自定义标题栏显示版本号，配色跟随系统。
+**构建安装包** 使用 Visual Studio x64 和 .NET 8 运行时。CMake 使用 HuxerUI 0.9.7 自带的安装组件，并校验 WiX 5.0.2。Release 从标签读取版本号，安装向导在执行 MSI 之前检查已安装目录中运行的 Plumora。安装、更新、修复和卸载界面共用 [Ink 安装向导](platform/windows/setup/app.cpp)，自定义标题栏显示版本号，配色跟随系统。
 
 ```powershell
 cmake -S . -B build -A x64 -DPLUMORA_WINDOWS_SETUP=ON
@@ -119,7 +119,7 @@ cmake --build build --config Release --target PlumoraSetup --parallel 3
 
 ## 开发与发布
 
-项目采用 CMake、HuxerUI 0.9.5、Ink 和 Lib-CodeEditor。构建时会应用 [焦点补丁](cmake/editor-focus.patch)，和 [历史记录补丁](cmake/editor-history.patch)，切换标签后可直接打字，跨窗口移动后可继续撤销和重做。图标源文件位于 [assets](assets)，重建方式见 [tools/icons.cjs](tools/icons.cjs)。
+项目采用 CMake、HuxerUI 0.9.7、Ink 0.1.1 和 Lib-CodeEditor。构建时会应用 [焦点补丁](cmake/editor-focus.patch)，和 [历史记录补丁](cmake/editor-history.patch)，切换标签后可直接打字，跨窗口移动后可继续撤销和重做。图标源文件位于 [assets](assets)，重建方式见 [tools/icons.cjs](tools/icons.cjs)。
 
 [CI](.github/workflows/ci.yml) 检查 Windows、Linux 和 Android。[Apple 工作流](.github/workflows/apple.yml) 在版本标签、Apple 平台配置变更或手动触发时独立运行。macOS 和 iOS 的排队、失败都不阻塞主流程。
 

@@ -1,4 +1,3 @@
-include(upstream.cmake)
 set(HUXERUI_WINDOWS_PROJECT_VERSION "${PROJECT_VERSION}")
 # These two identifiers must remain stable across upgrades.
 set(HUXERUI_WINDOWS_BUNDLE_UPGRADE_CODE "29D2D634-F7FE-4D7C-87EA-E39B5F55B5ED")
@@ -10,11 +9,11 @@ set(shell "${huxerui_SOURCE_DIR}/tools/huxerui_cli/templates/platform/windows/ap
 configure_file("${PROJECT_SOURCE_DIR}/assets/plumora.ico" app.ico COPYONLY)
 configure_file("${shell}/app.manifest" setup.manifest @ONLY)
 foreach(file IN ITEMS resources/strings/common.properties resources/strings-zh/common.properties)
-    configure_file("${sdk}/${package}/${file}" "${file}" @ONLY)
+    configure_file("${shell}/package/${file}" "${file}" @ONLY)
 endforeach()
-configure_file("${sdk}/${package}/Bundle.wxs.in" Bundle.wxs @ONLY)
+configure_file("${shell}/package/Bundle.wxs.in" Bundle.wxs @ONLY)
 # Register an Open With candidate through MSI, with no changes to user defaults.
-file(READ "${sdk}/${package}/Package.wxs.in" msi_template)
+file(READ "${shell}/package/Package.wxs.in" msi_template)
 string(REPLACE "<ComponentGroupRef Id=\"ApplicationFiles\" />"
     "<ComponentGroupRef Id=\"ApplicationFiles\" /><ComponentRef Id=\"OpenWith\" />"
     msi_template "${msi_template}")
@@ -41,7 +40,7 @@ target_compile_definitions(PlumoraInstaller PRIVATE PLUMORA_SETUP_VERSION="${PRO
 target_include_directories(PlumoraInstaller PRIVATE "${PROJECT_SOURCE_DIR}/src")
 set_target_properties(PlumoraInstaller PROPERTIES OUTPUT_NAME "Plumora-Installer")
 target_include_directories(PlumoraInstaller BEFORE PRIVATE
-    "${sdk}/include" "${huxerui_SOURCE_DIR}/platform/windows" .. "${PROJECT_SOURCE_DIR}/assets")
+    "${huxerui_SOURCE_DIR}/platform/windows" .. "${PROJECT_SOURCE_DIR}/assets")
 target_compile_options(PlumoraInstaller PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:/utf-8>")
 _huxerui_install_runtime_dependencies(Plumora Plumora . "$<TARGET_FILE_NAME:Plumora>")
 

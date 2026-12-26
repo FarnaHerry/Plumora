@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(Plumora VERSION 0.1.5 LANGUAGES C CXX)
+project(Plumora VERSION 0.1.6 LANGUAGES C CXX)
 
 include(FetchContent)
 find_package(Git REQUIRED)
@@ -9,11 +9,11 @@ set(HUXERUI_BUILD_CLI OFF)
 set(HUXERUI_BUILD_SHARED OFF)
 set(HUXERUI_BUILD_STATIC ON)
 FetchContent_Declare(huxerui
-    URL https://github.com/HuxerUI/HuxerUI/archive/refs/tags/v0.9.5.tar.gz
-    URL_HASH SHA256=86c2ce2a5d8622fb6bcb4f50da0ce00508554b07ae6b0df8da709f369a843f88)
+    URL https://github.com/HuxerUI/HuxerUI/archive/refs/tags/v0.9.7.tar.gz
+    URL_HASH SHA256=aa5eeb879c157029d02b60b6abbd678952cbfdd3e5642597daf0f6598d4ea3e3)
 FetchContent_Declare(ink
     GIT_REPOSITORY https://github.com/FarnaHerry/HuxerUI-Ink.git
-    GIT_TAG b7b59c5ee1c9ee07bbdd16fa32b1b67242c39048)
+    GIT_TAG be495ad435e2278a257c6c93f529d2ad6755610b)
 FetchContent_Declare(codeeditor
     GIT_REPOSITORY https://github.com/HuxerUI/Lib-CodeEditor.git
     GIT_TAG c387116929b67cdef6a0b8ceecbbc006ff6169de

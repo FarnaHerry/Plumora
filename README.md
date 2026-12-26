@@ -4,7 +4,7 @@
 
 **English** · [简体中文](README.zh-CN.md) · [Website](https://farnaherry.github.io/Plumora/) · [GitHub Actions](https://github.com/FarnaHerry/Plumora/actions) · [MIT](LICENSE)
 
-Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](https://github.com/FarnaHerry/HuxerUI-Ink) theme pairs a paper background with brush strokes and a small vermilion seal. The tab strip, toolbar and theme controls use Ink’s brush icons.
+Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](https://github.com/FarnaHerry/HuxerUI-Ink) theme pairs a paper background with brush strokes and a small vermilion seal. The tab strip, toolbar, search panel, recent documents and theme controls use Ink’s brush icons.
 
 - Open multiple files from the file picker or desktop. Each tab keeps its own cursor, undo history and unsaved text.
 - Drag sideways to reorder tabs. Other tabs slide into place as you move. Hover over a tab to reveal its close button. Long titles fade out just before the button. Icon buttons use circular feedback.
@@ -62,7 +62,7 @@ ctest --test-dir build -C Release --output-on-failure
 cmake --install build --config Release --component Plumora --prefix dist
 ```
 
-To reuse local HuxerUI 0.9.5 sources from mcpp, configure with `-DFETCHCONTENT_SOURCE_DIR_HUXERUI=/path/to/HuxerUI`.
+To reuse local HuxerUI 0.9.7 sources from mcpp, configure with `-DFETCHCONTENT_SOURCE_DIR_HUXERUI=/path/to/HuxerUI`.
 
 ## Keyboard shortcuts
 
@@ -98,7 +98,7 @@ Press F1 or open Settings → Shortcuts. Select a command and press a new combin
 
 Supported extensions include `.txt`, `.md`, `.markdown`, `.log`, `.ini`, `.cfg`, `.json`, `.yaml`, `.yml`, `.csv`. Choose Plumora in Settings → Apps → Default apps. Run `.\dist\associations.ps1 -Unregister` from the original location before moving or deleting the app.
 
-**Building setup** Use Visual Studio x64 and the .NET 8 runtime. CMake fetches pinned installer components from [HuxerUI PR #259](https://github.com/HuxerUI/HuxerUI/pull/259) and verifies WiX 5.0.2. Release builds take the version from the tag. The Burn wizard checks for running copies in the installed location before applying the MSI. The [Ink wizard](platform/windows/setup/app.cpp) uses a custom title bar with the version number and follows the system theme during installation, updates, repairs and removal.
+**Building setup** Use Visual Studio x64 and the .NET 8 runtime. CMake uses the installer components bundled with HuxerUI 0.9.7 and verifies WiX 5.0.2. Release builds take the version from the tag. The Burn wizard checks for running copies in the installed location before applying the MSI. The [Ink wizard](platform/windows/setup/app.cpp) uses a custom title bar with the version number and follows the system theme during installation, updates, repairs and removal.
 
 ```powershell
 cmake -S . -B build -A x64 -DPLUMORA_WINDOWS_SETUP=ON
@@ -119,7 +119,7 @@ Mobile builds use a compact toolbar and safe-area layout. Tap × on the active t
 
 ## Development and releases
 
-Plumora uses CMake, HuxerUI 0.9.5, Ink and Lib-CodeEditor. The [focus patch](cmake/editor-focus.patch) focuses the active tab. The [history patch](cmake/editor-history.patch) keeps undo and redo available when moving tabs between windows. See [tools/icons.cjs](tools/icons.cjs) to regenerate the [icons](assets).
+Plumora uses CMake, HuxerUI 0.9.7, Ink 0.1.1 and Lib-CodeEditor. The [focus patch](cmake/editor-focus.patch) focuses the active tab. The [history patch](cmake/editor-history.patch) keeps undo and redo available when moving tabs between windows. See [tools/icons.cjs](tools/icons.cjs) to regenerate the [icons](assets).
 
 [CI](.github/workflows/ci.yml) checks Windows, Linux and Android. [Apple builds](.github/workflows/apple.yml) run independently on version tags, Apple configuration changes and manual dispatches. Their queues and failures do not block CI or releases.
 

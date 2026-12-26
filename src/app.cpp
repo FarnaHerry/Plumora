@@ -836,11 +836,11 @@ View SearchPanel(Workspace w) {
       }).OnSubmitted([navigate] { navigate(false); }).With(field, Grow());
   std::vector<View> rows;
   rows.push_back(Row {
-    Tool(expanded ? plumora_ui::images::next_match : plumora_ui::images::expand_replace,
+    Tool(expanded ? ink::icons::down : ink::icons::right,
          msg::toggle_replace, toggle),
     std::move(input),
-    Tool(plumora_ui::images::prev_match, msg::previous, [navigate] { navigate(true); }).With(PreventFocusChange{}),
-    Tool(plumora_ui::images::next_match, msg::find_next, [navigate] { navigate(false); }).With(PreventFocusChange{}),
+    Tool(ink::icons::up, msg::previous, [navigate] { navigate(true); }).With(PreventFocusChange{}),
+    Tool(ink::icons::down, msg::find_next, [navigate] { navigate(false); }).With(PreventFocusChange{}),
     Tool(ink::icons::close, msg::close, [w] { w.DismissPanel(); }),
   }.With(center));
   if (expanded) {
@@ -1662,15 +1662,11 @@ View Rule(Color color, float height) {
 }
 
 
-// Use for every row of a menu that contains toggles. HuxerUI uses the same
-// themed size and gap for a leading icon and a check, but omits unchecked marks.
+// HuxerUI 0.9.7 aligns trailing checks across the menu. Only actual toggles
+// should expose a checked state to native menus and accessibility tools.
 MenuItem CheckColumnItem(StringVariant label, std::function<void()> action,
                          std::optional<bool> checked = std::nullopt) {
-  static const auto blank = VectorAsset::Create({1, 1}, [](VectorBuilder&) {});
-  auto item = checked.value_or(false)
-      ? MenuItem(std::move(label), std::move(action))
-      : MenuItem(blank, std::move(label), std::move(action));
-  // Keep ordinary commands distinct from unchecked toggles for accessibility.
+  auto item = MenuItem(std::move(label), std::move(action));
   if (checked.has_value()) return std::move(item).Checked(*checked);
   return item;
 }
@@ -1752,7 +1748,7 @@ View MarkdownTools(Workspace w, bool compact) {
   }
   items.push_back(Row {
     std::move(current),
-    Image(plumora_ui::images::md_arrow).Fit(ImageFit::Contain).Tint(c.on_surface)
+    Image(ink::icons::down).Fit(ImageFit::Contain).Tint(c.on_surface)
         .With(Frame{.width = 16.0F, .height = 16.0F}),
   }.With(anchor, CrossAlign(CrossAxisAlignment::Center), Frame{.height = 36.0F},
          Padding(EdgeInsets::Symmetric(5, 0)), CornerRadius(tool_radius), Tooltip(msg::md_format),
@@ -1852,7 +1848,7 @@ View Toolbar(Workspace w, Options options) {
 #ifdef PLUMORA_MOBILE
   const auto menu = UseMenu();
   const auto anchor = UseViewHandle();
-  items.push_back(Tool(plumora_ui::images::more, msg::more_tools, [menu, anchor, file, editing, view] {
+  items.push_back(Tool(ink::icons::more, msg::more_tools, [menu, anchor, file, editing, view] {
     menu.Show(anchor, {file, editing, view});
   }).With(anchor));
 #else
@@ -1867,15 +1863,15 @@ View Toolbar(Workspace w, Options options) {
   const auto width = window.ClientSize().width;
   if (tab) {
     if (width >= 360) {
-      action(plumora_ui::images::undo, msg::undo, undo, tab->can_undo);
-      action(plumora_ui::images::redo, msg::redo, redo, tab->can_redo);
+      action(ink::icons::undo, msg::undo, undo, tab->can_undo);
+      action(ink::icons::redo, msg::redo, redo, tab->can_redo);
     }
 #ifndef PLUMORA_MOBILE
     items.push_back(Row{Rule(c.outline, 18)}.With(Padding(EdgeInsets::Symmetric(6, 0))));
 #endif
     if (width >= 280) {
       action(ink::icons::folder, msg::open_file, open, !w.busy);
-      action(plumora_ui::images::save_doc, msg::save, save, !w.busy);
+      action(ink::icons::save, msg::save, save, !w.busy);
     }
     action(ink::icons::search, w.Searching() ? msg::hide : msg::find_replace, [w] {
       if (w.Searching()) w.DismissPanel();
@@ -1988,7 +1984,7 @@ View StartPage(Workspace w) {
   for (const auto& entry : recent) {
     const auto name = entry.Name();
     files.push_back(button(Row {
-      icon(plumora_ui::images::document, c.on_surface_variant, 21),
+      icon(ink::icons::document, c.on_surface_variant, 21),
       Column {
         Text(name).Style({Font::System(15), c.on_surface}).LineLimit(1).Overflow(TextOverflow::MiddleEllipsis),
         name == entry.location ? View{} : Text(entry.location).Style({Font::System(13), c.on_surface_variant})

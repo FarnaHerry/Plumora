@@ -1,5 +1,23 @@
 # Plumora
 
+## v0.1.6
+
+### 中文
+
+- 更新至 [HuxerUI 0.9.7](https://github.com/HuxerUI/HuxerUI/releases/tag/v0.9.7) 和 [Ink 0.1.1](https://github.com/FarnaHerry/HuxerUI-Ink/releases/tag/v0.1.1)。撤销、重做、保存、查找导航和最近文档等改用笔刷图标。菜单勾选标记在右侧对齐。
+- 纯图标按钮使用圆形反馈。悬停标签时只高亮整页签，长标题在关闭按钮前渐隐。
+- 拖动排序时相邻标签滑动让位，加号保持可见。桌面端拆窗保留抓取位置，松开后仅标签滑回左侧。改进了拖动光标及单标签窗口合并。Wayland 的窗口位置和系统拖动反馈仍受合成器控制，未在 KDE 和 macOS 实机验证。
+- Windows 安装向导采用带版本号的自定义标题栏和跟随系统的 Ink 主题。新版 HuxerUI 改善了 Windows 窗口恢复后的渲染和 Android 软键盘动画。
+- 正式签名的 `Plumora-v0.1.6-android-arm64.APK` 可直接升级 v0.1.5 正式版。调试版用户请先备份文档，再卸载调试版。
+
+### English
+
+- Updated to [HuxerUI 0.9.7](https://github.com/HuxerUI/HuxerUI/releases/tag/v0.9.7) and [Ink 0.1.1](https://github.com/FarnaHerry/HuxerUI-Ink/releases/tag/v0.1.1). Undo, redo, save, search navigation and recent documents now use Ink brush icons. Menu checkmarks align on the right.
+- Icon buttons have circular feedback. Hovering highlights the whole tab, and long titles fade out before the close button.
+- Tabs slide aside during reordering and keep the new-tab button visible. Detached windows retain the grab point. Only the tab slides left on release. Improved drag cursors and merging single-tab windows. Wayland compositors control placement and drag feedback. Desktop dragging has not been tested on KDE or macOS hardware.
+- Windows setup now uses a custom title bar with the version number and follows the system theme with Ink. HuxerUI improves rendering after restoring a Windows window and synchronizes Android keyboard transitions.
+- The release-signed `Plumora-v0.1.6-android-arm64.APK` updates the official v0.1.5 build in place. Back up documents before uninstalling a debug build.
+
 ## v0.1.5
 
 ### 中文

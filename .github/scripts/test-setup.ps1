@@ -27,7 +27,9 @@ Invoke-PlumoraSetup install
 try {
     Invoke-PlumoraSetup repair
     foreach ($file in 'Plumora.exe', 'Plumora.resources\huxerui\resources.bin',
-                      'Plumora.resources\huxerui\ink\images\settings.huxv', 'licenses\LICENSE') {
+                      'Plumora.resources\huxerui\ink\images\settings.huxv',
+                      'Plumora.resources\huxerui\ink\images\save.huxv',
+                      'Plumora.resources\huxerui\ink\images\undo.huxv', 'licenses\LICENSE') {
         $installed = (Get-FileHash (Join-Path $root $file)).Hash
         if ($installed -ne (Get-FileHash (Join-Path dist $file)).Hash) { throw "Unexpected $file" }
     }
