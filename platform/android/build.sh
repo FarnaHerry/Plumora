@@ -11,7 +11,9 @@ cmake --build "$build" --target Pluma --parallel 3
 cmake --install "$build" --component Pluma --prefix "$build/licenses"
 mkdir -p "$build/res/drawable-nodpi" "$build/jniLibs/arm64-v8a"
 cp assets/pluma.png "$build/res/drawable-nodpi/"
-cp "$build/libPluma.so" "$build/jniLibs/arm64-v8a/"
+# Retain symbols in the original native build, not in the APK payload.
+strip=("$ndk"/toolchains/llvm/prebuilt/*/bin/llvm-strip)
+"${strip[0]}" --strip-unneeded -o "$build/jniLibs/arm64-v8a/libPluma.so" "$build/libPluma.so"
 test -s "$build/assets/arm64-v8a/package/huxerui/resources.bin"
 gradle -p platform/android assembleDebug --no-daemon
 cp platform/android/build/outputs/apk/debug/*-debug.apk "$build/Pluma-android-arm64-debug.apk"

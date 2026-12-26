@@ -5,6 +5,7 @@ plugins {
 android {
     namespace 'dev.farna.pluma'
     compileSdk 36
+    ndkVersion '29.0.14206865'
     defaultConfig {
         applicationId 'dev.farna.pluma'
         minSdk 23
