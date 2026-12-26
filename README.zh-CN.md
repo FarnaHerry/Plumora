@@ -11,6 +11,19 @@ Pluma 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本�
 - 查找、全部替换、自动换行和字号调节。启动时跟随系统外观，也可在底栏切换深浅色。
 - 按原样保留换行符和 UTF-8 BOM。文件整体载入内存，含 NUL 或无效 UTF-8 的文件会被拒绝。
 
+## 下载与安装
+
+从 [Releases](https://github.com/FarnaHerry/Pluma/releases) 获取发布包。Linux 软件源面向 x86-64，要求 GTK 4.14+，具体依赖由包管理器检查。包名和命令都是 `pluma-ink`，可与 MATE 的 Pluma 共存。
+
+在 [项目主页](https://farnaherry.github.io/Pluma/#install) 复制 APT 或 DNF 命令，也可以直接导入以下配置。两种方式任选一种。
+
+- [APT 2.4+](https://farnaherry.github.io/Pluma/apt/pluma-ink.sources) → `/etc/apt/sources.list.d/pluma-ink.sources` → `sudo apt update && sudo apt install pluma-ink`
+- [DNF](https://farnaherry.github.io/Pluma/rpm/pluma-ink.repo) → `/etc/yum.repos.d/pluma-ink.repo` → `sudo dnf install pluma-ink`
+
+核对 [签名公钥](platform/linux/pluma.asc) 指纹 `8FE0 D0E7 66B4 FBEA FDF4 F592 3674 1EFF 9A01 66DC`。
+
+也可以下载并检查 [setup-repo.sh](https://farnaherry.github.io/Pluma/setup-repo.sh)，用 `sudo bash setup-repo.sh` 配置并安装，追加 `--repo-only` 可只配置软件源。请勿重复安装两套源配置。
+
 ## 构建与测试
 
 准备 CMake 3.24+、Git 和 C++20 编译器。首次配置会下载固定版本的依赖。
@@ -59,10 +72,21 @@ cmake --install build --config Release --component Pluma --prefix dist
 
 **macOS** 将 `dist/Pluma.app` 放进「应用程序」，在 Finder 中选择「打开方式」。
 
+## 移动端预览
+
+移动端使用安全区布局和紧凑工具栏，菜单内提供关闭当前页、另存为、换行、主题和字号。以下产物用于测试，不包含商店签名。
+
+- **Android ARM64** · 在 Linux 上准备 JDK 17、Gradle 8.13、Ninja、Android SDK 36 和 NDK 29.0.14206865。设置 `ANDROID_HOME` 后从仓库根目录运行 `bash platform/android/build.sh` → `build-android/Pluma-android-arm64-debug.apk`.
+- **iOS Simulator ARM64** · 在搭载 Apple 芯片的 Mac 上选择 Xcode 26，运行 `bash platform/ios/build.sh` → `build-ios/Pluma.app`. `xcrun simctl install booted build-ios/Pluma.app` · `xcrun simctl launch booted dev.farna.pluma`.
+
 ## 开发与发布
 
 项目采用 CMake、HuxerUI 0.9.5、Ink 和 Lib-CodeEditor。构建时会应用 [焦点补丁](cmake/editor-focus.patch)，方便启动和切换标签页时直接打字。图标源文件位于 [assets](assets)，重建方式见 [tools/icons.cjs](tools/icons.cjs)。
 
-主分支的代码变更和拉取请求会运行三平台 [CI](.github/workflows/ci.yml)。[Pages](.github/workflows/pages.yml) 从 `docs/` 部署主页。推送形如 `v0.1.0` 的标签会触发 [Release](.github/workflows/release.yml)，构建三个平台的压缩包和 SHA256SUMS，并创建发布草稿。
+[CI](.github/workflows/ci.yml) 检查 Windows、Linux 和 Android。[Apple 工作流](.github/workflows/apple.yml) 在版本标签、Apple 平台配置变更或手动触发时独立运行。macOS 和 iOS 的排队、失败都不阻塞主流程。
 
-Pluma 原创代码采用 [MIT 协议](LICENSE)。第三方组件各自适用上游许可。当前固定的 Lib-CodeEditor 版本标注许可证待定，公开分发二进制包前请核实授权。详见 [第三方说明](THIRD_PARTY.md)。
+推送 `vX.Y.Z` 标签会触发 [Release](.github/workflows/release.yml)，生成桌面压缩包、DEB、已签名 RPM，以及附带签名的 SHA256SUMS。发布草稿转为正式版后，[Pages](.github/workflows/pages.yml) 校验稳定版签名和包信息，重建 APT 和 DNF 索引。Apple 的测试产物可单独在 Actions 中下载。
+
+网站使用 Astro。运行 `npm ci --prefix docs` 和 `npm run dev --prefix docs` 预览。主题与语言默认跟随系统，可分别指定浅色、深色以及简体中文、英文。
+
+Pluma 原创代码采用 [MIT 协议](LICENSE)。第三方组件保留各自许可，Lib-CodeEditor 的二进制分发授权不改变上游源码的许可状态。详见 [第三方说明](THIRD_PARTY.md)。

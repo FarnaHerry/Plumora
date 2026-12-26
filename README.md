@@ -11,6 +11,19 @@ Pluma is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](http
 - Find and replace all, wrap lines and adjust type size. Start with the system appearance or switch themes in the status bar.
 - Preserve line endings and the UTF-8 BOM. Files are read into memory. Invalid UTF-8 and files containing NUL are rejected.
 
+## Download and install
+
+Download archives from [Releases](https://github.com/FarnaHerry/Pluma/releases). The Linux repositories target x86-64 and require GTK 4.14+ and the runtime libraries checked by your package manager. The package and command are named `pluma-ink` to coexist with MATE’s Pluma.
+
+Copy the APT or DNF commands from the [website](https://farnaherry.github.io/Pluma/#install) or import the matching configuration below.
+
+- [APT 2.4+](https://farnaherry.github.io/Pluma/apt/pluma-ink.sources) → `/etc/apt/sources.list.d/pluma-ink.sources` → `sudo apt update && sudo apt install pluma-ink`
+- [DNF](https://farnaherry.github.io/Pluma/rpm/pluma-ink.repo) → `/etc/yum.repos.d/pluma-ink.repo` → `sudo dnf install pluma-ink`
+
+Verify the [signing key](platform/linux/pluma.asc) fingerprint `8FE0 D0E7 66B4 FBEA FDF4 F592 3674 1EFF 9A01 66DC`.
+
+Alternatively, review [setup-repo.sh](https://farnaherry.github.io/Pluma/setup-repo.sh) and use `sudo bash setup-repo.sh` to configure and install or add `--repo-only` to configure only. Use one method to avoid duplicate sources.
+
 ## Build and test
 
 Install CMake 3.24+, Git and a C++20 toolchain. The first configure downloads pinned dependencies.
@@ -59,10 +72,21 @@ Supported extensions include `.txt`, `.md`, `.markdown`, `.log`, `.ini`, `.cfg`,
 
 **macOS** Move `dist/Pluma.app` to Applications and select it in Finder’s Open With menu.
 
+## Mobile previews
+
+Mobile builds use a compact toolbar and safe-area layout. The menu offers close, Save As, wrapping, appearance and font size. These builds are for testing and have no store signing.
+
+- **Android ARM64** · On Linux, install JDK 17, Gradle 8.13, Ninja, Android SDK 36 and NDK 29.0.14206865. Set `ANDROID_HOME` and run `bash platform/android/build.sh` → `build-android/Pluma-android-arm64-debug.apk`.
+- **iOS Simulator ARM64** · On Apple silicon with Xcode 26, run `bash platform/ios/build.sh` → `build-ios/Pluma.app`. `xcrun simctl install booted build-ios/Pluma.app` · `xcrun simctl launch booted dev.farna.pluma`.
+
 ## Development and releases
 
 Pluma uses CMake, HuxerUI 0.9.5, Ink and Lib-CodeEditor. A [focus patch](cmake/editor-focus.patch) allows typing immediately after launch or tab switches. See [tools/icons.cjs](tools/icons.cjs) to regenerate the [icons](assets).
 
-Code pushes to main and pull requests run [CI](.github/workflows/ci.yml) on three platforms. [Pages](.github/workflows/pages.yml) deploys the site from `docs/`. Pushing a tag such as `v0.1.0` runs [Release](.github/workflows/release.yml) to prepare a draft with three archives and SHA256SUMS.
+[CI](.github/workflows/ci.yml) checks Windows, Linux and Android. [Apple builds](.github/workflows/apple.yml) run independently on version tags, Apple configuration changes and manual dispatches. Their queues and failures do not block CI or releases.
 
-Pluma’s original code is licensed under [MIT](LICENSE). Dependencies retain their own terms. The pinned Lib-CodeEditor revision lists its license as pending. Check permission before publishing binaries. See [third-party notices](THIRD_PARTY.md).
+Pushing `vX.Y.Z` runs [Release](.github/workflows/release.yml) to draft desktop archives, DEB, signed RPM and signed SHA256SUMS. When the draft is published, [Pages](.github/workflows/pages.yml) verifies stable release signatures and package metadata and rebuilds the APT and DNF indexes. Apple test artifacts are available separately in Actions.
+
+The Astro website defaults to system appearance and language, with light, dark, Simplified Chinese and English overrides. Preview with `npm ci --prefix docs` and `npm run dev --prefix docs`.
+
+Original Pluma code is licensed under [MIT](LICENSE). Dependencies retain their own terms. Permission to distribute Lib-CodeEditor binaries does not change the upstream source license. See [third-party notices](THIRD_PARTY.md).
