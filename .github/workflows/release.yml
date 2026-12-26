@@ -1,0 +1,32 @@
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]*']
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    uses: ./.github/workflows/ci.yml
+  release:
+    needs: packages
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: Pluma-*
+          merge-multiple: true
+          path: packages
+      - name: Create draft with checksums
+        working-directory: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          sha256sum Pluma-* > SHA256SUMS
+          gh release create "$TAG" --verify-tag --draft --generate-notes --title "Pluma $TAG" Pluma-* SHA256SUMS

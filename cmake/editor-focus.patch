@@ -1,0 +1,25 @@
+diff --git a/include/huxerui/codeeditor.h b/include/huxerui/codeeditor.h
+--- a/include/huxerui/codeeditor.h
++++ b/include/huxerui/codeeditor.h
+@@ -56,6 +56,9 @@ struct EditorOptions {
+   /// Sources consulted in registration order for custom newline actions.
+   std::vector<std::shared_ptr<NewLineActionProvider>> newline_action_providers;
+ 
++  /// Bind a caller-owned handle directly to the editable canvas.
++  std::optional<ViewHandle> focus_handle;
++
+  private:
+   static CoreOptions DefaultCoreOptions();
+ };
+diff --git a/src/codeeditor/codeeditor.cpp b/src/codeeditor/codeeditor.cpp
+--- a/src/codeeditor/codeeditor.cpp
++++ b/src/codeeditor/codeeditor.cpp
+@@ -4038,7 +4038,7 @@ View EditorView(EditorController controller, EditorOptions options) {
+   EditorOptions resolved = options;
+   if (!resolved.theme) resolved.theme = EditorTheme::Dark();
+   const auto cursor = UseState(PointerCursorKind::Text);
+-  const auto editor_anchor = UseViewHandle();
++  const auto editor_anchor = options.focus_handle.value_or(UseViewHandle());
+   const auto state = detail::EditorControllerAccess::State(controller);
+   return Canvas([](PaintContext&, Size) {})
+       .With(EditorBehavior{&UseTextMeasurer(), std::move(resolved), controller, UseEvents(), UseTaskScope(), UseMenu(),

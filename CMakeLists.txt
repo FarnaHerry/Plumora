@@ -1,0 +1,82 @@
+cmake_minimum_required(VERSION 3.24)
+project(Pluma VERSION 0.1.0 LANGUAGES C CXX)
+
+include(FetchContent)
+find_package(Git REQUIRED)
+set(HUXERUI_BUILD_EXAMPLES OFF)
+set(HUXERUI_BUILD_TESTS OFF)
+set(HUXERUI_BUILD_CLI OFF)
+set(HUXERUI_BUILD_SHARED OFF)
+set(HUXERUI_BUILD_STATIC ON)
+FetchContent_Declare(huxerui
+    URL https://github.com/HuxerUI/HuxerUI/archive/refs/tags/v0.9.5.tar.gz
+    URL_HASH SHA256=86c2ce2a5d8622fb6bcb4f50da0ce00508554b07ae6b0df8da709f369a843f88)
+FetchContent_Declare(ink
+    GIT_REPOSITORY https://github.com/FarnaHerry/HuxerUI-Ink.git
+    GIT_TAG 348e16300b4cdab8e2b59b4a4cd162ff6524f5af)
+FetchContent_Declare(codeeditor
+    GIT_REPOSITORY https://github.com/HuxerUI/Lib-CodeEditor.git
+    GIT_TAG c387116929b67cdef6a0b8ceecbbc006ff6169de
+    UPDATE_DISCONNECTED TRUE
+    PATCH_COMMAND "${GIT_EXECUTABLE}" apply --ignore-space-change "${CMAKE_CURRENT_SOURCE_DIR}/cmake/editor-focus.patch")
+FetchContent_MakeAvailable(huxerui ink codeeditor)
+
+huxerui_add_app(Pluma
+    SOURCES src/main.cpp src/app.cpp
+    BUNDLE_NAME Pluma
+    BUNDLE_IDENTIFIER dev.farna.pluma)
+target_compile_features(Pluma PRIVATE cxx_std_20)
+set_target_properties(Pluma PROPERTIES CXX_EXTENSIONS OFF)
+target_include_directories(Pluma PRIVATE src)
+huxerui_use_library(Pluma TARGET Ink::Ink)
+huxerui_use_library(Pluma TARGET HuxerUI::CodeEditor)
+
+if(WIN32)
+    enable_language(RC)
+    target_sources(Pluma PRIVATE platform/windows/pluma.rc)
+    target_include_directories(Pluma PRIVATE platform/windows assets)
+    set_property(SOURCE platform/windows/pluma.rc APPEND PROPERTY
+        OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/pluma.ico")
+    install(TARGETS Pluma RUNTIME DESTINATION . COMPONENT Pluma)
+    install(FILES platform/windows/associations.ps1 DESTINATION . COMPONENT Pluma)
+    install(DIRECTORY "$<TARGET_FILE_DIR:Pluma>/Pluma.resources" DESTINATION . COMPONENT Pluma)
+elseif(APPLE)
+    target_sources(Pluma PRIVATE assets/pluma.icns)
+    set_source_files_properties(assets/pluma.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    set_target_properties(Pluma PROPERTIES MACOSX_BUNDLE_INFO_PLIST
+        "${CMAKE_CURRENT_SOURCE_DIR}/platform/macos/Info.plist.in")
+    install(TARGETS Pluma BUNDLE DESTINATION . COMPONENT Pluma)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    include(GNUInstallDirs)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(PLUMA_GTK REQUIRED IMPORTED_TARGET gtk4)
+    target_link_libraries(Pluma PRIVATE PkgConfig::PLUMA_GTK)
+    install(TARGETS Pluma RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT Pluma)
+    install(DIRECTORY "$<TARGET_FILE_DIR:Pluma>/Pluma.resources"
+        DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT Pluma)
+    install(FILES platform/linux/dev.farna.Pluma.desktop
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/applications" COMPONENT Pluma)
+    install(FILES assets/pluma.svg DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps"
+        RENAME dev.farna.Pluma.svg COMPONENT Pluma)
+    install(FILES assets/pluma.png DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/512x512/apps"
+        RENAME dev.farna.Pluma.png COMPONENT Pluma)
+endif()
+
+install(FILES LICENSE THIRD_PARTY.md DESTINATION licenses COMPONENT Pluma)
+install(FILES "${huxerui_SOURCE_DIR}/LICENSE" DESTINATION licenses RENAME HuxerUI.txt COMPONENT Pluma)
+install(FILES "${ink_SOURCE_DIR}/LICENSE" DESTINATION licenses RENAME Ink.txt COMPONENT Pluma)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(tab_tests tests/tab_book.cpp)
+    target_compile_features(tab_tests PRIVATE cxx_std_20)
+    target_include_directories(tab_tests PRIVATE src)
+    add_test(NAME tab_book COMMAND tab_tests)
+    add_executable(text_file_tests tests/text_file.cpp)
+    target_compile_features(text_file_tests PRIVATE cxx_std_20)
+    target_include_directories(text_file_tests PRIVATE src)
+    if(MSVC)
+        target_compile_options(text_file_tests PRIVATE /utf-8)
+    endif()
+    add_test(NAME text_file COMMAND text_file_tests)
+endif()
