@@ -28,6 +28,7 @@ huxerui_add_app(Pluma
 target_compile_features(Pluma PRIVATE cxx_std_20)
 set_target_properties(Pluma PROPERTIES CXX_EXTENSIONS OFF)
 target_include_directories(Pluma PRIVATE src)
+huxerui_add_resources(Pluma ROOT "${CMAKE_CURRENT_SOURCE_DIR}/resources" NAMESPACE pluma_ui)
 huxerui_use_library(Pluma TARGET Ink::Ink)
 huxerui_use_library(Pluma TARGET HuxerUI::CodeEditor)
 
@@ -70,6 +71,10 @@ install(FILES "${ink_SOURCE_DIR}/LICENSE" DESTINATION licenses RENAME Ink.txt CO
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(preferences_tests tests/preferences.cpp)
+    target_compile_features(preferences_tests PRIVATE cxx_std_20)
+    target_include_directories(preferences_tests PRIVATE src)
+    add_test(NAME preferences COMMAND preferences_tests)
     add_executable(tab_tests tests/tab_book.cpp)
     target_compile_features(tab_tests PRIVATE cxx_std_20)
     target_include_directories(tab_tests PRIVATE src)

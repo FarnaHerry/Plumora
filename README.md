@@ -4,11 +4,12 @@
 
 **English** · [简体中文](README.zh-CN.md) · [Website](https://farnaherry.github.io/Pluma/) · [GitHub Actions](https://github.com/FarnaHerry/Pluma/actions) · [MIT](LICENSE)
 
-Pluma is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](https://github.com/FarnaHerry/HuxerUI-Ink) theme pairs a paper background with brush strokes and a small vermilion seal. The desktop interface is currently in Chinese.
+Pluma is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](https://github.com/FarnaHerry/HuxerUI-Ink) theme pairs a paper background with brush strokes and a small vermilion seal.
 
 - Open multiple files from the file picker or desktop. Each tab keeps its own cursor, undo history and unsaved text.
 - A dot marks edited files. Pluma asks before discarding changes when you close a tab or quit.
-- Find and replace all, wrap lines and adjust type size. Start with the system appearance or switch themes in the status bar.
+- Find and replace all, wrap lines and adjust type size.
+- On the main branch, language and theme follow the system independently. The status bar offers System, Simplified Chinese and English, plus monitor, sun and moon icons for System, Light and Dark. Choices persist across restarts. Other system languages fall back to English. These controls are newer than v0.1.0.
 - Preserve line endings and the UTF-8 BOM. Files are read into memory. Invalid UTF-8 and files containing NUL are rejected.
 
 ## Download and install
@@ -36,7 +37,7 @@ Install CMake 3.24+, Git and a C++20 toolchain. The first configure downloads pi
 git clone https://github.com/FarnaHerry/Pluma.git
 cd Pluma
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release --target Pluma text_file_tests tab_tests --parallel 4
+cmake --build build --config Release --target Pluma text_file_tests tab_tests preferences_tests --parallel 4
 ctest --test-dir build -C Release --output-on-failure
 cmake --install build --config Release --component Pluma --prefix dist
 ```
@@ -74,7 +75,7 @@ Supported extensions include `.txt`, `.md`, `.markdown`, `.log`, `.ini`, `.cfg`,
 
 ## Mobile previews
 
-Mobile builds use a compact toolbar and safe-area layout. The menu offers close, Save As, wrapping, appearance and font size. These builds are for testing and have no store signing.
+Mobile builds use a compact toolbar and safe-area layout. The menu offers close, Save As, wrapping and font size. The status bar includes the same theme and language controls as the desktop app. These builds are for testing and have no store signing.
 
 - **Android ARM64** · On Linux, install JDK 17, Gradle 8.13, Ninja, Android SDK 36 and NDK 29.0.14206865. Set `ANDROID_HOME` and run `bash platform/android/build.sh` → `build-android/Pluma-android-arm64-debug.apk`.
 - **iOS Simulator ARM64** · On Apple silicon with Xcode 26, run `bash platform/ios/build.sh` → `build-ios/Pluma.app`. `xcrun simctl install booted build-ios/Pluma.app` · `xcrun simctl launch booted dev.farna.pluma`.

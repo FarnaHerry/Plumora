@@ -8,7 +8,8 @@ Pluma 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本�
 
 - 从文件选择器或系统一次打开多个文件。每个标签页单独保留光标、撤销历史和未保存的文字。
 - 文件名旁的圆点表示有未保存的修改。关闭标签页或退出前，Pluma 会提示确认。
-- 查找、全部替换、自动换行和字号调节。启动时跟随系统外观，也可在底栏切换深浅色。
+- 支持查找、全部替换、自动换行和字号调节。
+- 主分支的语言和主题默认独立跟随系统。底栏可选「跟随系统」「简体中文」「English」。显示器、太阳、月亮图标分别对应系统外观、浅色和深色。偏好在重启后保留，非中文系统默认使用英文。这项更新尚未包含在 v0.1.0 中。
 - 按原样保留换行符和 UTF-8 BOM。文件整体载入内存，含 NUL 或无效 UTF-8 的文件会被拒绝。
 
 ## 下载与安装
@@ -36,7 +37,7 @@ Pluma 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本�
 git clone https://github.com/FarnaHerry/Pluma.git
 cd Pluma
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release --target Pluma text_file_tests tab_tests --parallel 4
+cmake --build build --config Release --target Pluma text_file_tests tab_tests preferences_tests --parallel 4
 ctest --test-dir build -C Release --output-on-failure
 cmake --install build --config Release --component Pluma --prefix dist
 ```
@@ -74,7 +75,7 @@ cmake --install build --config Release --component Pluma --prefix dist
 
 ## 移动端预览
 
-移动端使用安全区布局和紧凑工具栏，菜单内提供关闭当前页、另存为、换行、主题和字号。以下产物用于测试，不包含商店签名。
+移动端使用安全区布局和紧凑工具栏，菜单内提供关闭当前页、另存为、换行和字号。底栏提供与桌面端相同的主题和语言选项。以下产物用于测试，不包含商店签名。
 
 - **Android ARM64** · 在 Linux 上准备 JDK 17、Gradle 8.13、Ninja、Android SDK 36 和 NDK 29.0.14206865。设置 `ANDROID_HOME` 后从仓库根目录运行 `bash platform/android/build.sh` → `build-android/Pluma-android-arm64-debug.apk`.
 - **iOS Simulator ARM64** · 在搭载 Apple 芯片的 Mac 上选择 Xcode 26，运行 `bash platform/ios/build.sh` → `build-ios/Pluma.app`. `xcrun simctl install booted build-ios/Pluma.app` · `xcrun simctl launch booted dev.farna.pluma`.
