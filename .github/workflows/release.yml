@@ -3,31 +3,61 @@ name: Release
 on:
   push:
     tags: ['v[0-9]*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag (vX.Y.Z)
+        required: true
+        type: string
+      run:
+        description: Original tag build run ID to resume after a packaging failure or Apple queue
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 jobs:
   packages:
+    if: github.event_name == 'push'
     uses: ./.github/workflows/ci.yml
   release:
     needs: packages
+    if: >-
+      always() && !cancelled() &&
+      (needs.packages.result == 'success' ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      actions: read
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Verify resumed artifacts came from this tag's release workflow
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          SOURCE_RUN: ${{ inputs.run }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && $SOURCE_RUN =~ ^[0-9]+$ ]]
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" |
+            jq -e --arg sha "$sha" --arg tag "$TAG" '.event == "push" and .head_sha == $sha and .head_branch == $tag and .path == ".github/workflows/release.yml"'
       - uses: actions/download-artifact@v5
         with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.run || github.run_id }}
           pattern: Pluma-*
           merge-multiple: true
           path: packages
       - name: Build Linux packages
-        env:
-          TAG: ${{ github.ref_name }}
         run: |
+          test -s packages/Pluma-windows-x64.zip
+          test -s packages/Pluma-linux-x64.tar.gz
           sudo apt-get update
           sudo apt-get install -y rpm dpkg-dev desktop-file-utils libgtk-4-1 libsoup-3.0-0
           bash .github/scripts/package-linux.sh "$TAG"
@@ -41,6 +71,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
         run: |
           gh release create "$TAG" --verify-tag --draft --generate-notes --title "Pluma $TAG" Pluma-* pluma-ink* SHA256SUMS SHA256SUMS.asc
