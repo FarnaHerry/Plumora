@@ -4,7 +4,7 @@
 
 **English** · [简体中文](README.zh-CN.md) · [Website](https://farnaherry.github.io/Plumora/) · [GitHub Actions](https://github.com/FarnaHerry/Plumora/actions) · [MIT](LICENSE)
 
-Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](https://github.com/FarnaHerry/HuxerUI-Ink) theme pairs a paper background with brush strokes and a small vermilion seal.
+Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](https://github.com/FarnaHerry/HuxerUI-Ink) theme pairs a paper background with brush strokes and a small vermilion seal. The tab strip, toolbar and theme controls use Ink’s brush icons.
 
 - Open multiple files from the file picker or desktop. Each tab keeps its own cursor, undo history and unsaved text.
 - Drag the only tab to move its desktop window. With multiple tabs, drag sideways for live reordering or into the editor or out of the window to detach immediately. Move over another tab strip to merge while still holding the button. Release to finish or press Esc to cancel. Moving the last tab closes the empty window and preserves the document and undo history. On Wayland the compositor places the new window. On mobile, press and hold to reorder.

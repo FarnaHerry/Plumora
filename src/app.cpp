@@ -851,7 +851,7 @@ View SearchPanel(Workspace w) {
     std::move(input),
     Tool(plumora_ui::images::prev_match, msg::previous, [navigate] { navigate(true); }).With(PreventFocusChange{}),
     Tool(plumora_ui::images::next_match, msg::find_next, [navigate] { navigate(false); }).With(PreventFocusChange{}),
-    Tool(plumora_ui::images::close_tab, msg::close, [w] { w.DismissPanel(); }),
+    Tool(ink::icons::close, msg::close, [w] { w.DismissPanel(); }),
   }.With(center));
   if (expanded) {
     rows.push_back(Row {
@@ -891,7 +891,7 @@ View LinePanel(Workspace w) {
         .OnChanged([input](const TextEditingValue& value) { input = value; })
         .OnSubmitted(jump).With(field, Grow()),
     Button(msg::jump).OnClick(jump),
-    Tool(plumora_ui::images::close_tab, msg::close, [w] { w.DismissPanel(); }),
+    Tool(ink::icons::close, msg::close, [w] { w.DismissPanel(); }),
   }.With(Spacing(6), CrossAlign(CrossAxisAlignment::Center));
 }
 
@@ -1336,7 +1336,7 @@ View TabStrip(Workspace w) {
       native_move ? View(std::move(title).With(WindowDragRegion{})) :
           DraggableLabel(std::move(title).With(Tooltip(name)).OnClick([w, i] { w.Select(i); }),
                          {w, tab}),
-      show_close ? Tool(plumora_ui::images::close_tab, w.tr(msg::close_named, name),
+      show_close ? Tool(ink::icons::close, w.tr(msg::close_named, name),
                         [w, tab] { w.Close(tab); })
                  : View(Text(tab->dirty ? "●" : "").Style({Font::System(12), c.secondary})
                       .Align(TextAlign::Center).VerticalAlign(TextVerticalAlign::Center)
@@ -1351,7 +1351,7 @@ View TabStrip(Workspace w) {
         if (event.type == HoverEventType::Leave && hovered.Get() == id) hovered = 0;
       }).Key(tab->id));
   }
-  items.push_back(Tool(plumora_ui::images::add_tab, msg::new_tab, [w] { w.New(); }));
+  items.push_back(Tool(ink::icons::add, msg::new_tab, [w] { w.New(); }));
   Lifecycle([scroll, left, right] {
     const float width = scroll.ViewportExtent();
     if (width <= 0) return;
@@ -1518,7 +1518,7 @@ View ShortcutsPage(Workspace w, Options options) {
   const auto stretch = CrossAlign(CrossAxisAlignment::Stretch);
   return Column {
     Row {
-      Tool(plumora_ui::images::back, msg::back_to_editor, back),
+      Tool(ink::icons::back, msg::back_to_editor, back),
       Text(msg::shortcuts).Style({Font::System(width < 460 ? 17 : 22), c.primary}).With(Grow()),
       Button(msg::reset_keys).OnClick(reset).With(ink::Outlined{}),
     }.With(center, Spacing(6)),
@@ -1552,8 +1552,8 @@ View SettingsPage(Workspace w, Options options, std::function<void()> help) {
   using Item = SegmentedButtonItem;
   std::vector<Item> modes{
       Item::IconOnly(plumora_ui::images::system_theme, msg::system_mode),
-      Item::IconOnly(plumora_ui::images::light_theme, msg::light_mode),
-      Item::IconOnly(plumora_ui::images::dark_theme, msg::dark_mode)};
+      Item::IconOnly(ink::icons::sun, msg::light_mode),
+      Item::IconOnly(ink::icons::moon, msg::dark_mode)};
   std::vector<StringVariant> languages{msg::system_mode, "简体中文", "English"};
   const auto back = [w] { w.SetSettings(false); };
   const auto github = [w] {
@@ -1564,7 +1564,7 @@ View SettingsPage(Workspace w, Options options, std::function<void()> help) {
   };
   return ScrollView(Column {
     Row {
-      Tool(plumora_ui::images::back, msg::back_to_editor, back),
+      Tool(ink::icons::back, msg::back_to_editor, back),
       Text(msg::settings).Style({Font::System(24), c.primary}).With(Grow()),
       Button(msg::shortcuts).OnClick(help).With(ink::Outlined{}, Tooltip(selected.shortcuts[Cmd::Shortcuts].Label())),
     }.With(center, Spacing(8)),
@@ -1834,10 +1834,10 @@ View Toolbar(Workspace w, Options options) {
     items.push_back(Row{Rule(c.outline, 18)}.With(Padding(EdgeInsets::Symmetric(6, 0))));
 #endif
     if (width >= 280) {
-      action(plumora_ui::images::open_doc, msg::open_file, open, !w.busy);
+      action(ink::icons::folder, msg::open_file, open, !w.busy);
       action(plumora_ui::images::save_doc, msg::save, save, !w.busy);
     }
-    action(plumora_ui::images::find_doc, w.Searching() ? msg::hide : msg::find_replace, [w] {
+    action(ink::icons::search, w.Searching() ? msg::hide : msg::find_replace, [w] {
       if (w.Searching()) w.DismissPanel();
       else w.Show(Panel::Replace);
     }, true);
@@ -1852,7 +1852,7 @@ View Toolbar(Workspace w, Options options) {
     items.push_back(Theme(ThemeDefinition{}.Set(std::move(formatting)), MarkdownTools(w, compact)));
   }
   items.push_back(Spacer().With(Grow()));
-  action(plumora_ui::images::settings, msg::settings, settings, true);
+  action(ink::icons::settings, msg::settings, settings, true);
   auto tools = Theme(ThemeDefinition{}.Set(std::move(menu_style)).Set(std::move(buttons)),
       Row(std::move(items)).With(CrossAlign(CrossAxisAlignment::Center),
           Padding(EdgeInsets::Symmetric(window.ClientSize().width < 400 ? 4 : 12, 0))));
@@ -1937,8 +1937,8 @@ View StartPage(Workspace w) {
   const auto& keys = w.session->preferences->shortcuts;
   const auto fresh = keys[Cmd::New].Label(), open = keys[Cmd::Open].Label();
 #endif
-  auto create = action(plumora_ui::images::add_tab, msg::start_new, fresh, [w] { w.New(); });
-  auto browse = action(plumora_ui::images::open_doc, msg::start_open, open, [w] { w.Open(); });
+  auto create = action(ink::icons::add, msg::start_new, fresh, [w] { w.New(); });
+  auto browse = action(ink::icons::folder, msg::start_open, open, [w] { w.Open(); });
   const auto& recent = w.history->list->entries;
   std::vector<View> files;
   if (recent.empty()) {

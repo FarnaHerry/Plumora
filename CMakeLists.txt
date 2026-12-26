@@ -13,7 +13,7 @@ FetchContent_Declare(huxerui
     URL_HASH SHA256=86c2ce2a5d8622fb6bcb4f50da0ce00508554b07ae6b0df8da709f369a843f88)
 FetchContent_Declare(ink
     GIT_REPOSITORY https://github.com/FarnaHerry/HuxerUI-Ink.git
-    GIT_TAG 348e16300b4cdab8e2b59b4a4cd162ff6524f5af)
+    GIT_TAG b7b59c5ee1c9ee07bbdd16fa32b1b67242c39048)
 FetchContent_Declare(codeeditor
     GIT_REPOSITORY https://github.com/HuxerUI/Lib-CodeEditor.git
     GIT_TAG c387116929b67cdef6a0b8ceecbbc006ff6169de

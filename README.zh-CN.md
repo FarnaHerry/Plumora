@@ -4,7 +4,7 @@
 
 [English](README.md) · **简体中文** · [项目主页](https://farnaherry.github.io/Plumora/) · [GitHub Actions](https://github.com/FarnaHerry/Plumora/actions) · [MIT](LICENSE)
 
-Plumora 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本。它采用 [Ink](https://github.com/FarnaHerry/HuxerUI-Ink) 的宣纸底色、墨色笔触和朱砂印。
+Plumora 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本。它采用 [Ink](https://github.com/FarnaHerry/HuxerUI-Ink) 的宣纸底色、墨色笔触和朱砂印。标签栏、工具栏和主题选项使用 Ink 的笔刷图标。
 
 - 从文件选择器或系统一次打开多个文件。每个标签页单独保留光标、撤销历史和未保存的文字。
 - 桌面端单标签可拖动整个窗口，多标签左右拖动实时排序。窗口有多个标签时，向下拖出标签栏进入编辑区或拖出窗口即可拆窗。保持按住并移入另一窗口的标签栏即可合并，松开确定位置，按 Esc 取消。移走最后一个标签会收起空窗口，文档和撤销记录随标签移动。Wayland 下由合成器决定新窗口位置。移动端长按标签后拖动排序。
