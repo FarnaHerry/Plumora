@@ -38,6 +38,17 @@ jobs:
           echo "CC=gcc-14" >> "$GITHUB_ENV"
           echo "CXX=g++-14" >> "$GITHUB_ENV"
           desktop-file-validate platform/linux/dev.farna.Pluma.desktop
+      - name: Select Xcode with C++20 stop tokens
+        if: runner.os == 'macOS'
+        run: |
+          for dir in /Applications/Xcode_26.2.app /Applications/Xcode_26*.app; do
+            if [[ -d "$dir/Contents/Developer" ]]; then
+              echo "DEVELOPER_DIR=$dir/Contents/Developer" >> "$GITHUB_ENV"
+              exit 0
+            fi
+          done
+          echo "::error::Xcode 26 is required"
+          exit 1
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
       - name: Build
