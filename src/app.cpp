@@ -909,7 +909,14 @@ View TabStrip(Workspace w) {
     }
     insertion = slot(event);
   };
-  auto target = Row {w.settings ? View{} : View(std::move(strip))}
+  auto target = Row {
+    w.settings ? View{} : View(std::move(strip)),
+#ifndef PLUMORA_MOBILE
+    // A DropTarget claims pointer hits on its entire row. A child drag region
+    // wins the native hit test while letting tab drops reach the parent.
+    Row{}.With(Grow(), Frame{.height = 44.0F}, WindowDragRegion{}),
+#endif
+  }
       .With(DropTarget::Accepts<TabDrag>([w](const TabDrag& drag) {
         return drag.Ready() && !w.settings && !w.confirming && !w.busy;
       }).Scope(drag_scope))
@@ -925,8 +932,7 @@ View TabStrip(Workspace w) {
   // Native controls reserve their own insets, including the left-hand macOS controls.
   return WindowTitleBar {
     Brand(theme),
-    // Only the wrapper grows. Otherwise the scroll view consumes clicks in the empty title bar.
-    std::move(target).With(Grow(), WindowDragRegion{}),
+    std::move(target).With(Grow()),
     Row{}.With(Frame{.width = 64.0F, .height = 44.0F}, WindowDragRegion{}),
   }.With(Spacing(10), Padding(EdgeInsets::Symmetric(12, 0)), Background(bar_color));
 #endif
