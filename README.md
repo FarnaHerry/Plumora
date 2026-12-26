@@ -21,7 +21,7 @@ Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](ht
 
 ## Download and install
 
-The [Android ARM64 preview (.APK)](https://github.com/FarnaHerry/Plumora/releases/latest) uses a debug signature. Signing keys can differ between builds, so an in-place update may fail. Back up your files before uninstalling an earlier build.
+[Download Android ARM64](https://github.com/FarnaHerry/Plumora/releases/latest) · Starting with v0.1.4, `Plumora-vX.Y.Z-android-arm64.APK` uses a persistent release signing key. To switch from v0.1.3 or any debug build, back up documents outside the app, uninstall the old build and install the release APK. Later releases with the same signature can update it in place.
 
 Download archives from [Releases](https://github.com/FarnaHerry/Plumora/releases). The Linux repositories target x86-64 and require GTK 4.14+ and the runtime libraries checked by your package manager. Starting with v0.1.1, the package and command are `plumora`. Installing this package replaces the original `pluma-ink` v0.1.0. If you used the old repository, disable its `/Pluma/` entry before importing the new configuration.
 
@@ -112,7 +112,15 @@ Plumora uses CMake, HuxerUI 0.9.5, Ink and Lib-CodeEditor. The [focus patch](cma
 
 Starting with v0.1.3, release titles, [changelog](CHANGELOG.md) entries, platform downloads and checksum files carry the version. Verify downloads with the matching `Plumora-vX.Y.Z-SHA256SUMS` and its `.asc` signature. Local build filenames stay unchanged.
 
-Pushing `vX.Y.Z` runs [Release](.github/workflows/release.yml) to draft the Windows installer, desktop archives, Android ARM64 debug APK, DEB, signed RPM and signed SHA256SUMS. When the draft is published, [Pages](.github/workflows/pages.yml) verifies stable release signatures and package metadata and rebuilds the APT and DNF indexes. Apple test artifacts are available separately in Actions.
+Pushing `vX.Y.Z` runs [Release](.github/workflows/release.yml) to draft the Windows installer, desktop archives, release-signed Android ARM64 APK, DEB, signed RPM and signed SHA256SUMS. When the draft is published, [Pages](.github/workflows/pages.yml) verifies stable release signatures and package metadata and rebuilds the APT and DNF indexes. Apple test artifacts are available separately in Actions.
+
+### Android signing
+
+- Regular CI and local `bash platform/android/build.sh` builds use the debug key. Run `bash platform/android/build.sh release` to produce the unsigned release input for signing.
+- Release signs with `apksigner` on a separate runner. Maintainers configure four GitHub repository secrets, `ANDROID_KEYSTORE_BASE64` (Base64-encoded JKS), `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Run Release manually on `main` with both fields blank to test signing without publishing.
+- Verify a release download with the Android SDK command `apksigner verify --verbose --print-certs filename.APK`. The signing certificate SHA-256 fingerprint must be `5cb47b9082fae1b43fc811223f10f371ca559a8aa4076358bec710d4e3afb82a`.
+
+## Website and license
 
 The Astro website defaults to system appearance and language, with light, dark, Simplified Chinese and English overrides. Preview with `npm ci --prefix docs` and `npm run dev --prefix docs`.
 

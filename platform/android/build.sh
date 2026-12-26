@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 # Run at the repository root with Gradle 8.13 and JDK 17.
 set -euo pipefail
+variant=${1:-debug}
+case "$variant" in
+  debug) task=assembleDebug; suffix=debug; artifact_name=debug ;;
+  release) task=assembleRelease; suffix=release-unsigned; artifact_name=unsigned ;;
+  *) echo 'Usage: build.sh [debug|release]' >&2; exit 2 ;;
+esac
 build="$PWD/build-android"
 ndk="${ANDROID_NDK_ROOT:-${ANDROID_HOME:?}/ndk/29.0.14206865}"
 cmake -S . -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
@@ -15,9 +21,9 @@ cp assets/plumora.png "$build/res/drawable-nodpi/"
 strip=("$ndk"/toolchains/llvm/prebuilt/*/bin/llvm-strip)
 "${strip[0]}" --strip-unneeded -o "$build/jniLibs/arm64-v8a/libPlumora.so" "$build/libPlumora.so"
 test -s "$build/assets/arm64-v8a/package/huxerui/resources.bin"
-gradle -p platform/android assembleDebug --no-daemon
-artifact="$build/Plumora-android-arm64-debug.APK"
-cp platform/android/build/outputs/apk/debug/*-debug.apk "$artifact"
+gradle -p platform/android "$task" --no-daemon
+artifact="$build/Plumora-android-arm64-$artifact_name.APK"
+cp platform/android/build/outputs/apk/"$variant"/*-"$suffix".apk "$artifact"
 unzip -Z1 "$artifact" > "$build/files.txt"
 grep -Fx 'lib/arm64-v8a/libPlumora.so' "$build/files.txt"
 grep -Fx 'assets/huxerui/resources.bin' "$build/files.txt"

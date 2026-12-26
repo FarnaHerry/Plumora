@@ -25,6 +25,13 @@ python .github/scripts/release.py check
 
 - 使用语义化版本 `X.Y.Z`，根 CMake 项目版本为准。每版同步 Android versionName、iOS CFBundleShortVersionString，并递增 versionCode 与 CFBundleVersion。Windows 程序、安装器和 macOS 包使用项目版本。
 - 在 `CHANGELOG.md` 用 `## vX.Y.Z` 分节，逐版写明中英文变化、适用平台及已知限制。Git 标签固定为 `vX.Y.Z`，Release 标题固定为 `Plumora vX.Y.Z`，正文带版本。已发布的标签、文件和签名保持不变。
-- 发布附件使用 `Plumora-vX.Y.Z-平台-架构[-类型].扩展名`，Android 保留大写 `.APK` 并注明调试签名。DEB 和 RPM 使用发行版命名 `plumora_X.Y.Z-1_amd64.deb` 和 `plumora-X.Y.Z-1.x86_64.rpm`。签名清单为 `Plumora-vX.Y.Z-SHA256SUMS` 和同名 `.asc`。
-- 获得该版本发布授权并确认目标提交 CI 通过后，再推送标签。Release 工作流重新构建、检查版本、打包签名并创建草稿。核对附件、SHA-256、OpenPGP 签名和 APK 签名后再发布。不要把调试签名描述为正式签名。
+- 发布附件使用 `Plumora-vX.Y.Z-平台-架构[-类型].扩展名`，Android 正式包固定为 `Plumora-vX.Y.Z-android-arm64.APK`，保留大写扩展名。DEB 和 RPM 使用发行版命名 `plumora_X.Y.Z-1_amd64.deb` 和 `plumora-X.Y.Z-1.x86_64.rpm`。签名清单为 `Plumora-vX.Y.Z-SHA256SUMS` 和同名 `.asc`。
+- 获得该版本发布授权并确认目标提交 CI 通过后，再推送标签。Release 工作流重新构建、检查版本、打包签名并创建草稿。核对附件、SHA-256、OpenPGP 签名和 APK 签名后再发布。
 - 正式发布触发 Pages 重建软件源。验证线上 APT InRelease、DNF repomd.xml 签名、软件包版本以及 DEB/RPM 与 Release 的校验值。维护对旧版签名清单的兼容。
+
+## Android 签名
+
+- 日常 CI（推送、PR 和手动运行 CI）执行 `assembleDebug`，只上传 `Plumora-android-arm64-debug.APK`。构建任务不接收正式密钥。
+- 从 v0.1.4 开始，Release 用 `assembleRelease` 生成未签名 APK。独立的 `sign_android` 任务通过 [签名脚本](.github/scripts/sign-android.sh) 校验包名、版本、架构、调试标记和对齐，再用 `apksigner` 正式签名并验证证书。仅标签构建上传签名包供 Release 打包，禁止回退到 Debug 或未签名包。
+- 只在签名步骤注入仓库 Secrets `ANDROID_KEYSTORE_BASE64`、`ANDROID_STORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。JKS 仅在运行器临时目录解码并在退出时清理。禁止打印密钥、密码和 Base64，禁止将它们写入缓存、构建产物或 Git。
+- 正式证书 SHA-256 为 `5cb47b9082fae1b43fc811223f10f371ca559a8aa4076358bec710d4e3afb82a`。更换凭据后在 `main` 手动运行 Release，两个输入都留空即可验证签名。此模式不上传签名包、不创建草稿。证书不匹配时先核对密钥，禁止为通过检查直接替换指纹。仅恢复已有标签的打包时同时填写 `tag` 和原 Release 的 `run`。

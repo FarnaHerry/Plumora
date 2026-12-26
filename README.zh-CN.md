@@ -21,7 +21,7 @@ Plumora 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本
 
 ## 下载与安装
 
-[Android ARM64 测试版（.APK）](https://github.com/FarnaHerry/Plumora/releases/latest) 使用调试签名。不同构建的签名密钥可能不同，导致无法覆盖安装。卸载旧版前请先备份文件。
+[Android ARM64 下载](https://github.com/FarnaHerry/Plumora/releases/latest) · 从 v0.1.4 起，正式包使用固定的发布签名，文件名为 `Plumora-vX.Y.Z-android-arm64.APK`。首次从 v0.1.3 或其他调试版切换时，请将文档备份到应用外，再卸载旧版并安装正式包。之后可直接安装使用同一正式签名的更新。
 
 从 [Releases](https://github.com/FarnaHerry/Plumora/releases) 获取发布包。Linux 软件源面向 x86-64，要求 GTK 4.14+，具体依赖由包管理器检查。从 v0.1.1 开始，包名和命令都是 `plumora`，安装时会替换原来的 `pluma-ink` v0.1.0。旧软件源用户请先停用指向 `/Pluma/` 的源，再导入新配置。
 
@@ -112,7 +112,15 @@ cmake --build build --config Release --target PlumoraSetup --parallel 3
 
 从 v0.1.3 开始，发布标题、[更新日志](CHANGELOG.md)、各平台附件和签名清单都包含版本号。请用同一版本的 `Plumora-vX.Y.Z-SHA256SUMS` 和 `.asc` 校验下载文件。构建目录中的本地文件名保持不变。
 
-推送 `vX.Y.Z` 标签会触发 [Release](.github/workflows/release.yml)，生成 Windows 安装包、桌面压缩包、Android ARM64 调试版 APK、DEB、已签名 RPM，以及附带签名的 SHA256SUMS。发布草稿转为正式版后，[Pages](.github/workflows/pages.yml) 校验稳定版签名和包信息，重建 APT 和 DNF 索引。Apple 的测试产物可单独在 Actions 中下载。
+推送 `vX.Y.Z` 标签会触发 [Release](.github/workflows/release.yml)，生成 Windows 安装包、桌面压缩包、Android ARM64 正式签名 APK、DEB、已签名 RPM，以及附带签名的 SHA256SUMS。发布草稿转为正式版后，[Pages](.github/workflows/pages.yml) 校验稳定版签名和包信息，重建 APT 和 DNF 索引。Apple 的测试产物可单独在 Actions 中下载。
+
+### Android 签名
+
+- 日常 CI 和本地 `bash platform/android/build.sh` 使用 Debug 签名。运行 `bash platform/android/build.sh release` 仅生成未签名的 Release 构建，供签名步骤使用。
+- Release 在独立运行器上用 `apksigner` 签名。维护者在 GitHub 仓库 Secrets 中配置 `ANDROID_KEYSTORE_BASE64`（Base64 编码的 JKS）、`ANDROID_STORE_PASSWORD`、`ANDROID_KEY_ALIAS` 和 `ANDROID_KEY_PASSWORD`。在 `main` 手动运行 Release 并留空两个输入，可测试签名而不发布。
+- 用 Android SDK 的 `apksigner verify --verbose --print-certs 文件名.APK` 检查正式包。签名证书的 SHA-256 指纹应为 `5cb47b9082fae1b43fc811223f10f371ca559a8aa4076358bec710d4e3afb82a`。
+
+## 网站与许可证
 
 网站使用 Astro。运行 `npm ci --prefix docs` 和 `npm run dev --prefix docs` 预览。主题与语言默认跟随系统，可分别指定浅色、深色以及简体中文、英文。
 

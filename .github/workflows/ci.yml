@@ -7,12 +7,18 @@ on:
   pull_request:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      release_android:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   build:
+    # The manual Release signing check needs only the Android build.
+    if: ${{ !inputs.release_android || github.event_name == 'push' }}
     name: ${{ matrix.platform }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -94,13 +100,26 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
-      - name: Build debug APK
+      - name: Build Android APK
+        env:
+          VARIANT: ${{ inputs.release_android && 'release' || 'debug' }}
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" "platforms;android-36" "build-tools;35.0.0"
-          ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/29.0.14206865" bash platform/android/build.sh
+          ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/29.0.14206865" bash platform/android/build.sh "$VARIANT"
+      - name: Verify debug signature
+        if: ${{ !inputs.release_android }}
+        run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify build-android/Plumora-android-arm64-debug.APK
       - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.release_android }}
         with:
           name: Plumora-android-arm64-debug
           path: build-android/Plumora-android-arm64-debug.APK
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: inputs.release_android
+        with:
+          name: Android-unsigned
+          path: build-android/Plumora-android-arm64-unsigned.APK
+          retention-days: 1
           if-no-files-found: error

@@ -31,7 +31,7 @@ def check(tag):
 def stage(tag, notes):
     directory = Path("packages")
     binaries = ["windows-x64-Setup.exe", "windows-x64.zip",
-                "linux-x64.tar.gz", "android-arm64-debug.APK"]
+                "linux-x64.tar.gz", "android-arm64.APK"]
     version = tag[1:]
     packages = [f"plumora_{version}-1_amd64.deb", f"plumora-{version}-1.x86_64.rpm"]
     expected = set(packages + ["Plumora-" + name for name in binaries])
