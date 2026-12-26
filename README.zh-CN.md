@@ -12,7 +12,8 @@ Plumora 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本
 - 查找面板浮在编辑区上方，展开后可单次替换、全部替换，或将面板切换到编辑区下方。点击状态栏行列信息可跳转到指定行。
 - 「查看 → 专注模式」隐藏标签、工具栏和状态栏。触屏设备可点击标题栏的退出按钮返回。
 - 文件名旁的圆点表示有未保存的修改。手动关闭最后一个标签页会询问是否关闭当前窗口，最后一个窗口关闭后退出软件。若有未保存的内容，同一窗口会提示丢弃风险。
-- 桌面端的标签页位于标题栏内。下方的工具栏提供撤销、重做、打开、保存和查找。macOS 上的「文件」「编辑」「查看」位于系统菜单栏。
+- 桌面端可按住标签页旁的空白区域拖动窗口。下方的工具栏提供撤销、重做、打开、保存和查找。macOS 上的「文件」「编辑」「查看」位于系统菜单栏。
+- 在工具栏的 Markdown 菜单中，将当前行或选中行切换为正文或 H1–H6 标题。加粗、斜体、删除线、有序和无序列表、引用可直接点击工具栏图标，窄窗口下收进同一菜单。移动端点 T 下拉按钮。格式操作直接修改纯文本，可撤销。
 - 状态栏按窗口宽度显示行列、选中字符数、总字符数、缩放比例、换行符和编码。可在「查看」或设置页中开关。
 - 每个标签页独立缩放。设置中的字号决定所有标签页的基础字号。
 - 点击最后一个标签后的加号新建文档。鼠标移到任意标签上会出现关闭按钮，点击叉号即可关闭该页。
@@ -46,7 +47,7 @@ Plumora 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本
 git clone https://github.com/FarnaHerry/Plumora.git
 cd Plumora
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release --target Plumora text_file_tests tab_tests preferences_tests navigation_tests --parallel 4
+cmake --build build --config Release --target Plumora text_file_tests tab_tests preferences_tests navigation_tests markdown_tests --parallel 4
 ctest --test-dir build -C Release --output-on-failure
 cmake --install build --config Release --component Plumora --prefix dist
 ```

@@ -58,7 +58,7 @@ jobs:
       - name: Build
         env:
           CL: /utf-8 /bigobj /MP3
-        run: cmake --build build --config Release --target Plumora text_file_tests tab_tests preferences_tests navigation_tests --parallel 3
+        run: cmake --build build --config Release --target Plumora text_file_tests tab_tests preferences_tests navigation_tests markdown_tests --parallel 3
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
       - name: Stage app

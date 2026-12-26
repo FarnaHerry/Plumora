@@ -12,7 +12,8 @@ Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](ht
 - Find and replace floats over the editor. Expand it to replace one match or all matches and move the panel between the top and bottom. Click the line and column in the status bar to jump to a line.
 - View → Focus mode hides the tabs, toolbar and status bar. The title bar keeps an exit button for touch screens.
 - Closing the last tab asks whether to close the window or cancel. Closing the last window exits Plumora. A dot marks edited files. Plumora asks before discarding changes when you close a tab or quit.
-- Desktop tabs share the title bar. Use the toolbar below for undo, redo, open, save and find. File, Edit and View appear in the system menu bar on macOS.
+- Drag any empty space beside the desktop tabs to move the window. Use the toolbar below for undo, redo, open, save and find. File, Edit and View appear in the system menu bar on macOS.
+- Use the Markdown menu to switch the current line or selected lines between Body and H1–H6. The toolbar also offers bold, italic, strikethrough, lists and block quotes. In narrow windows, open the same menu for these commands. On mobile, tap the T dropdown. These actions edit plain text directly and can be undone.
 - The status bar shows the cursor position, selection and character counts, zoom, line endings and encoding as space allows. Toggle it in View or Settings.
 - Zoom each tab independently. Changing the font size in Settings sets the base size for all tabs.
 - Click the plus after the last tab to create a document. Hover over any tab and click its × to close it.
@@ -46,7 +47,7 @@ Install CMake 3.24+, Git and a C++20 toolchain. The first configure downloads pi
 git clone https://github.com/FarnaHerry/Plumora.git
 cd Plumora
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release --target Plumora text_file_tests tab_tests preferences_tests navigation_tests --parallel 4
+cmake --build build --config Release --target Plumora text_file_tests tab_tests preferences_tests navigation_tests markdown_tests --parallel 4
 ctest --test-dir build -C Release --output-on-failure
 cmake --install build --config Release --component Plumora --prefix dist
 ```

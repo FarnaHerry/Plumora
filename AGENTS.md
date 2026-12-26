@@ -13,7 +13,7 @@
 
 ```sh
 cmake -S . -B build -DBUILD_TESTING=ON
-cmake --build build --config Release --target Plumora preferences_tests navigation_tests tab_tests text_file_tests --parallel 3
+cmake --build build --config Release --target Plumora preferences_tests navigation_tests markdown_tests tab_tests text_file_tests --parallel 3
 ctest --test-dir build -C Release --output-on-failure --no-tests=error
 python .github/scripts/release.py check
 ```

@@ -4,6 +4,7 @@
 
 #include "text_file.h"
 #include "navigation.h"
+#include "markdown.h"
 #include "tab_book.h"
 #include "desktop.h"
 #include "preferences.h"
@@ -18,6 +19,7 @@
 
 using namespace huxerui;
 namespace ce = huxerui::codeeditor;
+namespace md = plumora::markdown;
 namespace msg = plumora_ui::strings;
 using plumora::Language;
 using plumora::Appearance;
@@ -1020,6 +1022,101 @@ MenuItem CheckColumnItem(StringVariant label, std::function<void()> action,
   return item;
 }
 
+void ApplyMarkdown(const Workspace& w, md::Style style) {
+  if (w.settings || w.confirming) return;
+  const auto tab = w.Active();
+  const auto cursor = tab->editor.GetCursorPosition();
+  if (!cursor) return;
+  const auto range = tab->editor.GetSelection().value_or(ce::TextRange{*cursor, *cursor});
+  auto plan = md::Plan(tab->document, range, style);
+  w.DismissPanel();
+  if (!plan.edits.empty() && tab->editor.ApplyTextEdits(std::move(plan.edits))) {
+    if (plan.selection.isCollapsed()) tab->editor.SetCursorPosition(plan.selection.start);
+    else tab->editor.SetSelection(plan.selection);
+  }
+  tab->Focus();
+}
+
+struct MarkdownAction {
+  md::Style style;
+  ImageVariant icon;
+  StringResource label;
+};
+
+const MarkdownAction markdown_actions[] = {
+  {md::Style::Bold, plumora_ui::images::md_bold, msg::md_bold},
+  {md::Style::Italic, plumora_ui::images::md_italic, msg::md_italic},
+  {md::Style::Strike, plumora_ui::images::md_strike, msg::md_strike},
+  {md::Style::Bullets, plumora_ui::images::md_bullets, msg::md_bullets},
+  {md::Style::Numbers, plumora_ui::images::md_numbers, msg::md_numbers},
+  {md::Style::Quote, plumora_ui::images::md_quote, msg::md_quote},
+};
+
+[[huxerui::composable]]
+View MarkdownTools(Workspace w, bool compact) {
+  const auto menu = UseMenu();
+  const auto anchor = UseViewHandle();
+  const auto tab = w.Active();
+  // A change to the marker need not move the caret.
+  (void)tab->revision.Get();
+  const auto style = md::ReadPrefix(tab->document, tab->caret.Get().line).style;
+  const auto show = [w, menu, anchor, style, compact] {
+    std::vector<MenuEntry> entries;
+    const auto add = [&](StringVariant label, md::Style value, std::optional<bool> checked) {
+      entries.emplace_back(CheckColumnItem(std::move(label), [w, value] { ApplyMarkdown(w, value); }, checked));
+    };
+    add(msg::md_body, md::Style::Body, style == md::Style::Body);
+    for (int i = 1; i <= 6; ++i) {
+      const auto level = static_cast<md::Style>(i);
+      add(w.tr(msg::md_heading, i), level, style == level);
+    }
+    if (compact) {
+      entries.emplace_back(MenuSection{});
+      for (const auto& action : markdown_actions) {
+        add(action.label, action.style, md::IsListOrQuote(action.style)
+            ? std::optional{action.style == style} : std::nullopt);
+      }
+    }
+    menu.Show(anchor, std::move(entries));
+  };
+  std::vector<View> items;
+#ifdef PLUMORA_MOBILE
+  items.push_back(Tool(plumora_ui::images::md_format, msg::md_format, show)
+      .With(anchor, PreventFocusChange{}));
+#else
+  const auto& c = UseTheme().colors;
+  const bool heading = style >= md::Style::H1 && style <= md::Style::H6;
+  auto label = heading ? "H" + std::to_string(static_cast<int>(style)) : w.tr(msg::md_body);
+  View current = Text(label).Style({Font::System(14), c.on_surface}).Align(TextAlign::Center)
+      .With(Frame{.width = 40.0F});
+  for (const auto& action : markdown_actions) {
+    if (style != action.style) continue;
+    label = w.tr(action.label);
+    current = Image(action.icon).Fit(ImageFit::Contain).Tint(c.on_surface)
+        .With(Frame{.width = 40.0F, .height = 20.0F});
+    break;
+  }
+  items.push_back(Row {
+    std::move(current),
+    Image(plumora_ui::images::md_arrow).Fit(ImageFit::Contain).Tint(c.on_surface)
+        .With(Frame{.width = 16.0F, .height = 16.0F}),
+  }.With(anchor, CrossAlign(CrossAxisAlignment::Center), Frame{.height = 36.0F},
+         Padding(EdgeInsets::Symmetric(5, 0)), Tooltip(msg::md_format),
+         PointerCursor(PointerCursorKind::Hand), Focusable{}, PreventFocusChange{},
+         Semantics{.role = SemanticRole::Button, .label = msg::md_format, .value = label},
+         Indication{.hover = IndicationLayer{.fill = c.surface_container_high,
+                                             .placement = IndicationPlacement::BehindContent}})
+      .OnClick(show));
+#endif
+  if (!compact) {
+    for (const auto& action : markdown_actions) {
+      items.push_back(Tool(action.icon, action.label, [w, value = action.style] { ApplyMarkdown(w, value); })
+          .With(PreventFocusChange{}));
+    }
+  }
+  return Row(std::move(items)).With(CrossAlign(CrossAxisAlignment::Center), Enabled(!w.settings && !w.confirming));
+}
+
 [[huxerui::composable]]
 View Toolbar(Workspace w, Options options, std::function<void()> find, std::function<void()> help) {
   const auto& c = UseTheme().colors;
@@ -1132,20 +1229,31 @@ View Toolbar(Workspace w, Options options, std::function<void()> find, std::func
   const auto action = [&](ImageVariant icon, StringResource label, std::function<void()> click, bool enabled) {
     items.push_back(Tool(icon, label, std::move(click)).With(Enabled(enabled)));
   };
-  const bool narrow = window.ClientSize().width < 320;
-  if (!narrow) {
+  const auto width = window.ClientSize().width;
+  if (width >= 360) {
     action(plumora_ui::images::undo, msg::undo, undo, tab->can_undo);
     action(plumora_ui::images::redo, msg::redo, redo, tab->can_redo);
   }
 #ifndef PLUMORA_MOBILE
   items.push_back(Row{Rule(c.outline, 18)}.With(Padding(EdgeInsets::Symmetric(6, 0))));
 #endif
-  action(plumora_ui::images::open_doc, msg::open_file, open, !w.busy);
-  action(plumora_ui::images::save_doc, msg::save, save, !w.busy);
+  if (width >= 280) {
+    action(plumora_ui::images::open_doc, msg::open_file, open, !w.busy);
+    action(plumora_ui::images::save_doc, msg::save, save, !w.busy);
+  }
   action(plumora_ui::images::find_doc, w.Searching() ? msg::hide : msg::find_replace, [w] {
     if (w.Searching()) w.DismissPanel();
     else w.Show(Panel::Replace);
   }, true);
+#ifdef PLUMORA_MOBILE
+  const bool compact = width < 680;
+#else
+  items.push_back(Row{Rule(c.outline, 18)}.With(Padding(EdgeInsets::Symmetric(6, 0))));
+  const bool compact = width < 840;
+#endif
+  auto formatting = menu_style;
+  formatting.maximum_height = std::max(120.0F, window.ClientSize().height - 104.0F);
+  items.push_back(Theme(ThemeDefinition{}.Set(std::move(formatting)), MarkdownTools(w, compact)));
   items.push_back(Spacer().With(Grow()));
   action(plumora_ui::images::settings, msg::settings, settings, true);
   auto tools = Theme(ThemeDefinition{}.Set(std::move(menu_style)).Set(std::move(buttons)),
