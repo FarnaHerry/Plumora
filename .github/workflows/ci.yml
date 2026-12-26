@@ -100,6 +100,6 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify build-android/Plumora-android-arm64-debug.APK
       - uses: actions/upload-artifact@v4
         with:
-          name: Android-debug
+          name: Plumora-android-arm64-debug
           path: build-android/Plumora-android-arm64-debug.APK
           if-no-files-found: error

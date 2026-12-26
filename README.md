@@ -20,6 +20,8 @@ Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](ht
 
 ## Download and install
 
+The [Android ARM64 preview (.APK)](https://github.com/FarnaHerry/Plumora/releases/latest/download/Plumora-android-arm64-debug.APK) uses a debug signature. Signing keys can differ between builds, so an in-place update may fail. Back up your files before uninstalling an earlier build.
+
 Download archives from [Releases](https://github.com/FarnaHerry/Plumora/releases). The Linux repositories target x86-64 and require GTK 4.14+ and the runtime libraries checked by your package manager. Starting with v0.1.1, the package and command are `plumora`. Installing this package replaces the original `pluma-ink` v0.1.0. If you used the old repository, disable its `/Pluma/` entry before importing the new configuration.
 
 Copy the APT or DNF commands from the [website](https://farnaherry.github.io/Plumora/#install) or import the matching configuration below.
@@ -107,7 +109,7 @@ Plumora uses CMake, HuxerUI 0.9.5, Ink and Lib-CodeEditor. A [focus patch](cmake
 
 [CI](.github/workflows/ci.yml) checks Windows, Linux and Android. [Apple builds](.github/workflows/apple.yml) run independently on version tags, Apple configuration changes and manual dispatches. Their queues and failures do not block CI or releases.
 
-Pushing `vX.Y.Z` runs [Release](.github/workflows/release.yml) to draft the Windows installer, desktop archives, DEB, signed RPM and signed SHA256SUMS. When the draft is published, [Pages](.github/workflows/pages.yml) verifies stable release signatures and package metadata and rebuilds the APT and DNF indexes. Apple test artifacts are available separately in Actions.
+Pushing `vX.Y.Z` runs [Release](.github/workflows/release.yml) to draft the Windows installer, desktop archives, Android ARM64 debug APK, DEB, signed RPM and signed SHA256SUMS. When the draft is published, [Pages](.github/workflows/pages.yml) verifies stable release signatures and package metadata and rebuilds the APT and DNF indexes. Apple test artifacts are available separately in Actions.
 
 The Astro website defaults to system appearance and language, with light, dark, Simplified Chinese and English overrides. Preview with `npm ci --prefix docs` and `npm run dev --prefix docs`.
 
