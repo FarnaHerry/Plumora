@@ -18,10 +18,12 @@ namespace {
 
 const WindowOptions window_options{
     .title = "Pluma",
+#ifndef PLUMA_MOBILE
     .initial_size = {1040, 680},
     .minimum_size = Size{780, 380},
     .chrome_mode = WindowChromeMode::Custom,
     .title_bar_height = 64.0F,
+#endif
 };
 
 struct DocumentState {
@@ -240,17 +242,24 @@ View SearchPanel(Workspace w) {
       w.toast.Show("已替换 " + std::to_string(result->match_count) + " 处");
     }
   };
-  return Row {
-    TextField(query).Placeholder("查找").OnChanged([w, query](const TextEditingValue& value) {
+  auto input = TextField(query).Placeholder("查找").OnChanged([w, query](const TextEditingValue& value) {
       query = value;
       if (value.composition) return;
       if (value.text.empty()) w.Active()->editor.ClearSearch();
       else w.Active()->editor.Search({.pattern = value.text});
-    }).OnSubmitted(next).With(field, Grow()),
-    Button("下一处").OnClick(next).With(ink::Outlined{}),
-    TextField(replacement).Placeholder("替换为").OnChanged([replacement](const TextEditingValue& value) {
+    }).OnSubmitted(next).With(field, Grow());
+  auto replace_input = TextField(replacement).Placeholder("替换为").OnChanged([replacement](const TextEditingValue& value) {
       replacement = value;
-    }).With(Grow()),
+    }).With(Grow());
+#ifdef PLUMA_MOBILE
+  return Column {
+    Row {std::move(input), Button("下一处").OnClick(next).With(ink::Outlined{})},
+    Row {std::move(replace_input), Button("全部替换").OnClick(replace)},
+  }.With(Spacing(4), CrossAlign(CrossAxisAlignment::Stretch));
+#else
+  return Row {
+    std::move(input), Button("下一处").OnClick(next).With(ink::Outlined{}),
+    std::move(replace_input),
     Button("全部替换").OnClick(replace),
     Button("关闭").OnClick([w] {
       w.Active()->editor.ClearSearch();
@@ -258,6 +267,7 @@ View SearchPanel(Workspace w) {
       w.Active()->Focus();
     }).With(ink::Outlined{}),
   }.With(Spacing(10), CrossAlign(CrossAxisAlignment::Center), Padding(EdgeInsets::Symmetric(0, 10)));
+#endif
 }
 
 [[huxerui::composable]]
@@ -407,6 +417,26 @@ View Notebook(State<bool> dark) {
     return Button(label).OnClick(std::move(action))
         .With(Background(Color::Transparent()), Foreground(theme.colors.primary), theme.interactions.indication);
   };
+#ifdef PLUMA_MOBILE
+  const auto mobile_menu = [menu, menu_target, fresh, w, wrap, dark, larger, font_size, help] {
+    menu.Show(menu_target, {
+        MenuItem("新建标签页", fresh),
+        MenuItem("另存为", [w] { w.Save(true); }),
+        MenuItem("关闭当前页", [w] { w.Close(); }),
+        MenuItem(wrap ? "关闭换行" : "自动换行", [wrap] { wrap = !wrap; }),
+        MenuItem(dark ? "浅色" : "深色", [dark] { dark = !dark; }),
+        MenuItem("放大字号", larger),
+        MenuItem("缩小字号", [font_size] { font_size = std::max(12.0F, font_size.Get() - 1); }),
+        MenuItem("快捷键", help),
+    });
+  };
+  auto header = Row {
+    quiet("菜单", mobile_menu).With(menu_target),
+    quiet("打开", [w] { w.Open(); }),
+    quiet(w.searching ? "收起" : "查找", find),
+    Button("保存").OnClick([w] { w.Save(false); }).With(Enabled(!w.busy)),
+  }.With(center, Padding(EdgeInsets::Symmetric(4, 4)));
+#else
   const auto file_menu = [menu, menu_target, fresh, w] {
     menu.Show(menu_target, {
         MenuItem("新建", fresh),
@@ -428,6 +458,7 @@ View Notebook(State<bool> dark) {
     quiet("查找", find),
     Button("保存").OnClick([w] { w.Save(false); }).With(Enabled(!w.busy)),
   }.With(center, Spacing(4), Padding(EdgeInsets::Symmetric(20, 0)), Background(c.background));
+#endif
 
   std::vector<StringVariant> labels;
   std::vector<View> pages;
@@ -437,9 +468,13 @@ View Notebook(State<bool> dark) {
   }
   auto strip = Row {
     Tabs(std::move(labels), book->active).OnChanged([w](std::size_t index) { w.Select(index); }).With(Grow()),
+#ifdef PLUMA_MOBILE
+    quiet("＋", fresh).With(Tooltip("新建标签页")),
+#else
     quiet("＋ 新建", fresh).With(Tooltip("新建标签页")),
     quiet("× 关闭", [w] { w.Close(); }).With(Tooltip("关闭当前标签页")),
     quiet("快捷键", help).With(Tooltip("F1")),
+#endif
   }.With(center);
   const auto position = "第 " + std::to_string(active->caret->line + 1) + " 行   第 " +
                         std::to_string(active->caret->column + 1) + " 列";
@@ -447,6 +482,7 @@ View Notebook(State<bool> dark) {
     Text(position).Style({Font::System(13), c.on_surface_variant}),
     Text(active->file->has_bom ? "UTF-8 BOM" : "UTF-8").Style({Font::System(13), c.on_surface_variant}),
     Text(w.busy ? "处理中" : active->dirty ? "未保存" : "").Style({Font::System(13), c.secondary}),
+#ifndef PLUMA_MOBILE
     Spacer().With(Grow()),
     ink::BrushSwitch("自动换行", wrap).OnChanged([wrap](bool value) { wrap = value; }),
     SpinBox(font_size.Get()).Range(12, 36).Step(1).Decimals(0).Suffix(" px")
@@ -454,12 +490,13 @@ View Notebook(State<bool> dark) {
         .With(Frame{.width = 126.0F}),
     SegmentedButton({"浅色", "深色"}, dark ? 1 : 0)
         .OnChanged([dark](std::size_t index) { dark = index == 1; }),
+#endif
   }.With(center, Spacing(18), Padding(EdgeInsets::Symmetric(0, 10)));
   auto body = Column {
     Divider(), std::move(strip),
     w.searching ? SearchPanel(w) : View(Row{}),
     IndexedPages(std::move(pages), book->active).With(Grow()), Divider(), std::move(footer),
-  }.With(Grow(), CrossAlign(CrossAxisAlignment::Stretch), Padding(EdgeInsets::Symmetric(24, 0)));
+  }.With(Grow(), CrossAlign(CrossAxisAlignment::Stretch), Padding(EdgeInsets::Symmetric(compact ? 8 : 24, 0)));
   return Column {std::move(header), std::move(body)}
       .With(CrossAlign(CrossAxisAlignment::Stretch), Background(c.background));
 }
@@ -481,6 +518,9 @@ View App() {
 
 const Application application{
     App,
-    {.window = window_options, .show_debug_overlay = false, .single_instance = true,
+    {.window = window_options, .show_debug_overlay = false,
+#ifndef PLUMA_MOBILE
+     .single_instance = true,
+#endif
      .application_hooks = {InstallActivationHandler}}
 };

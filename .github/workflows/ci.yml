@@ -24,8 +24,6 @@ jobs:
             platform: windows-x64
           - os: ubuntu-24.04
             platform: linux-x64
-          - os: macos-15
-            platform: macos-arm64
     steps:
       - uses: actions/checkout@v6
         with:
@@ -38,17 +36,6 @@ jobs:
           echo "CC=gcc-14" >> "$GITHUB_ENV"
           echo "CXX=g++-14" >> "$GITHUB_ENV"
           desktop-file-validate platform/linux/dev.farna.Pluma.desktop
-      - name: Select Xcode with C++20 stop tokens
-        if: runner.os == 'macOS'
-        run: |
-          for dir in /Applications/Xcode_26.2.app /Applications/Xcode_26*.app; do
-            if [[ -d "$dir/Contents/Developer" ]]; then
-              echo "DEVELOPER_DIR=$dir/Contents/Developer" >> "$GITHUB_ENV"
-              exit 0
-            fi
-          done
-          echo "::error::Xcode 26 is required"
-          exit 1
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
       - name: Build
@@ -59,11 +46,6 @@ jobs:
         run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
       - name: Stage app
         run: cmake --install build --config Release --component Pluma --prefix dist
-      - name: Verify macOS bundle
-        if: runner.os == 'macOS'
-        run: |
-          plutil -lint dist/Pluma.app/Contents/Info.plist
-          test -s dist/Pluma.app/Contents/Resources/pluma.icns
       - name: Package Windows
         if: runner.os == 'Windows' && startsWith(github.ref, 'refs/tags/v')
         run: Compress-Archive -Path dist/* -DestinationPath Pluma-windows-x64.zip
@@ -75,4 +57,28 @@ jobs:
         with:
           name: Pluma-${{ matrix.platform }}
           path: Pluma-${{ matrix.platform }}.*
+          if-no-files-found: error
+  android:
+    name: Android ARM64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Build debug APK
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" "platforms;android-36" "build-tools;35.0.0"
+          ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/29.0.14206865" bash platform/android/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Android-debug
+          path: build-android/Pluma-android-arm64-debug.apk
           if-no-files-found: error

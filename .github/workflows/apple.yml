@@ -1,0 +1,55 @@
+name: Apple (optional)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v[0-9]*']
+    paths: ['platform/ios/**', 'platform/macos/**', '.github/workflows/apple.yml']
+permissions:
+  contents: read
+concurrency:
+  group: apple-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apple:
+    name: ${{ matrix.platform }}
+    runs-on: macos-15
+    continue-on-error: true
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [macos-arm64, ios-simulator]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Select Xcode with C++20 stop tokens
+        run: |
+          for dir in /Applications/Xcode_26.2.app /Applications/Xcode_26*.app; do
+            if [[ -d "$dir/Contents/Developer" ]]; then
+              echo "DEVELOPER_DIR=$dir/Contents/Developer" >> "$GITHUB_ENV"
+              exit 0
+            fi
+          done
+          exit 1
+      - name: Build and verify macOS
+        if: matrix.platform == 'macos-arm64'
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake --build build --target Pluma text_file_tests tab_tests --parallel 3
+          ctest --test-dir build --output-on-failure --no-tests=error
+          cmake --install build --component Pluma --prefix dist
+          plutil -lint dist/Pluma.app/Contents/Info.plist
+          test -s dist/Pluma.app/Contents/Resources/pluma.icns
+          tar -czf Pluma-macos-arm64.tar.gz -C dist .
+      - name: Build iOS simulator app
+        if: matrix.platform == 'ios-simulator'
+        run: bash platform/ios/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pluma-${{ matrix.platform }}
+          path: |
+            Pluma-macos-arm64.tar.gz
+            build-ios/Pluma-ios-simulator.zip
+          if-no-files-found: error

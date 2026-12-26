@@ -4,7 +4,7 @@
 #if defined(_WIN32)
 #include <huxerui/windows/platform_registry.h>
 #include "resource.h"
-#elif defined(__linux__)
+#elif defined(__linux__) && !defined(__ANDROID__)
 #include <huxerui/linux/platform_registry.h>
 #include <gtk/gtk.h>
 #endif
@@ -20,7 +20,7 @@ void pluma::SetWindowIcon(const huxerui::WindowHandle& window) {
     set_icon(ICON_BIG, GetSystemMetrics(SM_CXICON));
     set_icon(ICON_SMALL, GetSystemMetrics(SM_CXSMICON));
   }
-#elif defined(__linux__)
+#elif defined(__linux__) && !defined(__ANDROID__)
   if (auto* native = huxerui::linux::GetPlatformWindow(window)) {
     gtk_window_set_icon_name(native, "dev.farna.Pluma");
   }
@@ -31,7 +31,7 @@ void pluma::SetWindowIcon(const huxerui::WindowHandle& window) {
 }
 
 int main() {
-#if defined(__linux__)
+#if defined(__linux__) && !defined(__ANDROID__)
   g_set_prgname("dev.farna.Pluma");
   g_set_application_name("Pluma");
 #endif

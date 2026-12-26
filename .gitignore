@@ -1,3 +1,9 @@
 /build*/
 /.vs/
 /CMakeUserPresets.json
+/docs/node_modules/
+/docs/dist/
+/docs/.astro/
+/platform/android/.gradle/
+/platform/android/build/
+/platform/android/local.properties
