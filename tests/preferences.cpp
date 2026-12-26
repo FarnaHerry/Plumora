@@ -4,6 +4,9 @@ int main() {
   using namespace plumora;
   const Preferences defaults;
   auto custom = defaults;
+  if (defaults.auto_save) return 19;
+  custom.startup = Startup::Restore;
+  custom.auto_save = true;
   custom.font_family = "Cascadia Mono";
   if (!custom.shortcuts.Unique() || custom.shortcuts.Assign(Command::Save, custom.shortcuts[Command::Open]) ||
       custom.shortcuts.Assign(Command::Open, {Key::J, {}})) return 14;

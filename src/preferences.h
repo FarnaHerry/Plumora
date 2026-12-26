@@ -10,7 +10,7 @@ namespace plumora {
 
 enum class Language { System, Chinese, English };
 enum class Appearance { System, Light, Dark };
-enum class Startup { Home, Blank };
+enum class Startup { Home, Blank, Restore };
 
 struct Preferences {
   Language language = Language::System;
@@ -20,6 +20,7 @@ struct Preferences {
   int font_size = 18;
   bool status_bar = true;
   Startup startup = Startup::Home;
+  bool auto_save = false;
   std::string font_family;
   ShortcutMap shortcuts;
   static constexpr int min_size = 12, max_size = 36;
@@ -42,7 +43,8 @@ struct Preferences {
     return std::string("language=") + lang + "\ntheme=" + mode +
         "\nwrap=" + (wrap ? "1" : "0") + "\nfont_size=" + std::to_string(font_size) +
         "\nstatus_bar=" + (status_bar ? "1" : "0") +
-        "\nstartup=" + (startup == Startup::Blank ? "blank" : "home") +
+        "\nstartup=" + (startup == Startup::Restore ? "restore" : startup == Startup::Blank ? "blank" : "home") +
+        "\nauto_save=" + (auto_save ? "1" : "0") +
         "\nfont_family=" + font_family + "\n" + shortcuts.Encode();
   }
 
@@ -55,6 +57,9 @@ struct Preferences {
       if (line == "language=en") prefs.language = Language::English;
       if (line == "theme=light") prefs.theme = Appearance::Light;
       if (line == "theme=dark") prefs.theme = Appearance::Dark;
+      if (line == "auto_save=1") prefs.auto_save = true;
+      if (line == "auto_save=0") prefs.auto_save = false;
+      if (line == "startup=restore") prefs.startup = Startup::Restore;
       if (line == "startup=blank") prefs.startup = Startup::Blank;
       if (line == "startup=home") prefs.startup = Startup::Home;
       if (line.starts_with("font_family=") && line.size() <= 524 && line.find('\0') == line.npos)

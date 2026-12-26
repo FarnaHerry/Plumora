@@ -3,6 +3,7 @@
 #include <ink/ink.h>
 
 #include "text_file.h"
+#include "recovery.h"
 #include "navigation.h"
 #include "markdown.h"
 #include "tab_book.h"
@@ -15,6 +16,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <utility>
 
 using namespace huxerui;
@@ -50,11 +52,23 @@ struct DocumentState {
   std::optional<File> Path() const { return target ? target->AsFile() : local; }
 };
 
+Task<std::optional<std::string>> ReadDocument(DocumentState info) {
+  auto read = info.target ? info.target->ReadBytesAsync() : info.local->ReadBytesAsync();
+  auto data = co_await std::move(read);
+  if (!data.Succeeded()) co_return std::nullopt;
+  const auto& bytes = data.Value();
+  if (bytes.empty()) co_return std::string{};
+  co_return std::string(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+}
+
 struct Tab {
   std::size_t id;
   ce::EditorController editor;
   State<plumora::TextStats> stats;
   ce::Document document;
+  ce::DocumentSnapshot baseline;
+  std::chrono::steady_clock::time_point edited{};
+  bool auto_paused = false;
   std::shared_ptr<ce::UndoManager> undo_history = ce::EditorOptions::CreateUndoHistory();
   std::optional<ce::TextRange> saved_range;
   std::optional<ce::ScrollMetrics> saved_scroll;
@@ -70,9 +84,10 @@ struct Tab {
 
   explicit Tab(std::size_t id, plumora::TextFile content = {}, std::optional<FileReference> target = {})
       : id(id), stats(plumora::TextStats(content.text)), document(std::move(content.text)),
-        file(DocumentState{target, target ? target->Name() : "", content.has_bom}) {}
+        baseline(document.CreateSnapshot()), file(DocumentState{target, target ? target->Name() : "", content.has_bom}) {}
 
   void Changed(const ce::TextChangedEvent& event) {
+    edited = std::chrono::steady_clock::now();
     revision = revision.Get() + 1;
     dirty = true;
     auto next = stats.Get();
@@ -182,6 +197,63 @@ enum class Panel { None, Find, Replace, Line };
 
 struct LiveDrag;
 
+struct TabHost {
+  WindowHandle window;
+  State<Book> book;
+};
+
+// Capture only immutable editor snapshots on the UI thread. A lifecycle flush
+// can overtake scheduled work, so never commit an older generation afterwards.
+struct SessionImage {
+  struct Entry {
+    plumora::RecoveryTab meta;
+    std::size_t revision;
+    ce::DocumentSnapshot text, original;
+    bool bom;
+    bool operator==(const Entry& other) const {
+      return meta == other.meta && revision == other.revision && bom == other.bom;
+    }
+  };
+  std::size_t active = 0;
+  std::vector<Entry> pages;
+  bool operator==(const SessionImage&) const = default;
+
+  std::string Encode() const {
+    plumora::Recovery state;
+    state.active = active;
+    for (const auto& page : pages) {
+      auto tab = page.meta;
+      tab.bytes = plumora::TextFile{page.text.GetText(), page.bom}.Encode();
+      if (tab.dirty && !tab.name.empty() && page.original.IsValid())
+        tab.original = plumora::TextFile{page.original.GetText(), page.bom}.Encode();
+      state.tabs.push_back(std::move(tab));
+    }
+    return state.Encode();
+  }
+};
+
+struct RecoveryFile {
+  File file;
+  std::mutex mutex;
+  std::size_t committed = 0;
+
+  explicit RecoveryFile(const File& data) : file(data.Child("session.v1")) {
+    const auto retry = data.Child("session-retry.v1");
+    if (retry.Exists()) file = retry;
+  }
+
+  bool Write(const SessionImage& image, std::size_t generation) {
+    std::lock_guard guard(mutex);
+    if (generation <= committed) return true;
+    committed = generation;
+    if (image.pages.empty()) return file.Delete();
+    auto staged = file.Parent()->Child("session.tmp");
+    if (staged.WriteString(image.Encode()) && staged.MoveTo(file, true)) return true;
+    staged.Delete();
+    return false;
+  }
+};
+
 struct Session {
   std::shared_ptr<LiveDrag> drag;
   std::shared_ptr<History> history;
@@ -191,6 +263,67 @@ struct Session {
   State<std::size_t> window_count{1};
   std::vector<FileReference> files;
   State<std::size_t> pending{0};
+
+  std::vector<TabHost> hosts;
+  std::shared_ptr<RecoveryFile> recovery;
+  std::optional<SessionImage> last;
+  std::size_t generation = 0;
+  bool restoring = false, failed = false;
+  std::optional<WindowHandle> closing;
+
+  SessionImage Capture() const {
+    SessionImage image;
+    for (const auto& host : hosts) {
+      if (closing == host.window) continue;
+      for (const auto& tab : host.book->pages) {
+        if (!tab->dirty && preferences->startup != plumora::Startup::Restore) continue;
+        if (!windows.empty() && host.window == windows.back() && tab == host.book->Current())
+          image.active = image.pages.size();
+        const auto pos = tab->caret.Get();
+        const auto& info = tab->file.Get();
+        std::string path;
+#if !defined(__APPLE__) && !defined(PLUMORA_MOBILE)
+        if (auto local = info.Path()) path = local->Path();
+#endif
+        image.pages.push_back({{tab->id, pos.line, pos.column,
+            static_cast<std::size_t>(std::clamp(std::lround(tab->scale.Get() * 100), 75L, 500L)),
+            tab->dirty.Get(), info.name, path, tab->recent_key}, tab->revision.Get(),
+            tab->document.CreateSnapshot(), tab->baseline, info.has_bom});
+      }
+    }
+    return image;
+  }
+
+  bool Flush() {
+    if (restoring || drag) return false;
+    auto image = Capture();
+    if (last == image) return true;
+    if (!recovery->Write(image, ++generation)) return false;
+    last = std::move(image);
+    failed = false;
+    return true;
+  }
+
+  Task<void> Checkpoint(ToastHandle toast) {
+    if (restoring || drag || closing) co_return;
+    auto image = Capture();
+    // A cursor-only change can wait for a lifecycle flush, especially on large files.
+    if (last && last->active == image.active &&
+        std::ranges::equal(last->pages, image.pages, [](const auto& a, const auto& b) {
+          return a.meta.id == b.meta.id && a.meta.dirty == b.meta.dirty && a.meta.key == b.meta.key &&
+                 a.meta.name == b.meta.name && a.meta.path == b.meta.path && a.meta.zoom == b.meta.zoom &&
+                 a.revision == b.revision && a.bom == b.bom;
+        })) co_return;
+    last.reset();
+    const auto ticket = ++generation;
+    auto saved = co_await RunWorker([](std::shared_ptr<RecoveryFile> store, SessionImage snapshot,
+                                      std::size_t version) { return store->Write(snapshot, version); },
+                                    recovery, image, ticket);
+    if (ticket != generation) co_return;
+    if (saved) last = std::move(image);
+    else if (!failed) toast.Show(msg::recovery_failed);
+    failed = !saved;
+  }
 
   void Receive(const ApplicationActivation& activation) {
     if (const auto* batch = std::get_if<FileActivation>(&activation)) {
@@ -344,7 +477,7 @@ struct Workspace {
   }
 
   void New() const {
-    if (confirming) return;
+    if (confirming || session->restoring) return;
     settings = false;
     DismissPanel();
     book.Update([](Book& tabs) { tabs.Add(); });
@@ -381,6 +514,7 @@ struct Workspace {
     auto close = [w = *this, tab] {
       if (w.Active() == tab) w.DismissPanel();
       w.book.Update([tab](Book& tabs) { tabs.Close(tab); });
+      if (!w.session->Flush()) w.toast.Show(msg::recovery_failed);
       if (!w.Active()) w.focus_mode = false;
       else if (w.panel.Get() == Panel::None) w.Active()->Focus();
     };
@@ -399,15 +533,12 @@ struct Workspace {
       co_await history->Remember(Active());
       co_return true;
     }
-    auto read = info.target ? info.target->ReadBytesAsync() : info.local->ReadBytesAsync();
-    auto data = co_await std::move(read);
-    if (!data.Succeeded()) {
+    auto data = co_await ReadDocument(info);
+    if (!data) {
       if (key.empty()) toast.Show(msg::read_failed);
       co_return false;
     }
-    const auto& bytes = data.Value();
-    auto decoded = plumora::Decode(bytes.empty() ? std::string_view{} :
-        std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size()));
+    auto decoded = plumora::Decode(*data);
     if (!decoded) {
       toast.Show(msg::invalid_text);
       co_return true;
@@ -416,7 +547,7 @@ struct Workspace {
     DismissPanel();
     book.Update([&](Book& tabs) {
       auto first = tabs.Current();
-      if (tabs.pages.size() == 1 && first->id == 1 && first->file->name.empty() && !first->revision)
+      if (tabs.pages.size() == 1 && first->id == 1 && first->file->name.empty() && !first->dirty && !first->revision)
         tabs.pages.clear();
       tabs.Add(std::move(*decoded), info.target);
       auto tab = tabs.Current();
@@ -501,15 +632,110 @@ struct Workspace {
     });
   }
 
-  void Save(bool save_as) const {
+  Task<void> Restore() const {
+    auto& backup = session->recovery->file;
+    auto raw = co_await backup.ReadStringAsync();
+    std::optional<plumora::Recovery> state;
+    if (raw.Succeeded())
+      state = co_await RunWorker([](std::string text) { return plumora::Recovery::Parse(text); },
+                                 std::move(raw.Value()));
+    Book restored;
+    bool copy = false;
+    if (state) {
+      for (const auto& item : state->tabs) {
+        DocumentState info{{}, item.name};
+#if defined(__APPLE__) || defined(PLUMORA_MOBILE)
+        if (!item.key.empty()) {
+          auto grant = co_await FileReference::RestoreAsync("recent-" + item.key);
+          if (grant.Succeeded()) info.target = grant.Value();
+        }
+#else
+        if (!item.path.empty()) {
+          try {
+            File path(item.path);
+            if (path.Path() == item.path) info.local = path;
+          } catch (const std::invalid_argument&) {}
+        }
+#endif
+        std::optional<std::string> disk;
+        if (info.target || info.local) {
+          auto result = co_await ReadDocument(info);
+          if (result && plumora::Decode(*result)) disk = std::move(result);
+        }
+        const auto source = plumora::Resolve(item, disk);
+        if (source == plumora::RestoreSource::Copy) {
+          copy = true;
+          info.target.reset();
+          info.local.reset();
+        }
+        const bool from_disk = source == plumora::RestoreSource::Disk;
+        auto content = plumora::Decode(from_disk ? *disk : item.bytes);
+        info.has_bom = content->has_bom;
+        auto tab = std::make_shared<Tab>(item.id, std::move(*content));
+        Book::next_id = std::max(Book::next_id, item.id + 1);
+        tab->file = info;
+        if (info.local || info.target) tab->recent_key = item.key;
+        tab->dirty = !from_disk && (item.dirty || source == plumora::RestoreSource::Copy);
+        if (tab->dirty && disk && source == plumora::RestoreSource::Draft)
+          tab->baseline = ce::Document(plumora::Decode(*disk)->text).CreateSnapshot();
+        tab->scale = item.zoom / 100.0F;
+        const auto line = std::min(item.line, tab->document.GetLineCount() - 1);
+        tab->caret = ce::TextPosition{line, std::min(item.column, tab->document.GetLineColumns(line))};
+        restored.pages.push_back(std::move(tab));
+      }
+      restored.Select(state->active);
+      if (copy) toast.Show(msg::recovery_copy);
+    } else {
+      // Keep even an unreadable session available for manual recovery.
+      const auto id = std::chrono::system_clock::now().time_since_epoch().count();
+      if (!backup.MoveTo(backup.Parent()->Child("session-" + std::to_string(id) + ".bak")))
+        session->recovery->file = backup.Parent()->Child("session-retry.v1");
+      toast.Show(msg::recovery_invalid);
+      if (session->files.empty() && session->preferences->startup == plumora::Startup::Blank) restored.Add();
+    }
+    book = std::move(restored);
+    session->restoring = false;
+    busy = false;
+  }
+
+  void AutoSave() const {
+    if (busy || confirming || session->drag || !session->preferences->auto_save) return;
+    for (const auto& tab : book->pages) {
+      const auto& info = tab->file.Get();
+      if (!tab->dirty || tab->auto_paused || (!info.local && (!info.target || !info.target->CanWrite())) ||
+          std::chrono::steady_clock::now() - tab->edited < std::chrono::seconds(2)) continue;
+      Save(false, tab);
+      break;
+    }
+  }
+
+  void Save(bool save_as, Book::Ptr automatic = {}) const {
     if (busy || confirming) return;
-    auto tab = Active();
+    auto tab = automatic ? automatic : Active();
     if (!tab) return;
-    auto document = tab->editor.GetDocument();
-    if (!document) return;
     busy = true;
-    tasks.Launch([w = *this, save_as, tab, snapshot = document->CreateSnapshot(), version = tab->revision.Get()]() -> Task<void> {
+    tasks.Launch([w = *this, save_as, tab, automatic, snapshot = tab->document.CreateSnapshot(),
+                  version = tab->revision.Get()]() -> Task<void> {
       auto info = tab->file.Get();
+      if (automatic) {
+        if (info.local && !info.local->OpenRandomAccess(FileAccessMode::ReadWrite).Succeeded()) {
+          tab->auto_paused = true;
+          w.toast.Show(msg::not_saved);
+          w.busy = false;
+          co_return;
+        }
+        const auto disk = co_await ReadDocument(info);
+        if (!disk || *disk != plumora::TextFile{tab->baseline.GetText(), info.has_bom}.Encode()) {
+          tab->auto_paused = true;
+          w.toast.Show(msg::auto_conflict);
+          w.busy = false;
+          co_return;
+        }
+        if (version != tab->revision || !w.session->preferences->auto_save) {
+          w.busy = false;
+          co_return;
+        }
+      }
       auto output = plumora::TextFile{snapshot.GetText(), info.has_bom}.Encode();
       const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
       const auto staged = w.temp.Child("plumora-" + std::to_string(stamp) + ".txt");
@@ -524,7 +750,7 @@ struct Workspace {
           }
         } else if (!save_as && info.target && info.target->CanWrite()) {
           saved = co_await info.target->ReplaceWithAsync(staged);
-        } else {
+        } else if (!automatic) {
           SaveFileOptions options;
           options.suggested_name = info.name.empty() ? w.tr(msg::default_file) : info.name;
           auto result = co_await w.picker->SaveFileAsync(staged, options);
@@ -541,9 +767,13 @@ struct Workspace {
       }
       co_await staged.DeleteAsync();
       w.busy = false;
-      if (saved && version == tab->revision) tab->dirty = false;
-      w.toast.Show(saved ? msg::saved : msg::not_saved);
-      if (w.Active() == tab) tab->Focus();
+      if (saved) {
+        tab->baseline = snapshot;
+        tab->auto_paused = false;
+        if (version == tab->revision) tab->dirty = false;
+      } else if (automatic) tab->auto_paused = true;
+      if (!automatic || !saved) w.toast.Show(saved ? msg::saved : msg::not_saved);
+      if (!automatic && w.Active() == tab) tab->Focus();
     });
   }
 };
@@ -806,11 +1036,6 @@ View WindowContent(State<Book> book);
 
 // Keep the original drag source mounted until the platform ends its pointer
 // sequence. The document itself has exactly one owner, even before mouse-up.
-struct TabHost {
-  WindowHandle window;
-  State<Book> book;
-};
-
 struct LiveDrag {
   TabHost owner;
   Book::Ptr page;
@@ -1354,11 +1579,16 @@ View SettingsPage(Workspace w, Options options, std::function<void()> help) {
         .OnChanged([options](std::size_t index) {
           options.Set(&Preferences::theme, static_cast<Appearance>(index));
         }).With(Tooltip(w.tr(msg::theme_label, w.tr(mode))))),
-    row(msg::startup, Select(std::vector<StringVariant>{msg::start_home, msg::start_blank},
+    row(msg::startup, Select(std::vector<StringVariant>{msg::start_home, msg::start_blank, msg::start_restore},
             static_cast<std::size_t>(selected.startup), [](const StringVariant& label) { return Text(label).LineLimit(1); })
         .OnChanged([options](std::size_t index) {
           options.Set(&Preferences::startup, static_cast<plumora::Startup>(index));
-        }).With(Frame{.width = 166.0F}, Tooltip(msg::startup))),
+        }).With(Frame{.width = 206.0F}, Tooltip(msg::startup))),
+    ink::BrushSwitch(msg::auto_save, selected.auto_save).OnChanged([options](bool value) {
+      options.Set(&Preferences::auto_save, value);
+    }),
+    Text(msg::recovery_help).Style({Font::System(13), c.on_surface_variant})
+        .With(Padding(EdgeInsets::Symmetric(0, 6))),
     Divider(), section(msg::editing),
     row(msg::font_family, FontSetting(w, options)),
     Text(msg::font_sample).LineLimit(1).Overflow(TextOverflow::MiddleEllipsis)
@@ -1758,23 +1988,41 @@ View Notebook(State<Book> book) {
   const auto title = w.settings ? tr(msg::settings) + " — Plumora" :
       active ? (active->dirty ? "● " : "") + tr.Name(*active) + " — Plumora" : "Plumora";
   Lifecycle([window, title] { window.SetTitle(title); }, title);
-  Lifecycle([window, inbox] {
+  Lifecycle([window, inbox, book] {
     plumora::SetWindowIcon(window);
+    inbox->hosts.push_back({window, book});
     inbox->windows.push_back(window);
     inbox->window_count = inbox->windows.size();
     return [window, inbox] {
+      std::erase_if(inbox->hosts, [window](const auto& host) { return host.window == window; });
+      if (inbox->closing == window) inbox->closing.reset();
       std::erase(inbox->windows, window);
       inbox->window_count = inbox->windows.size();
     };
   });
-  window.OnLifecycleChanged([window, inbox](WindowLifecycleState state) {
+  Lifecycle([w, inbox] {
+    if (inbox->restoring) w.busy = true;
+    w.tasks.Launch([w, inbox]() -> Task<void> {
+      if (inbox->restoring) co_await w.Restore();
+      while (w.window.IsOpen()) {
+        co_await Delay(std::chrono::seconds(1));
+        if (inbox->closing || !w.window.IsOpen()) continue;
+        w.AutoSave();
+        if (!inbox->hosts.empty() && inbox->hosts.front().window == w.window)
+          co_await inbox->Checkpoint(w.toast);
+      }
+    });
+  });
+  window.OnLifecycleChanged([window, inbox, w](WindowLifecycleState state) {
+    if (state != WindowLifecycleState::Active && !inbox->restoring && !inbox->drag &&
+        !inbox->closing && !inbox->Flush()) w.toast.Show(msg::recovery_failed);
     if (state == WindowLifecycleState::Active) {
       std::erase(inbox->windows, window);
       inbox->windows.push_back(window);
     }
   });
   Lifecycle([w, inbox, window] {
-    if (inbox->files.empty() || w.busy || w.confirming ||
+    if (inbox->restoring || inbox->files.empty() || w.busy || w.confirming ||
         (!inbox->windows.empty() && inbox->windows.back() != window)) return;
     window.Activate();
     inbox->pending = 0;
@@ -1787,9 +2035,18 @@ View Notebook(State<Book> book) {
     if (w.confirming || w.busy || w.session->drag) return true;
     const auto& pages = w.book->pages;
     auto count = std::count_if(pages.begin(), pages.end(), [](const auto& page) { return page->dirty.Get(); });
-    if (!count) return false;
-    w.Confirm(count == 1 ? w.tr(msg::unsaved_one) : w.tr(msg::unsaved_many, count), [w] {
-      w.Exit();
+    const bool resume = w.session->hosts.size() == 1 &&
+                        w.session->preferences->startup == plumora::Startup::Restore;
+    auto prepare = [w](bool discard) {
+      if (discard) w.session->closing = w.window;
+      if (w.session->Flush()) return true;
+      w.session->closing.reset();
+      w.toast.Show(msg::recovery_failed);
+      return false;
+    };
+    if (!count || resume) return !prepare(!resume);
+    w.Confirm(count == 1 ? w.tr(msg::unsaved_one) : w.tr(msg::unsaved_many, count), [w, prepare] {
+      if (prepare(true)) w.Exit();
     });
     return true;
   }, tr.locale);
@@ -1900,6 +2157,8 @@ void InstallActivationHandler(ApplicationContext& context) {
   const auto app = UseApplication();
   const auto data = app.Directories().data_directory;
   inbox->history = std::make_shared<History>(data);
+  inbox->recovery = std::make_shared<RecoveryFile>(data);
+  inbox->restoring = inbox->recovery->file.Exists();
   auto saved = data.Child("preferences.ini").ReadString();
 #ifndef PLUMORA_MOBILE
   // Read the old desktop preferences only until a Plumora preference file exists.
@@ -1917,7 +2176,7 @@ void InstallActivationHandler(ApplicationContext& context) {
 #endif
   if (saved.Succeeded()) inbox->preferences = Preferences::Decode(saved.Value());
   if (const auto& startup = app.StartupActivation()) inbox->Receive(*startup);
-  if (inbox->files.empty() && inbox->preferences->startup == plumora::Startup::Blank)
+  if (!inbox->restoring && inbox->files.empty() && inbox->preferences->startup == plumora::Startup::Blank)
     inbox->book.Update([](Book& tabs) { tabs.Add(); });
   context.OnActivation([inbox](ApplicationActivation activation) { inbox->Receive(activation); });
 }

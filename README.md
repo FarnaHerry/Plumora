@@ -11,8 +11,10 @@ Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](ht
 - File → Open recent lists up to eight documents. Clear list removes the history without deleting files. Temporary file grants last only for this session.
 - Find and replace floats over the editor. Expand it to replace one match or all matches and move the panel between the top and bottom. Click the line and column in the status bar to jump to a line.
 - View → Focus mode hides the tabs, toolbar and status bar. The title bar keeps an exit button for touch screens.
-- The default start page lets you create a document, open a file or resume work from the recent list. Choose Blank document in Settings → General → On startup to start typing immediately. Opening a file from the OS takes priority.
-- Closing the last tab returns to the start page. A dot marks edited files. Plumora asks before discarding changes when you close a tab or quit.
+- Settings → General → On startup offers Start page (default), Blank document and Restore previous tabs. Restoring reopens the last window's tabs in order, including unnamed drafts, the active tab, cursor positions and zoom. Files opened from the OS take focus.
+- Auto-save open files is off by default. Enable it to write changes to writable files after about two idle seconds. If a file changes externally, auto-save pauses. Save As keeps the other version intact.
+- Unsaved edits are periodically backed up in plain text in the app's local data folder, including when the window goes into the background. After an unexpected exit Plumora recovers those drafts. If a file is missing, access expired or its contents conflict, the recovered copy requires Save As.
+- Closing the last tab returns to the start page. A dot marks edited files. Closing a modified tab asks before discarding edits. Restore previous tabs keeps drafts when you exit the last window.
 - Drag any empty space beside the desktop tabs to move the window. Use the toolbar below for undo, redo, open, save and find. File, Edit and View appear in the system menu bar on macOS.
 - Use the Markdown menu to switch the current line or selected lines between Body and H1–H6. The toolbar also offers bold, italic, strikethrough, lists and block quotes. In narrow windows, open the same menu for these commands. On mobile, tap the T dropdown. These actions edit plain text directly and can be undone.
 - The status bar shows the cursor position, selection and character counts, zoom, line endings and encoding as space allows. Toggle it in View or Settings.
