@@ -3,6 +3,16 @@
 int main() {
   using namespace plumora;
   const Preferences defaults;
+  auto custom = defaults;
+  custom.font_family = "Cascadia Mono";
+  if (!custom.shortcuts.Unique() || custom.shortcuts.Assign(Command::Save, custom.shortcuts[Command::Open]) ||
+      custom.shortcuts.Assign(Command::Open, {Key::J, {}})) return 14;
+  if (!custom.shortcuts.Assign(Command::Save, {Key::K, ShortcutMap::primary}) ||
+      !custom.shortcuts.Assign(Command::Open, defaults.shortcuts[Command::Save])) return 15;
+  if (Preferences::Decode(custom.Encode()) != custom) return 16;
+  if (Preferences::Decode("key.Open=F1\nkey.New=invalid").shortcuts != defaults.shortcuts) return 17;
+  for (auto chord : defaults.shortcuts.keys)
+    if (Chord::Parse(chord.Label()) != chord) return 18;
   if (defaults.startup != Startup::Home || Preferences::Decode("startup=other") != defaults) return 12;
   const auto blank = Preferences::Decode("startup=blank\r\n");
   if (blank.startup != Startup::Blank || Preferences::Decode(blank.Encode()) != blank) return 13;

@@ -24,6 +24,7 @@ namespace msg = plumora_ui::strings;
 using plumora::Language;
 using plumora::Appearance;
 using plumora::Preferences;
+using Cmd = plumora::Command;
 
 namespace {
 
@@ -199,6 +200,22 @@ struct Session {
   }
 };
 
+std::string CommandLabel(const Strings& tr, Cmd command) {
+  if (command >= Cmd::Tab1 && command < Cmd::Tab9)
+    return tr(msg::numbered_tab, static_cast<int>(command) - static_cast<int>(Cmd::Tab1) + 1);
+  static const StringResource labels[] = {
+    msg::new_tab, msg::new_alt, msg::open_file, msg::save, msg::save_as,
+    msg::close_tab, msg::undo, msg::redo, msg::cut, msg::copy,
+    msg::paste, msg::select_all, msg::find, msg::find_replace, msg::go_to_line,
+    msg::zoom_in, msg::zoom_alt, msg::zoom_out, msg::zoom_reset, msg::focus_mode,
+    msg::fullscreen, msg::settings, msg::shortcuts, msg::next_tab, msg::previous_tab,
+    msg::numbered_tab, msg::numbered_tab, msg::numbered_tab, msg::numbered_tab, msg::numbered_tab,
+    msg::numbered_tab, msg::numbered_tab, msg::numbered_tab, msg::last_page,
+  };
+  static_assert(std::size(labels) == plumora::ShortcutMap::count);
+  return tr(labels[static_cast<std::size_t>(command)]);
+}
+
 struct Workspace {
   State<Book> book;
   State<Book::Ptr> lifted;
@@ -213,6 +230,8 @@ struct Workspace {
   std::shared_ptr<History> history;
   State<bool> allow_close;
   State<bool> settings;
+  State<bool> shortcuts_page;
+  State<Cmd> recording;
   TaskScope tasks;
   std::shared_ptr<FilePicker> picker;
   File temp;
@@ -229,6 +248,67 @@ struct Workspace {
     if (Searching() && Active()) Active()->editor.ClearSearch();
     panel = Panel::None;
     panel_bottom = false;
+  }
+
+  void SetSettings(bool visible, bool customize = false) const {
+    if (confirming) return;
+    recording = Cmd::Count;
+    shortcuts_page = customize;
+    settings = visible;
+    if (visible) DismissPanel();
+    else if (auto tab = Active()) tab->Focus();
+  }
+
+  void Run(Cmd action) const {
+    if (confirming || recording.Get() != Cmd::Count) return;
+    const auto tab = Active();
+    switch (action) {
+      case Cmd::New:
+      case Cmd::NewAlt: New(); break;
+      case Cmd::Open: Open(); break;
+      case Cmd::Save:
+      case Cmd::SaveAs: Save(action == Cmd::SaveAs); break;
+      case Cmd::Close:
+        if (settings) SetSettings(false);
+        else Close(tab);
+        break;
+      case Cmd::Find: Show(Panel::Find); break;
+      case Cmd::Replace: Show(Panel::Replace); break;
+      case Cmd::Jump: Show(Panel::Line); break;
+      case Cmd::Focus: FocusMode(); break;
+      case Cmd::Settings: SetSettings(!settings); break;
+      case Cmd::Shortcuts: SetSettings(true, true); break;
+      case Cmd::Next:
+      case Cmd::Previous: Cycle(action == Cmd::Previous); break;
+      case Cmd::ZoomIn:
+      case Cmd::ZoomPlus: Zoom(10); break;
+      case Cmd::ZoomOut: Zoom(-10); break;
+      case Cmd::ZoomReset: Zoom(0); break;
+      case Cmd::Fullscreen:
+#ifndef PLUMORA_MOBILE
+        window.SetFullscreen(!window.IsFullscreen());
+#endif
+        break;
+      case Cmd::Undo: case Cmd::Redo: case Cmd::Cut: case Cmd::Copy: case Cmd::Paste: case Cmd::All:
+        if (!tab || settings) return;
+        if (action == Cmd::Undo) tab->editor.Undo();
+        if (action == Cmd::Redo) tab->editor.Redo();
+        if (action == Cmd::Cut) tab->editor.CutToClipboard();
+        if (action == Cmd::Copy) tab->editor.CopyToClipboard();
+        if (action == Cmd::Paste) tab->editor.PasteFromClipboard();
+        if (action == Cmd::All) tab->editor.SelectAll();
+        tab->Focus();
+        break;
+      default:
+        if (tab && action >= Cmd::Tab1 && action <= Cmd::Tab9)
+          Select(action == Cmd::Tab9 ? book->pages.size() - 1 :
+                 static_cast<std::size_t>(action) - static_cast<std::size_t>(Cmd::Tab1));
+    }
+  }
+
+  void About() const {
+    dialog.Show(msg::about, "Plumora  ·  " + tr(msg::version, PLUMORA_VERSION) +
+        "\n© 2026 FarnaHerry  ·  MIT\nHuxerUI  ·  Ink  ·  Lib-CodeEditor", msg::got_it);
   }
 
   void Show(Panel type) const {
@@ -603,8 +683,14 @@ View FloatingPanel(Workspace w) {
             Padding(margin));
 }
 
+FontFamily EditorFont(const std::string& name) {
+  if (name.empty()) return FontFamily::System();
+  if (name == ":mono") return FontFamily::Monospace();
+  return FontFamily::Named(name);
+}
+
 [[huxerui::composable]]
-View EditorPage(Book::Ptr tab, bool selected, bool searching, bool wrap, float font_size) {
+View EditorPage(Book::Ptr tab, bool selected, bool searching, bool wrap, float font_size, std::string family) {
   const auto& theme = UseTheme();
   const auto& c = theme.colors;
   auto focus = UseViewHandle();
@@ -655,7 +741,7 @@ View EditorPage(Book::Ptr tab, bool selected, bool searching, bool wrap, float f
   auto& settings = options.settings;
   settings.editor_text_size = font_size;
   settings.scale = tab->scale.Get();
-  settings.font_family = FontFamily::System();
+  settings.font_family = EditorFont(family);
   settings.wrap_mode = wrap ? ce::WrapMode::WORD_BREAK : ce::WrapMode::NONE;
   settings.gutter_visible = false;
   settings.show_split_line = false;
@@ -1096,6 +1182,120 @@ View TabStrip(Workspace w) {
 }
 
 [[huxerui::composable]]
+View FontSetting(Workspace w, Options options) {
+  const auto family = options.values->font_family;
+  const auto system = w.tr(msg::font_system);
+  const auto mono = w.tr(msg::mono_font);
+  const auto display = family.empty() ? system : family == ":mono" ? mono : family;
+  const auto query = UseState(TextEditingValue{display});
+  static const auto installed = plumora::FontFamilies();
+  std::vector<std::string> matches;
+  const auto fold = [](unsigned char c) { return c >= 'A' && c <= 'Z' ? c + 32 : c; };
+  const auto include = [&](const std::string& name) {
+    if (query->text == display || query->text.empty() ||
+        std::search(name.begin(), name.end(), query->text.begin(), query->text.end(),
+                    [&](char a, char b) { return fold(a) == fold(b); }) != name.end())
+      matches.push_back(name);
+  };
+  include(system);
+  include(mono);
+  for (const auto& name : installed) include(name);
+  const auto choose = [options, query, system, mono](const std::string& name) {
+    query = TextEditingValue{name};
+    options.Set(&Preferences::font_family, name == system ? std::string{} : name == mono ? ":mono" : name);
+  };
+  return ComboBox(query, matches).Placeholder(msg::font_family)
+      .OnChanged([query](const TextEditingValue& value) { query = value; })
+      .OnSelected([choose](std::size_t, const TextEditingValue& value) { choose(value.text); })
+      .OnSubmitted([choose, first = matches.empty() ? display : matches.front()] { choose(first); })
+      .OnExpandedChanged([query, options, system, mono](bool expanded) {
+        if (!expanded) {
+          const auto& current = options.values->font_family;
+          query = TextEditingValue{current.empty() ? system : current == ":mono" ? mono : current};
+        }
+      }).With(Frame{.width = std::clamp(w.window.ClientSize().width - 144.0F, 130.0F, 260.0F)});
+}
+
+bool RecordShortcut(const Workspace& w, const Options& options, const KeyEvent& event) {
+  const auto action = w.recording.Get();
+  if (action == Cmd::Count) return false;
+  if (event.type != KeyEventType::Down || event.repeat ||
+      (event.key >= Key::ShiftLeft && event.key <= Key::MetaRight)) return true;
+  if (event.key == Key::Escape) {
+    w.recording = Cmd::Count;
+    return true;
+  }
+  const plumora::Chord chord{event.key, event.modifiers};
+  auto map = options.values->shortcuts;
+  const auto conflict = map.Find(chord, action);
+  if (conflict != Cmd::Count) {
+    w.toast.Show(w.tr(msg::key_conflict, chord.Label(), CommandLabel(w.tr, conflict)));
+  } else if (!map.Assign(action, chord)) {
+    w.toast.Show(msg::key_invalid);
+  } else {
+    options.Set(&Preferences::shortcuts, map);
+    w.recording = Cmd::Count;
+  }
+  return true;
+}
+
+[[huxerui::composable]]
+View ShortcutsPage(Workspace w, Options options) {
+  const auto& c = UseTheme().colors;
+  const auto width = UseWindow().ClientSize().width;
+  const auto inset = std::max(12.0F, (width - 600.0F) / 2);
+  const auto center = CrossAlign(CrossAxisAlignment::Center);
+  const auto capture = UseViewHandle();
+  const auto current = w.recording.Get();
+  Lifecycle([capture, current] {
+    if (current != Cmd::Count) capture.RequestFocus();
+  }, current);
+  const auto back = [w] { w.SetSettings(true); };
+  const auto reset = [w, options] {
+    w.recording = Cmd::Count;
+    options.Set(&Preferences::shortcuts, plumora::ShortcutMap{});
+    w.toast.Show(msg::keys_reset);
+  };
+  std::vector<View> rows;
+  const auto& map = options.values->shortcuts;
+  for (std::size_t i = 0; i < map.count; ++i) {
+    const auto cmd = static_cast<Cmd>(i);
+#ifdef PLUMORA_MOBILE
+    if (cmd == Cmd::Fullscreen) continue;
+#endif
+    const auto label = CommandLabel(w.tr, cmd);
+    const bool editing = current == cmd;
+    const auto key = editing ? w.tr(msg::key_prompt) : map[cmd].Label();
+    rows.push_back(Row {
+      Text(label).Style({Font::System(15), c.on_surface}).With(Grow()),
+      Text(key).Style({Font::System(14), editing ? c.secondary : c.on_surface})
+          .Align(TextAlign::Center).With(Background(c.surface_container), CornerRadius(tool_radius),
+              Padding(EdgeInsets::Symmetric(12, 8)), Frame{.min_width = 100.0F}),
+    }.With(center, Spacing(8), Frame{.min_height = 48.0F}, CornerRadius(tool_radius), Focusable{},
+           Padding(EdgeInsets::Symmetric(8, 3)), PointerCursor(PointerCursorKind::Hand),
+           Semantics{.role = SemanticRole::Button, .label = label, .value = key},
+           Indication{.hover = IndicationLayer{.fill = c.surface_container_low,
+                                               .placement = IndicationPlacement::BehindContent}})
+      .OnClick([w, cmd, editing] { w.recording = editing ? Cmd::Count : cmd; }));
+  }
+  const auto stretch = CrossAlign(CrossAxisAlignment::Stretch);
+  return Column {
+    Row {
+      Tool(plumora_ui::images::back, msg::back_to_editor, back),
+      Text(msg::shortcuts).Style({Font::System(width < 460 ? 17 : 22), c.primary}).With(Grow()),
+      Button(msg::reset_keys).OnClick(reset).With(ink::Outlined{}),
+    }.With(center, Spacing(6)),
+    Text(msg::keys_hint).Style({Font::System(14), c.on_surface_variant}),
+    Divider(),
+    ScrollView(Column(std::move(rows)).With(stretch, Spacing(3))).With(Grow()),
+  }.With(stretch, Spacing(10), Padding(EdgeInsets::Symmetric(inset, 14)), capture, Focusable{})
+      .On<ViewEvents::BackRequested>([w, back] {
+        if (w.recording.Get() != Cmd::Count) w.recording = Cmd::Count;
+        else back();
+      });
+}
+
+[[huxerui::composable]]
 View SettingsPage(Workspace w, Options options, std::function<void()> help) {
   const auto& c = UseTheme().colors;
   const auto inset = std::max(16.0F, (UseWindow().ClientSize().width - 600.0F) / 2);
@@ -1118,12 +1318,18 @@ View SettingsPage(Workspace w, Options options, std::function<void()> help) {
       Item::IconOnly(plumora_ui::images::light_theme, msg::light_mode),
       Item::IconOnly(plumora_ui::images::dark_theme, msg::dark_mode)};
   std::vector<StringVariant> languages{msg::system_mode, "简体中文", "English"};
-  const auto back = [w] { w.settings = false; };
+  const auto back = [w] { w.SetSettings(false); };
+  const auto github = [w] {
+    w.tasks.Launch([w]() -> Task<void> {
+      if (!co_await w.app.OpenUriAsync(Uri("https://github.com/FarnaHerry/Plumora")))
+        w.toast.Show(msg::open_link_error);
+    });
+  };
   return ScrollView(Column {
     Row {
       Tool(plumora_ui::images::back, msg::back_to_editor, back),
       Text(msg::settings).Style({Font::System(24), c.primary}).With(Grow()),
-      Button(msg::shortcuts).OnClick(help).With(ink::Outlined{}, Tooltip("F1")),
+      Button(msg::shortcuts).OnClick(help).With(ink::Outlined{}, Tooltip(selected.shortcuts[Cmd::Shortcuts].Label())),
     }.With(center, Spacing(8)),
     Divider(), section(msg::general),
     row(msg::language, Select(std::move(languages), static_cast<std::size_t>(selected.language),
@@ -1142,6 +1348,10 @@ View SettingsPage(Workspace w, Options options, std::function<void()> help) {
           options.Set(&Preferences::startup, static_cast<plumora::Startup>(index));
         }).With(Frame{.width = 166.0F}, Tooltip(msg::startup))),
     Divider(), section(msg::editing),
+    row(msg::font_family, FontSetting(w, options)),
+    Text(msg::font_sample).LineLimit(1).Overflow(TextOverflow::MiddleEllipsis)
+        .Style({Font::FromFamily(EditorFont(selected.font_family), static_cast<float>(selected.font_size)), c.on_surface})
+        .With(Padding(12), Background(c.surface_container_low), CornerRadius(8)),
     row(msg::font_size, SpinBox(selected.font_size).Range(Preferences::min_size, Preferences::max_size)
         .Step(1).Decimals(0).Suffix(" px")
         .OnChanged([options](double size) { options.Set(&Preferences::font_size, static_cast<int>(size)); })
@@ -1152,6 +1362,15 @@ View SettingsPage(Workspace w, Options options, std::function<void()> help) {
     ink::BrushSwitch(msg::wrap, selected.wrap).OnChanged([options](bool value) {
       options.Set(&Preferences::wrap, value);
     }),
+    Divider(), section(msg::about),
+    Row {
+      Brand(UseTheme()),
+      Column {
+        Text("Plumora  ·  " + w.tr(msg::version, PLUMORA_VERSION)).Style({Font::System(16), c.primary}),
+        Text("© 2026 FarnaHerry  ·  MIT").Style({Font::System(13), c.on_surface_variant}),
+      }.With(Grow(), Spacing(4)),
+      Button("GitHub").OnClick(github).With(ink::Outlined{}, Tooltip(msg::project_link)),
+    }.With(center, Spacing(12)),
   }.With(CrossAlign(CrossAxisAlignment::Stretch), Spacing(10), Padding(EdgeInsets::Symmetric(inset, 20))))
       .On<ViewEvents::BackRequested>(back);
 }
@@ -1161,13 +1380,6 @@ View Rule(Color color, float height) {
   return Row{}.With(Frame{.width = 1.0F, .height = height}, Background(color));
 }
 
-#ifdef __APPLE__
-constexpr KeyModifiers command{.meta = true};
-constexpr KeyModifiers shifted{.shift = true, .meta = true};
-#else
-constexpr KeyModifiers command{.control = true};
-constexpr KeyModifiers shifted{.shift = true, .control = true};
-#endif
 
 // Use for every row of a menu that contains toggles. HuxerUI uses the same
 // themed size and gap for a leading icon and a check, but omits unchecked marks.
@@ -1279,35 +1491,28 @@ View MarkdownTools(Workspace w, bool compact) {
 }
 
 [[huxerui::composable]]
-View Toolbar(Workspace w, Options options, std::function<void()> find, std::function<void()> help) {
+View Toolbar(Workspace w, Options options) {
   const auto& c = UseTheme().colors;
   const auto window = UseWindow();
   const auto tab = w.Active();
-  const auto close = [w] {
-    if (w.settings) w.settings = false;
-    else w.Close(w.Active());
-  };
-  const auto open = [w] { w.Open(); };
-  const auto save = [w] { w.Save(false); };
-  const auto settings = [w] { if (!w.confirming) w.settings = !w.settings; };
-  const auto edit = [w](auto method) {
-    return [w, method] {
-      if (w.confirming || w.settings) return;
-      auto current = w.Active();
-      if (!current) return;
-      (current->editor.*method)();
-      current->Focus();
-    };
-  };
-  const auto undo = edit(&ce::EditorController::Undo);
-  const auto redo = edit(&ce::EditorController::Redo);
-  const auto selected = tab && tab->selection.Get() != 0;
-  // Leave keyboard editing to text inputs while the search panel or settings are open.
-  const auto editing_item = [w](StringResource label, Key key, auto action, bool enabled = true,
-                                KeyModifiers modifiers = command) {
-    auto item = MenuItem(label, action).Enabled(enabled && !w.settings);
-    if (w.panel.Get() != Panel::None || w.settings) return item;
-    return std::move(item).Shortcut(key, modifiers);
+  const auto& map = options.values->shortcuts;
+  const auto run = [w](Cmd action) { return [w, action] { w.Run(action); }; };
+  const auto open = run(Cmd::Open);
+  const auto save = run(Cmd::Save);
+  const auto settings = run(Cmd::Settings);
+  const auto undo = run(Cmd::Undo);
+  const auto redo = run(Cmd::Redo);
+  const bool selected = tab && tab->selection.Get() != 0;
+  const auto item = [&](Cmd cmd, bool enabled = true, bool check_column = false,
+                        std::optional<bool> checked = std::nullopt) {
+    auto label = CommandLabel(w.tr, cmd);
+    auto entry = check_column ? CheckColumnItem(label, run(cmd), checked) : MenuItem(label, run(cmd));
+    const bool editing = cmd >= Cmd::Undo && cmd <= Cmd::All;
+    entry = std::move(entry).Enabled(enabled && !(editing && w.settings));
+    if (w.recording.Get() != Cmd::Count || (editing && (w.panel.Get() != Panel::None || w.settings)))
+      return entry;
+    const auto chord = map[cmd];
+    return std::move(entry).Shortcut(chord.key, chord.modifiers);
   };
   std::vector<MenuEntry> recent;
   const auto& entries = w.history->list->entries;
@@ -1320,52 +1525,38 @@ View Toolbar(Workspace w, Options options, std::function<void()> find, std::func
   if (!recent.empty()) recent.emplace_back(MenuSection{});
   recent.emplace_back(MenuItem(msg::clear_recent, [w] { w.ClearRecent(); }).Enabled(!entries.empty()));
   auto file = MenuItem(msg::file, {
-    MenuItem(msg::new_tab, [w] { w.New(); }).Shortcut(Key::N, command),
-    MenuItem(msg::open_file, open).Enabled(!w.busy).Shortcut(Key::O, command),
+    item(Cmd::New), item(Cmd::Open, !w.busy),
     MenuItem(msg::recent_files, std::move(recent)).Enabled(!w.busy && !entries.empty()),
     MenuSection{},
-    MenuItem(msg::save, save).Enabled(tab && !w.busy).Shortcut(Key::S, command),
-    MenuItem(msg::save_as, [w] { w.Save(true); }).Enabled(tab && !w.busy).Shortcut(Key::S, shifted),
+    item(Cmd::Save, tab && !w.busy), item(Cmd::SaveAs, tab && !w.busy),
     MenuSection{},
-    MenuItem(msg::close_tab, close).Enabled(tab || w.settings).Shortcut(Key::W, command),
+    item(Cmd::Close, tab || w.settings),
 #if !defined(PLUMORA_MOBILE) && !defined(__APPLE__)
     MenuItem(msg::quit, [window] { window.Close(); }),
 #endif
   });
   auto editing = MenuItem(msg::edit_menu, {
-    editing_item(msg::undo, Key::Z, undo, tab && tab->can_undo),
-#ifdef __APPLE__
-    editing_item(msg::redo, Key::Z, redo, tab && tab->can_redo, shifted),
-#else
-    editing_item(msg::redo, Key::Y, redo, tab && tab->can_redo),
-#endif
+    item(Cmd::Undo, tab && tab->can_undo), item(Cmd::Redo, tab && tab->can_redo),
     MenuSection{},
-    editing_item(msg::cut, Key::X, edit(&ce::EditorController::CutToClipboard), selected),
-    editing_item(msg::copy, Key::C, edit(&ce::EditorController::CopyToClipboard), selected),
-    editing_item(msg::paste, Key::V, edit(&ce::EditorController::PasteFromClipboard)),
-    editing_item(msg::select_all, Key::A, edit(&ce::EditorController::SelectAll)),
+    item(Cmd::Cut, selected), item(Cmd::Copy, selected), item(Cmd::Paste), item(Cmd::All),
     MenuSection{},
-    MenuItem(msg::find, find).Shortcut(Key::F, command),
-    MenuItem(msg::find_replace, [w] { w.Show(Panel::Replace); }).Shortcut(Key::H, command),
-    MenuItem(msg::go_to_line, [w] { w.Show(Panel::Line); }).Shortcut(Key::G, command),
+    item(Cmd::Find), item(Cmd::Replace), item(Cmd::Jump),
   }).Enabled(tab != nullptr);
   auto view = MenuItem(msg::view_menu, {
-    CheckColumnItem(msg::zoom_in, [w] { w.Zoom(10); }).Enabled(tab != nullptr).Shortcut(Key::Equal, command),
-    CheckColumnItem(msg::zoom_out, [w] { w.Zoom(-10); }).Enabled(tab != nullptr).Shortcut(Key::Minus, command),
-    CheckColumnItem(msg::zoom_reset, [w] { w.Zoom(0); }).Enabled(tab != nullptr).Shortcut(Key::Digit0, command),
+    item(Cmd::ZoomIn, tab != nullptr, true), item(Cmd::ZoomOut, tab != nullptr, true),
+    item(Cmd::ZoomReset, tab != nullptr, true),
     MenuSection{},
     CheckColumnItem(msg::wrap, [options] { options.Set(&Preferences::wrap, !options.values->wrap); },
                     options.values->wrap),
-    CheckColumnItem(msg::focus_mode, [w] { w.FocusMode(); }, w.focus_mode.Get()).Enabled(tab != nullptr).Shortcut(Key::F8),
+    item(Cmd::Focus, tab != nullptr, true, w.focus_mode.Get()),
     CheckColumnItem(msg::status_bar, [options] { options.Set(&Preferences::status_bar, !options.values->status_bar); },
                     options.values->status_bar),
 #ifndef PLUMORA_MOBILE
-    CheckColumnItem(msg::fullscreen, [window] { window.SetFullscreen(!window.IsFullscreen()); },
-                    window.IsFullscreen()).Shortcut(Key::F11),
+    item(Cmd::Fullscreen, true, true, window.IsFullscreen()),
 #endif
     MenuSection{},
-    CheckColumnItem(msg::shortcuts, help).Shortcut(Key::F1),
-    CheckColumnItem(msg::settings, settings).Shortcut(Key::Comma, command),
+    item(Cmd::Shortcuts, true, true), item(Cmd::Settings, true, true),
+    CheckColumnItem(msg::about, [w] { w.About(); }),
   });
 
   auto buttons = UseEnvironment<IconButtonStyle>();
@@ -1500,10 +1691,9 @@ View StartPage(Workspace w) {
   };
 #ifdef PLUMORA_MOBILE
   const std::string fresh, open;
-#elif defined(__APPLE__)
-  const std::string fresh = "⌘N", open = "⌘O";
 #else
-  const std::string fresh = "Ctrl+N", open = "Ctrl+O";
+  const auto& keys = w.session->preferences->shortcuts;
+  const auto fresh = keys[Cmd::New].Label(), open = keys[Cmd::Open].Label();
 #endif
   auto create = action(plumora_ui::images::add_tab, msg::start_new, fresh, [w] { w.New(); });
   auto browse = action(plumora_ui::images::open_doc, msg::start_open, open, [w] { w.Open(); });
@@ -1548,7 +1738,7 @@ View Notebook(State<Book> book) {
   const Strings tr{UseService<Resources>(), UseEnvironment<Locale>()};
   Workspace w{book, UseState(Book::Ptr{}), UseState(false), UseState(false), UseState(Panel::None),
               UseState(std::size_t{0}), UseState(false), UseState(false), window, app, inbox->history,
-              UseState(false), UseState(false),
+              UseState(false), UseState(false), UseState(false), UseState(Cmd::Count),
               UseTaskScope(), UseService<FilePicker>(), app.Directories().temporary_directory,
               UseDialog(), UseToast(), tr, inbox};
   const Options options{inbox->preferences, app.Directories().data_directory, w.toast};
@@ -1579,20 +1769,7 @@ View Notebook(State<Book> book) {
     w.Open(std::exchange(inbox->files, {}));
   }, inbox->pending.Get(), w.busy.Get(), w.confirming.Get(), tr.locale);
 
-  const auto fresh = [w] { w.New(); };
-  const auto find = [w] { w.Show(Panel::Find); };
-  const auto help = [w] {
-#ifdef __APPLE__
-    const std::string mod = "⌘";
-#else
-    const std::string mod = "Ctrl + ";
-#endif
-    w.dialog.Show(msg::help_title,
-        w.tr(msg::help_tabs, mod) + "\n" + w.tr(msg::help_cycle) + "\n" +
-        w.tr(msg::help_jump, mod) + "\n" + w.tr(msg::help_files, mod) + "\n" +
-        w.tr(msg::help_save_as, mod) + "\n" + w.tr(msg::help_search, mod) + "\n" +
-        w.tr(msg::help_navigation, mod) + "\n" + w.tr(msg::help_zoom, mod) + "\n" + w.tr(msg::help_settings, mod), msg::got_it);
-  };
+  const auto help = [w] { w.SetSettings(true, true); };
   window.OnCloseRequest([w] {
     if (w.allow_close) return false;
     if (w.confirming || w.busy || w.session->drag) return true;
@@ -1604,43 +1781,42 @@ View Notebook(State<Book> book) {
     });
     return true;
   }, tr.locale);
-  const auto bind = [window, w](Key key, KeyModifiers mods, std::function<void()> action) {
-    window.OnShortcut(key, mods, [w, action] {
-      if (!w.confirming) action();
-      return true;
-    }, w.tr.locale);
-  };
-  bind(Key::T, command, fresh);
-#ifdef PLUMORA_MOBILE
-  bind(Key::N, command, fresh);
-  bind(Key::W, command, [w] {
-    if (w.settings) w.settings = false;
-    else w.Close(w.Active());
-  });
-  bind(Key::Comma, command, [w] { w.settings = !w.settings; });
-  bind(Key::O, command, [w] { w.Open(); });
-  bind(Key::S, command, [w] { w.Save(false); });
-  bind(Key::F, command, find);
-  bind(Key::F8, {}, [w] { w.FocusMode(); });
-  bind(Key::G, command, [w] { w.Show(Panel::Line); });
-  bind(Key::H, command, [w] { w.Show(Panel::Replace); });
-  bind(Key::F1, {}, help);
-  bind(Key::Equal, command, [w] { w.Zoom(10); });
-  bind(Key::Minus, command, [w] { w.Zoom(-10); });
-  bind(Key::Digit0, command, [w] { w.Zoom(0); });
-  bind(Key::S, shifted, [w] { w.Save(true); });
+  const auto& keys = options.values->shortcuts;
+  // Desktop menus own their bindings, including native AppKit equivalents.
+  // Aliases, tab navigation and mobile bindings use window shortcuts.
+  for (std::size_t i = 0; i < keys.count; ++i) {
+    const auto cmd = static_cast<Cmd>(i);
+#ifndef PLUMORA_MOBILE
+    if (cmd < Cmd::Next && cmd != Cmd::NewAlt && cmd != Cmd::ZoomPlus) continue;
+#else
+    if (cmd == Cmd::Fullscreen) continue;
 #endif
-  bind(Key::Tab, {.control = true}, [w] { w.Cycle(false); });
-  bind(Key::Tab, {.shift = true, .control = true}, [w] { w.Cycle(true); });
-  for (int i = 0; i < 9; ++i) {
-    bind(static_cast<Key>(static_cast<int>(Key::Digit1) + i), command, [w, i] {
-      if (w.Active()) w.Select(i == 8 ? w.book->pages.size() - 1 : static_cast<std::size_t>(i));
-    });
+    const auto chord = keys[cmd];
+    window.OnShortcut(chord.key, chord.modifiers, [w, cmd] {
+      w.Run(cmd);
+      return true;
+    }, tr.locale);
   }
-  bind(Key::Equal, shifted, [w] { w.Zoom(10); });
+  const auto intercept = [w, options](const KeyEvent& event) {
+    if (RecordShortcut(w, options, event)) return true;
+    if (event.type != KeyEventType::Down || w.confirming || w.settings || w.panel.Get() != Panel::None)
+      return false;
+    const plumora::Chord chord{event.key, event.modifiers};
+    const auto& current = options.values->shortcuts;
+    const auto cmd = current.Find(chord);
+    // Intercept overrides before the editor consumes a built-in editing chord.
+    if (cmd != Cmd::Count) {
+      if (!event.repeat) w.Run(cmd);
+      return true;
+    }
+    static const plumora::ShortcutMap defaults;
+    const auto old = defaults.Find(chord);
+    return old >= Cmd::Undo && old <= Cmd::All;
+  };
   const auto back = [w] {
     if (w.confirming) return false;
-    if (w.settings) w.settings = false;
+    if (w.recording.Get() != Cmd::Count) w.recording = Cmd::Count;
+    else if (w.settings) w.SetSettings(w.shortcuts_page.Get());
     else if (w.panel.Get() != Panel::None) w.DismissPanel();
     else if (w.focus_mode) w.FocusMode();
     else return false;
@@ -1653,7 +1829,7 @@ View Notebook(State<Book> book) {
   std::vector<View> pages;
   for (const auto& tab : book->pages) {
     pages.push_back(EditorPage(tab, tab == active && !w.settings, w.panel.Get() != Panel::None, prefs.wrap,
-                               static_cast<float>(prefs.font_size)).Key(tab->id));
+                               static_cast<float>(prefs.font_size), prefs.font_family).Key(tab->id));
   }
   const bool overlay = w.panel.Get() != Panel::None;
   const auto inset = w.focus_mode ? std::max(12.0F, (window.ClientSize().width - 860) / 2)
@@ -1668,7 +1844,7 @@ View Notebook(State<Book> book) {
 #ifdef PLUMORA_MOBILE
     TabStrip(w),
 #endif
-    Toolbar(w, options, find, help), w.focus_mode ? View(Row{}) : View(Divider()),
+    Toolbar(w, options), w.focus_mode ? View(Row{}) : View(Divider()),
     std::move(editor),
     active && prefs.status_bar && !w.focus_mode ? StatusBar(w) : View{},
   }.With(stretch);
@@ -1697,12 +1873,13 @@ View Notebook(State<Book> book) {
   // IconButton derives its hover and press clip from the theme's normal surface.
   auto buttons = UseEnvironment<IconButtonStyle>();
   buttons.normal.corner_radii = CornerRadii{tool_radius};
+  auto settings = !w.settings ? View(Row{}) : w.shortcuts_page ? ShortcutsPage(w, options) : SettingsPage(w, options, help);
   return ProvideEnvironment(std::move(buttons), Column {
 #ifndef PLUMORA_MOBILE
     TabStrip(w),
 #endif
-    IndexedPages({std::move(body), SettingsPage(w, options, help)}, w.settings ? 1 : 0).With(Grow()),
-  }.With(stretch, Background(c.background)));
+    IndexedPages({std::move(body), std::move(settings)}, w.settings ? 1 : 0).With(Grow()),
+  }.With(stretch, Background(c.background)).On<ViewEvents::KeyIntercept>(intercept));
 }
 
 void InstallActivationHandler(ApplicationContext& context) {

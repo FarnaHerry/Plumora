@@ -5,7 +5,8 @@
 ### 中文
 
 - 默认显示起始页，提供新建文档、打开文件和最近文件。设置中可切换为启动时新建空白文档。关闭最后一个标签页后回到起始页，丢弃未保存的更改仍需确认。
-- 桌面端拖住标签即可实时拆窗和合并，按 Esc 还原。Windows 上新窗口跟随鼠标，其他系统的窗口定位由宿主管理。
+- 桌面端拖住标签即可实时拆窗和合并，按 Esc 还原。单标签可带动窗口移动。Windows 和 macOS 支持窗口跟随鼠标，GTK 的窗口定位由桌面环境管理。
+- 设置中新增可自定义的快捷键、冲突检测、恢复默认、编辑器字体搜索和预览，以及关于页面。
 - 桌面端现在可从标签页旁的整段空白处拖动窗口，仍支持拖入其他窗口的标签页。
 - 图标按钮的悬停、按下和焦点反馈，以及标签页和拖拽预览均采用圆角。
 - 桌面和移动端工具栏新增 Markdown 正文、H1–H6、加粗、斜体、删除线、列表及引用。直接编辑源文本，窄窗口下可从下拉菜单访问。
@@ -15,7 +16,8 @@
 ### English
 
 - The new start page offers new, open and recent files. Settings can switch startup to a blank document. Closing the last tab returns to the start page and still prompts before discarding edits.
-- Desktop tabs detach and merge during a drag. Press Esc to restore the original arrangement. Detached windows follow the pointer on Windows. Other desktops control window placement.
+- Desktop tabs detach and merge during a drag. Press Esc to restore the original arrangement. Drag a single tab to move the window. Windows and macOS support pointer tracking. GTK leaves positioning to the compositor.
+- Customize shortcuts with conflict detection and reset, search and preview editor fonts, and see the version, license and project link in About Plumora.
 - Drag the window from the entire empty area beside the desktop tabs. It still accepts tabs from other windows.
 - Icon buttons now have rounded hover, press and focus indicators. Tabs and their drag previews also have rounded corners.
 - Desktop and mobile toolbars now edit Markdown source with Body, H1–H6, bold, italic, strikethrough, lists and quotes. Narrow windows group these actions in a dropdown.

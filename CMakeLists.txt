@@ -38,8 +38,9 @@ huxerui_add_app(Plumora
     BUNDLE_NAME Plumora
     BUNDLE_IDENTIFIER dev.farna.plumora)
 target_compile_features(Plumora PRIVATE cxx_std_20)
+target_compile_definitions(Plumora PRIVATE PLUMORA_VERSION="${PROJECT_VERSION}")
 if(APPLE)
-    target_link_libraries(Plumora PRIVATE "-framework CoreGraphics")
+    target_link_libraries(Plumora PRIVATE "-framework CoreText" "-framework CoreGraphics")
 endif()
 set_target_properties(Plumora PROPERTIES CXX_EXTENSIONS OFF)
 target_include_directories(Plumora PRIVATE src)
@@ -51,10 +52,11 @@ if(ANDROID OR IOS)
     target_compile_definitions(Plumora PRIVATE PLUMORA_MOBILE=1)
 elseif(WIN32)
     enable_language(RC)
+    target_link_libraries(Plumora PRIVATE dwrite)
     option(PLUMORA_WINDOWS_SETUP "Build the x64 WiX Burn installer" OFF)
     target_sources(Plumora PRIVATE platform/windows/plumora.rc)
     target_compile_definitions(Plumora PRIVATE
-        PLUMORA_VERSION="${PROJECT_VERSION}" PLUMORA_MAJOR=${PROJECT_VERSION_MAJOR}
+        PLUMORA_MAJOR=${PROJECT_VERSION_MAJOR}
         PLUMORA_MINOR=${PROJECT_VERSION_MINOR} PLUMORA_PATCH=${PROJECT_VERSION_PATCH})
     target_include_directories(Plumora PRIVATE platform/windows assets)
     set_property(SOURCE platform/windows/plumora.rc APPEND PROPERTY
@@ -96,6 +98,7 @@ if(BUILD_TESTING)
     add_executable(preferences_tests tests/preferences.cpp)
     target_compile_features(preferences_tests PRIVATE cxx_std_20)
     target_include_directories(preferences_tests PRIVATE src)
+    target_link_libraries(preferences_tests PRIVATE HuxerUI::huxerui_static)
     add_test(NAME preferences COMMAND preferences_tests)
     add_executable(navigation_tests tests/navigation.cpp)
     target_compile_features(navigation_tests PRIVATE cxx_std_20)

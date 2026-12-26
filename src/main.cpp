@@ -1,13 +1,18 @@
 #include <huxerui/app.h>
 #include "desktop.h"
+#include <algorithm>
 
 #if defined(_WIN32)
 #include <huxerui/windows/platform_registry.h>
+#include <dwrite.h>
+#include <wrl/client.h>
 #include "resource.h"
 #elif defined(__linux__) && !defined(__ANDROID__)
 #include <huxerui/linux/platform_registry.h>
 #include <gtk/gtk.h>
+#include <pango/pangocairo.h>
 #elif defined(__APPLE__)
+#include <CoreText/CoreText.h>
 #ifndef PLUMORA_MOBILE
 #include <CoreGraphics/CoreGraphics.h>
 #endif
@@ -35,6 +40,57 @@ bool plumora::DragPointer(const huxerui::WindowHandle& window, huxerui::Point& p
   return true;
 }
 #endif
+
+std::vector<std::string> plumora::FontFamilies() {
+  std::vector<std::string> names;
+#if defined(_WIN32)
+  // Match the renderer's DirectWrite family names. GDI also returns face
+  // names (e.g. individual weights) that resolve to a fallback family.
+  using Microsoft::WRL::ComPtr;
+  ComPtr<IDWriteFactory> factory;
+  ComPtr<IDWriteFontCollection> collection;
+  if (FAILED(DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory),
+                                 reinterpret_cast<IUnknown**>(factory.GetAddressOf()))) ||
+      FAILED(factory->GetSystemFontCollection(collection.GetAddressOf()))) return names;
+  wchar_t locale[LOCALE_NAME_MAX_LENGTH]{};
+  GetUserDefaultLocaleName(locale, LOCALE_NAME_MAX_LENGTH);
+  for (UINT32 i = 0; i < collection->GetFontFamilyCount(); ++i) {
+    ComPtr<IDWriteFontFamily> family;
+    ComPtr<IDWriteLocalizedStrings> labels;
+    if (FAILED(collection->GetFontFamily(i, family.GetAddressOf())) ||
+        FAILED(family->GetFamilyNames(labels.GetAddressOf()))) continue;
+    UINT32 index = 0;
+    BOOL found = false;
+    if (FAILED(labels->FindLocaleName(locale, &index, &found)) || !found) index = 0;
+    wchar_t wide[256];
+    char name[1024];
+    if (SUCCEEDED(labels->GetString(index, wide, 256)) &&
+        WideCharToMultiByte(CP_UTF8, 0, wide, -1, name, sizeof(name), nullptr, nullptr) > 1)
+      names.emplace_back(name);
+  }
+#elif defined(__APPLE__)
+  if (auto families = CTFontManagerCopyAvailableFontFamilyNames()) {
+    for (CFIndex i = 0; i < CFArrayGetCount(families); ++i) {
+      auto family = static_cast<CFStringRef>(CFArrayGetValueAtIndex(families, i));
+      char name[512];
+      if (CFStringGetCString(family, name, sizeof(name), kCFStringEncodingUTF8) && name[0] != '.')
+        names.emplace_back(name);
+    }
+    CFRelease(families);
+  }
+#elif defined(__ANDROID__)
+  names = {"sans-serif", "sans-serif-condensed", "sans-serif-light", "sans-serif-medium", "serif"};
+#elif defined(__linux__)
+  PangoFontFamily** families = nullptr;
+  int count = 0;
+  pango_font_map_list_families(pango_cairo_font_map_get_default(), &families, &count);
+  for (int i = 0; i < count; ++i) names.emplace_back(pango_font_family_get_name(families[i]));
+  g_free(families);
+#endif
+  std::ranges::sort(names);
+  names.erase(std::unique(names.begin(), names.end()), names.end());
+  return names;
+}
 
 void plumora::SetWindowIcon(const huxerui::WindowHandle& window) {
 #if defined(_WIN32)

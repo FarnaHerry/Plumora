@@ -1,5 +1,7 @@
 #pragma once
 
+#include "shortcuts.h"
+
 #include <charconv>
 #include <string>
 #include <string_view>
@@ -18,6 +20,8 @@ struct Preferences {
   int font_size = 18;
   bool status_bar = true;
   Startup startup = Startup::Home;
+  std::string font_family;
+  ShortcutMap shortcuts;
   static constexpr int min_size = 12, max_size = 36;
 
   bool operator==(const Preferences&) const = default;
@@ -38,7 +42,8 @@ struct Preferences {
     return std::string("language=") + lang + "\ntheme=" + mode +
         "\nwrap=" + (wrap ? "1" : "0") + "\nfont_size=" + std::to_string(font_size) +
         "\nstatus_bar=" + (status_bar ? "1" : "0") +
-        "\nstartup=" + (startup == Startup::Blank ? "blank" : "home") + "\n";
+        "\nstartup=" + (startup == Startup::Blank ? "blank" : "home") +
+        "\nfont_family=" + font_family + "\n" + shortcuts.Encode();
   }
 
   static Preferences Decode(std::string_view data) {
@@ -52,6 +57,9 @@ struct Preferences {
       if (line == "theme=dark") prefs.theme = Appearance::Dark;
       if (line == "startup=blank") prefs.startup = Startup::Blank;
       if (line == "startup=home") prefs.startup = Startup::Home;
+      if (line.starts_with("font_family=") && line.size() <= 524 && line.find('\0') == line.npos)
+        prefs.font_family = line.substr(12);
+      if (line.starts_with("key.")) prefs.shortcuts.Read(line.substr(4));
       if (line == "status_bar=0") prefs.status_bar = false;
       if (line == "status_bar=1") prefs.status_bar = true;
       if (line == "wrap=0") prefs.wrap = false;
@@ -67,6 +75,7 @@ struct Preferences {
       if (end == std::string_view::npos) break;
       data.remove_prefix(end + 1);
     }
+    if (!prefs.shortcuts.Unique()) prefs.shortcuts = {};
     return prefs;
   }
 };

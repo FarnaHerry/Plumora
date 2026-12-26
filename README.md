@@ -7,7 +7,7 @@
 Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](https://github.com/FarnaHerry/HuxerUI-Ink) theme pairs a paper background with brush strokes and a small vermilion seal.
 
 - Open multiple files from the file picker or desktop. Each tab keeps its own cursor, undo history and unsaved text.
-- Drag a desktop tab sideways to reorder. With multiple tabs, drag into the editor or out of the window to detach immediately. Move over another tab strip to merge while still holding the button. Release to finish or press Esc to cancel. Moving the last tab closes the empty window and preserves the document and undo history. On mobile, press and hold to reorder.
+- Drag the only tab to move its desktop window. With multiple tabs, drag sideways to reorder or into the editor or out of the window to detach immediately. Move over another tab strip to merge while still holding the button. Release to finish or press Esc to cancel. Moving the last tab closes the empty window and preserves the document and undo history. On mobile, press and hold to reorder.
 - File → Open recent lists up to eight documents. Clear list removes the history without deleting files. Temporary file grants last only for this session.
 - Find and replace floats over the editor. Expand it to replace one match or all matches and move the panel between the top and bottom. Click the line and column in the status bar to jump to a line.
 - View → Focus mode hides the tabs, toolbar and status bar. The title bar keeps an exit button for touch screens.
@@ -16,6 +16,7 @@ Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](ht
 - Drag any empty space beside the desktop tabs to move the window. Use the toolbar below for undo, redo, open, save and find. File, Edit and View appear in the system menu bar on macOS.
 - Use the Markdown menu to switch the current line or selected lines between Body and H1–H6. The toolbar also offers bold, italic, strikethrough, lists and block quotes. In narrow windows, open the same menu for these commands. On mobile, tap the T dropdown. These actions edit plain text directly and can be undone.
 - The status bar shows the cursor position, selection and character counts, zoom, line endings and encoding as space allows. Toggle it in View or Settings.
+- Search and preview editor fonts in Settings → Editing → Font. Choose the system font, monospace or a platform family. Android offers system font aliases. About Plumora at the bottom of Settings shows the version, license and repository link.
 - Zoom each tab independently. Changing the font size in Settings sets the base size for all tabs.
 - Click the plus after the last tab to create a document. Hover over any tab and click its × to close it.
 - Open Settings with the gear for language, theme, font size, word wrap and shortcuts. Language and theme follow the system independently. Choose Simplified Chinese or English and light or dark manually. Other system languages fall back to English. Choices persist across restarts.
@@ -56,6 +57,8 @@ cmake --install build --config Release --component Plumora --prefix dist
 To reuse local HuxerUI 0.9.5 sources from mcpp, configure with `-DFETCHCONTENT_SOURCE_DIR_HUXERUI=/path/to/HuxerUI`.
 
 ## Keyboard shortcuts
+
+Press F1 or open Settings → Shortcuts. Select a command and press a new combination. Plumora identifies conflicts and keeps the previous binding. Press Esc to cancel recording or choose Restore defaults to reset all bindings. Recording on mobile requires a hardware keyboard. The table lists the defaults.
 
 | Action | Windows / Linux | macOS |
 | --- | --- | --- |
