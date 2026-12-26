@@ -586,6 +586,17 @@ View EditorPage(Book::Ptr tab, bool selected, bool searching, bool wrap, float f
   const auto& theme = UseTheme();
   const auto& c = theme.colors;
   auto focus = UseViewHandle();
+  // The document survives host recreation. A controller can bind to only one mounted view.
+  auto controller = ce::UseCodeEditor();
+  Lifecycle([tab, controller, focus] {
+    tab->editor = controller;
+    tab->focus = focus;
+    if (tab->caret.Get() != ce::TextPosition{}) controller.GotoPosition(tab->caret.Get());
+    tab->selection = 0;
+    tab->can_undo = controller.CanUndo();
+    tab->can_redo = controller.CanRedo();
+    return [tab] { tab->focus.reset(); };
+  });
   const Strings tr{UseService<Resources>(), UseEnvironment<Locale>()};
   Lifecycle([tab, tr] {
     tab->editor.SetContextMenuItemProvider([tr](const ce::ContextMenuRequest& request) {
@@ -603,10 +614,6 @@ View EditorPage(Book::Ptr tab, bool selected, bool searching, bool wrap, float f
           {"paste", tr(msg::paste)}, {"select_all", tr(msg::select_all)}};
     });
   }, tr.locale, selected);
-  Lifecycle([tab, focus] {
-    tab->focus = focus;
-    return [tab] { tab->focus.reset(); };
-  });
   Lifecycle([focus, selected, searching] {
     if (selected && !searching) focus.RequestFocus();
   }, selected, searching);
@@ -633,7 +640,7 @@ View EditorPage(Book::Ptr tab, bool selected, bool searching, bool wrap, float f
   options.theme->text_color = c.on_surface;
   options.theme->cursor_color = c.secondary;
   options.theme->search_current_border_color = c.secondary;
-  return ce::CodeEditor(tab->editor, std::move(options))
+  return ce::CodeEditor(controller, std::move(options))
       .On<ce::EditorEvents::TextChanged>([tab](const ce::TextChangedEvent& event) {
         tab->Changed(event);
       })

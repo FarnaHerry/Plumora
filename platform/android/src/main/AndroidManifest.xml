@@ -2,7 +2,8 @@
     <application android:name=".PlumoraApp" android:label="Plumora" android:icon="@drawable/plumora"
                  android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false">
         <activity android:name="org.huxerui.HuxerUIActivity" android:exported="true"
-                  android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode"
+                  android:launchMode="singleTask"
+                  android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|density|fontScale"
                   android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
