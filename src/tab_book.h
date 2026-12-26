@@ -18,7 +18,7 @@ struct TabBook {
   // All books in a UI session share one identity space, including detached windows.
   inline static std::size_t next_id = 1;
 
-  Ptr Current() const { return pages.at(active); }
+  Ptr Current() const { return pages.empty() ? nullptr : pages.at(active); }
 
   template<class... Args>
   void Add(Args&&... args) {
@@ -54,8 +54,7 @@ struct TabBook {
 
   void Close(const Ptr& page) {
     const auto it = std::find(pages.begin(), pages.end(), page);
-    // The window owns last-tab confirmation. Keep its document alive until the host closes.
-    if (it == pages.end() || pages.size() == 1) return;
+    if (it == pages.end()) return;
     Erase(static_cast<std::size_t>(it - pages.begin()));
   }
 

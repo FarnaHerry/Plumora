@@ -28,7 +28,12 @@ int main() {
   last->text = "preserve";
   tabs.Close(last);
   tabs.Select(9);
-  if (tabs.pages.size() != 1 || tabs.Current() != last || last->text != "preserve") return 5;
+  tabs.Cycle(true);
+  if (!tabs.pages.empty() || tabs.Current() || tabs.active != 0) return 5;
+  tabs.Add();
+  if (tabs.Current() == last || tabs.active != 0) return 17;
+  last = tabs.Current();
+  last->text = "preserve";
   tabs.Close(middle);
   if (tabs.Current() != last) return 6;
 

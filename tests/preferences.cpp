@@ -3,6 +3,9 @@
 int main() {
   using namespace plumora;
   const Preferences defaults;
+  if (defaults.startup != Startup::Home || Preferences::Decode("startup=other") != defaults) return 12;
+  const auto blank = Preferences::Decode("startup=blank\r\n");
+  if (blank.startup != Startup::Blank || Preferences::Decode(blank.Encode()) != blank) return 13;
   if (!defaults.Chinese("zh") || !defaults.Chinese("zh-Hans-CN") || !defaults.Chinese("zh-TW") ||
       defaults.Chinese("en-US") || defaults.Chinese("fr") || defaults.Chinese("zho")) return 1;
   if (!defaults.Dark(true) || defaults.Dark(false)) return 2;
