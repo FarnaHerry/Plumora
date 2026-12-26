@@ -1,0 +1,49 @@
+--- a/appkit_adapter.mm
++++ b/appkit_adapter.mm
+@@ -1376,8 +1376,8 @@
+ 
+   bool SetWindowPointerPassThrough(bool enabled) override {
+-    if (window_ == nil || (enabled && view_ != nil && view_->huxeruiOutgoingDrag)) return false;
++    if (window_ == nil) return false;
+     if (window_.ignoresMouseEvents == enabled) return true;
+     window_.ignoresMouseEvents = enabled;
+-    if (enabled) {
++    if (enabled && view_ != nil && !view_->huxeruiOutgoingDrag) {
+       [view_ cancelPointer];
+       [view_ cancelTrackpadTransform];
+@@ -2363,4 +2363,6 @@
+     sourceOperationMaskForDraggingContext:(NSDraggingContext)context {
+   HUXERUI_UNUSED(session);
++  if (context == NSDraggingContextWithinApplication && huxeruiOutgoingDrag &&
++      huxeruiOutgoingDrag->Active() && !huxeruiOutgoingDrag->Offer()) return NSDragOperationMove;
+   return huxeruiOutgoingDrag && huxeruiOutgoingDrag->Active() &&
+          (context == NSDraggingContextWithinApplication || huxeruiOutgoingDrag->Offer())
+@@ -2386,5 +2388,6 @@
+       huxerui::detail::InternalAccess::WindowExecution(*huxeruiWindow));
+   [self draggingExited:nil];
+-  if (huxeruiWindow == nullptr || !(sender.draggingSourceOperationMask & NSDragOperationCopy)) {
++  if (huxeruiWindow == nullptr || (!(sender.draggingSourceOperationMask & NSDragOperationCopy) &&
++      !huxerui::detail::LocalApplicationDrag(sender))) {
+     return NSDragOperationNone;
+   }
+@@ -2394,5 +2397,5 @@
+     try {
+       return drag->Move(*huxeruiWindow, {static_cast<float>(position.x), static_cast<float>(position.y)})
+-                 ? NSDragOperationCopy : NSDragOperationNone;
++                 ? (drag->Offer() ? NSDragOperationCopy : NSDragOperationMove) : NSDragOperationNone;
+     } catch (...) {
+       [self draggingExited:nil];
+@@ -2418,5 +2421,5 @@
+   huxerui::detail::ExecutionGuard guard(huxeruiWindow == nullptr ? nullptr :
+       huxerui::detail::InternalAccess::WindowExecution(*huxeruiWindow));
+-  if (!(sender.draggingSourceOperationMask & NSDragOperationCopy)) {
++  if (!huxeruiIncomingDrag && !(sender.draggingSourceOperationMask & NSDragOperationCopy)) {
+     [self draggingExited:nil];
+     return NSDragOperationNone;
+@@ -2426,5 +2429,5 @@
+     try {
+       return drag->Move(*huxeruiWindow, {static_cast<float>(position.x), static_cast<float>(position.y)})
+-                 ? NSDragOperationCopy : NSDragOperationNone;
++                 ? (drag->Offer() ? NSDragOperationCopy : NSDragOperationMove) : NSDragOperationNone;
+     } catch (...) {
+       [self draggingExited:nil];

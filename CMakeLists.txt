@@ -20,6 +20,7 @@ FetchContent_Declare(codeeditor
     UPDATE_DISCONNECTED TRUE
     PATCH_COMMAND "${GIT_EXECUTABLE}" apply --ignore-space-change "${CMAKE_CURRENT_SOURCE_DIR}/cmake/editor-focus.patch")
 FetchContent_MakeAvailable(huxerui ink codeeditor)
+include(cmake/drag-cursor.cmake)
 
 # Existing build trees already have the focus patch and skip FetchContent's patch step.
 # Apply the history extension once, including on incremental upgrades.

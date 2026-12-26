@@ -1,0 +1,30 @@
+--- a/linux_adapter.cpp
++++ b/linux_adapter.cpp
+@@ -1477,5 +1477,5 @@
+       content = gdk_content_provider_new_union(providers, 2);
+     }
+-    platform_drag_ = gdk_drag_begin(surface, pointer_device_, content, GDK_ACTION_COPY, 0.0, 0.0);
++    platform_drag_ = gdk_drag_begin(surface, pointer_device_, content, drag->Offer() ? GDK_ACTION_COPY : GDK_ACTION_MOVE, 0.0, 0.0);
+     g_object_unref(content);
+     if (!platform_drag_) return false;
+@@ -1733,5 +1733,5 @@
+ 
+     const char* formats[]{application_drag_format};
+-    GtkDropTargetAsync* drop = gtk_drop_target_async_new(gdk_content_formats_new(formats, 1), GDK_ACTION_COPY);
++    GtkDropTargetAsync* drop = gtk_drop_target_async_new(gdk_content_formats_new(formats, 1), static_cast<GdkDragAction>(GDK_ACTION_COPY | GDK_ACTION_MOVE));
+     g_signal_connect(drop, "accept", G_CALLBACK(ApplicationDragAccepted), this);
+     g_signal_connect(drop, "drag-enter", G_CALLBACK(ApplicationDragMoved), this);
+@@ -2382,5 +2382,5 @@
+     try {
+       const auto drag = LocalApplicationDrag(drop);
+-      if (drag && drag->Move(self, {static_cast<float>(x), static_cast<float>(y)})) return GDK_ACTION_COPY;
++      if (drag && drag->Move(self, {static_cast<float>(x), static_cast<float>(y)})) return drag->Offer() ? GDK_ACTION_COPY : GDK_ACTION_MOVE;
+     } catch (...) {
+       static_cast<LinuxRuntime&>(self.ApplicationRuntime()).ReportFailure(std::current_exception());
+@@ -2405,5 +2405,5 @@
+     try {
+       const auto drag = LocalApplicationDrag(drop);
+-      if (drag && drag->Drop(self, {static_cast<float>(x), static_cast<float>(y)})) action = GDK_ACTION_COPY;
++      if (drag && drag->Drop(self, {static_cast<float>(x), static_cast<float>(y)})) action = drag->Offer() ? GDK_ACTION_COPY : GDK_ACTION_MOVE;
+     } catch (...) {
+       static_cast<LinuxRuntime&>(self.ApplicationRuntime()).ReportFailure(std::current_exception());

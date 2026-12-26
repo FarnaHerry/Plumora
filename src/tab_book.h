@@ -84,4 +84,9 @@ inline std::size_t TabSlot(const std::vector<float>& centers, float x, float scr
   return std::upper_bound(centers.begin(), centers.end(), x + scroll) - centers.begin();
 }
 
+// The trailing new-tab button is outside the range of draggable tabs.
+inline float HeldTabLeft(float requested, float width, float tabs_width) {
+  return std::clamp(requested, 0.0F, std::max(0.0F, tabs_width - width));
+}
+
 } // namespace plumora

@@ -68,4 +68,8 @@ int main() {
   if (tabs.pages != original.pages || tabs.active != original.active) return 20;
   if (!tabs.MoveTo(moving, other, 1) || !other.MoveTo(moving, tabs, tabs.RestoreSlot(moving, index))) return 21;
   if (tabs.pages != original.pages || other.Current() != third) return 22;
+  if (plumora::HeldTabLeft(-12, 128, 350) != 0 ||
+      plumora::HeldTabLeft(64, 222, 350) != 64 ||
+      plumora::HeldTabLeft(340, 222, 350) != 128 ||
+      plumora::HeldTabLeft(20, 128, 128) != 0) return 23;
 }

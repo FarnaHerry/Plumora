@@ -1,0 +1,29 @@
+--- a/win32_file_drop.cpp
++++ b/win32_file_drop.cpp
+@@ -187,5 +187,9 @@
+   }
+ 
+-  HRESULT STDMETHODCALLTYPE GiveFeedback(DWORD) override { return DRAGDROP_S_USEDEFAULTCURSORS; }
++  HRESULT STDMETHODCALLTYPE GiveFeedback(DWORD) override {
++    if (drag_->Offer()) return DRAGDROP_S_USEDEFAULTCURSORS;
++    SetCursor(LoadCursorW(nullptr, IDC_SIZEALL));
++    return S_OK;
++  }
+ 
+   HRESULT STDMETHODCALLTYPE GetData(FORMATETC* format, STGMEDIUM* medium) override {
+--- a/win32_adapter.cpp
++++ b/win32_adapter.cpp
+@@ -2122,5 +2122,5 @@
+ 
+   bool SetWindowPointerPassThrough(bool enabled) override {
+-    if (!window_ || (enabled && transport_drag_)) return false;
++    if (!window_) return false;
+     const LONG_PTR previous = GetWindowLongPtrW(window_, GWL_EXSTYLE);
+     const auto flags = static_cast<LONG_PTR>(pointer_pass_through_style);
+@@ -2137,5 +2137,5 @@
+       return false;
+     }
+-    if (enabled) CancelPointer();
++    if (enabled && !transport_drag_) CancelPointer();
+     return true;
+   }

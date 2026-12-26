@@ -10,6 +10,8 @@ Plumora's MIT license covers original contributions to this repository. The foll
 | [HuxerUI-Ink](https://github.com/FarnaHerry/HuxerUI-Ink) | b7b59c5 | [MIT](https://github.com/FarnaHerry/HuxerUI-Ink/blob/b7b59c5ee1c9ee07bbdd16fa32b1b67242c39048/LICENSE) |
 | [Lib-CodeEditor](https://github.com/HuxerUI/Lib-CodeEditor) | c387116 | [Component license pending](https://github.com/HuxerUI/Lib-CodeEditor/blob/c387116929b67cdef6a0b8ceecbbc006ff6169de/README.md#license) |
 
+The desktop drag patches in `cmake/drag-*.patch` apply to build-local copies of HuxerUI’s native adapters. They set move feedback for internal drags and allow a moving window to expose the tab strip underneath on Windows and macOS.
+
 The focus patch adds an optional focus handle to Lib-CodeEditor. Its surrounding context comes from the pinned upstream revision. Check upstream permission before distributing compiled packages. The Release workflow prepares a draft for review.
 
 ## Windows installer interface
