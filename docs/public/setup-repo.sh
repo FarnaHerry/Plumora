@@ -6,7 +6,7 @@ case ${1:-} in
   *) echo "Usage: sudo bash setup-repo.sh [--repo-only]" >&2; exit 2 ;;
 esac
 [[ $EUID == 0 && $(uname -m) == x86_64 ]] || { echo 'Requires root and x86_64' >&2; exit 1; }
-package=pluma-ink
+package=plumora
 base=https://farnaherry.github.io/Plumora
 key=8FE0D0E766B4FBEAFDF4F59236741EFF9A0166DC
 work=$(mktemp -d)

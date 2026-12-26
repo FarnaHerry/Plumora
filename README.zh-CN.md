@@ -15,12 +15,12 @@ Plumora 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本
 
 ## 下载与安装
 
-从 [Releases](https://github.com/FarnaHerry/Plumora/releases) 获取发布包。Linux 软件源面向 x86-64，要求 GTK 4.14+，具体依赖由包管理器检查。稳定版 v0.1.0 发布时仍叫 Pluma，包名和命令为 `pluma-ink`。改名和新版设置页在主分支中，后续版本使用 `plumora`。旧软件源用户请先停用指向 `/Pluma/` 的源，再导入新配置。
+从 [Releases](https://github.com/FarnaHerry/Plumora/releases) 获取发布包。Linux 软件源面向 x86-64，要求 GTK 4.14+，具体依赖由包管理器检查。从 v0.1.1 开始，包名和命令都是 `plumora`，安装时会替换原来的 `pluma-ink` v0.1.0。旧软件源用户请先停用指向 `/Pluma/` 的源，再导入新配置。
 
 在 [项目主页](https://farnaherry.github.io/Plumora/#install) 复制 APT 或 DNF 命令，也可以直接导入以下配置。两种方式任选一种。
 
-- [APT 2.4+](https://farnaherry.github.io/Plumora/apt/plumora.sources) → `/etc/apt/sources.list.d/plumora.sources` → `sudo apt update && sudo apt install pluma-ink`
-- [DNF](https://farnaherry.github.io/Plumora/rpm/plumora.repo) → `/etc/yum.repos.d/plumora.repo` → `sudo dnf install pluma-ink`
+- [APT 2.4+](https://farnaherry.github.io/Plumora/apt/plumora.sources) → `/etc/apt/sources.list.d/plumora.sources` → `sudo apt update && sudo apt install plumora`
+- [DNF](https://farnaherry.github.io/Plumora/rpm/plumora.repo) → `/etc/yum.repos.d/plumora.repo` → `sudo dnf install plumora`
 
 核对 [签名公钥](platform/linux/plumora.asc) 指纹 `8FE0 D0E7 66B4 FBEA FDF4 F592 3674 1EFF 9A01 66DC`。
 

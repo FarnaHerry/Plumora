@@ -15,12 +15,12 @@ Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](ht
 
 ## Download and install
 
-Download archives from [Releases](https://github.com/FarnaHerry/Plumora/releases). The Linux repositories target x86-64 and require GTK 4.14+ and the runtime libraries checked by your package manager. Stable v0.1.0 shipped as Pluma with package and command `pluma-ink`. The rename and new Settings page are on main. Future packages use `plumora`. If you used the old repository, disable its `/Pluma/` entry before importing the new configuration.
+Download archives from [Releases](https://github.com/FarnaHerry/Plumora/releases). The Linux repositories target x86-64 and require GTK 4.14+ and the runtime libraries checked by your package manager. Starting with v0.1.1, the package and command are `plumora`. Installing this package replaces the original `pluma-ink` v0.1.0. If you used the old repository, disable its `/Pluma/` entry before importing the new configuration.
 
 Copy the APT or DNF commands from the [website](https://farnaherry.github.io/Plumora/#install) or import the matching configuration below.
 
-- [APT 2.4+](https://farnaherry.github.io/Plumora/apt/plumora.sources) → `/etc/apt/sources.list.d/plumora.sources` → `sudo apt update && sudo apt install pluma-ink`
-- [DNF](https://farnaherry.github.io/Plumora/rpm/plumora.repo) → `/etc/yum.repos.d/plumora.repo` → `sudo dnf install pluma-ink`
+- [APT 2.4+](https://farnaherry.github.io/Plumora/apt/plumora.sources) → `/etc/apt/sources.list.d/plumora.sources` → `sudo apt update && sudo apt install plumora`
+- [DNF](https://farnaherry.github.io/Plumora/rpm/plumora.repo) → `/etc/yum.repos.d/plumora.repo` → `sudo dnf install plumora`
 
 Verify the [signing key](platform/linux/plumora.asc) fingerprint `8FE0 D0E7 66B4 FBEA FDF4 F592 3674 1EFF 9A01 66DC`.
 
