@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 280" width="1600" height="280">
+  <defs>
+    <filter id="wash" x="-5%" width="110%" y="-20%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency=".036 .09" numOctaves="5" seed="16" result="grain"/>
+      <feDisplacementMap in="SourceGraphic" in2="grain" scale="23" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop stop-color="#87938b" stop-opacity=".36"/>
+      <stop offset=".85" stop-color="#b9beb3" stop-opacity=".03"/>
+    </linearGradient>
+    <linearGradient id="ink" x2=".2" y2="1">
+      <stop stop-color="#3a514b" stop-opacity=".65"/>
+      <stop offset="1" stop-color="#70827b" stop-opacity=".1"/>
+    </linearGradient>
+  </defs>
+  <circle cx="438" cy="120" r="45" fill="#c25235" opacity=".87"/>
+  <g filter="url(#wash)">
+    <path fill="url(#mist)" d="M-20 40L108 95 176 87 208 106 274 115 312 104 449 158 492 145 525 129 550 122 575 126 610 114 685 136 745 170 795 150 847 140 880 148 934 117 960 119 982 107 1002 116 1031 102 1085 122 1110 115 1170 148 1260 91 1373 102 1620 80V310H-20Z"/>
+    <path fill="url(#ink)" opacity=".66" d="M-20 59L39 71 104 114 122 115 145 136 188 137 235 156 290 137 343 160 369 154 456 181 600 196 665 228 839 191 945 173 1000 169 1015 158 1050 162 1092 150 1160 165 1192 140 1247 110 1260 115 1300 90 1330 94 1360 68 1404 92 1500 115 1620 40V305H-20Z"/>
+    <path fill="url(#ink)" d="M-20 86L22 102 53 145 122 159 143 178 182 182 242 220 327 227 379 248 476 274 550 310H-20ZM869 295L1020 261 1150 222 1226 176 1300 180 1374 136 1417 130 1480 67 1498 65 1519 44 1564 58 1620 16V310Z"/>
+    <path fill="#344940" opacity=".34" d="M-25 143L7 160 100 226 184 237 285 292H-25ZM1230 295L1340 246 1385 214 1421 211 1464 178 1524 164 1551 121 1620 88V300Z"/>
+  </g>
+  <g fill="none" stroke="#49504b" stroke-width="2" stroke-linecap="round">
+    <path d="M550 74q9 1 12 7q3-8 14-10m29-24q6 0 10 4q3-5 9-6m-38 48q6 0 8 4q1-5 8-6"/>
+    <path stroke-width="1" opacity=".45" d="M544 247h75m-37 7h108m23-5h52m-14-10h114m-211 23h180m-80 6h46"/>
+  </g>
+</svg>
