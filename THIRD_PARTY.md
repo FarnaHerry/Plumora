@@ -1,6 +1,6 @@
 # Third-party components
 
-Pluma's MIT license covers original contributions to this repository. The following dependencies are fetched from their own repositories during configuration.
+Plumora's MIT license covers original contributions to this repository. The following dependencies are fetched from their own repositories during configuration.
 
 | Component | Pinned revision | Upstream terms |
 | --- | --- | --- |

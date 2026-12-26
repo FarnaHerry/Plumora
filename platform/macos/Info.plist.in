@@ -2,12 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "https://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleExecutable</key><string>Pluma</string>
-  <key>CFBundleIdentifier</key><string>dev.farna.pluma</string>
-  <key>CFBundleDisplayName</key><string>Pluma</string>
-  <key>CFBundleName</key><string>Pluma</string>
+  <key>CFBundleExecutable</key><string>Plumora</string>
+  <key>CFBundleIdentifier</key><string>dev.farna.plumora</string>
+  <key>CFBundleDisplayName</key><string>Plumora</string>
+  <key>CFBundleName</key><string>Plumora</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleIconFile</key><string>pluma.icns</string>
+  <key>CFBundleIconFile</key><string>plumora.icns</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleShortVersionString</key><string>@PROJECT_VERSION@</string>
   <key>CFBundleVersion</key><string>@PROJECT_VERSION@</string>
@@ -25,14 +25,14 @@
         <string>public.json</string>
         <string>public.yaml</string>
         <string>public.comma-separated-values-text</string>
-        <string>dev.farna.pluma.configuration</string>
+        <string>dev.farna.plumora.configuration</string>
       </array>
     </dict>
   </array>
   <key>UTImportedTypeDeclarations</key>
   <array>
     <dict>
-      <key>UTTypeIdentifier</key><string>dev.farna.pluma.configuration</string>
+      <key>UTTypeIdentifier</key><string>dev.farna.plumora.configuration</string>
       <key>UTTypeConformsTo</key><array><string>public.plain-text</string></array>
       <key>UTTypeTagSpecification</key>
       <dict>

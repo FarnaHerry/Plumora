@@ -1,13 +1,13 @@
 [Desktop Entry]
 Type=Application
-Name=Pluma
+Name=Plumora
 GenericName=Text Editor
 GenericName[zh_CN]=文本编辑器
 Comment=Open and edit UTF-8 text
 Comment[zh_CN]=打开并编辑 UTF-8 文本
-Exec=Pluma %F
-Icon=dev.farna.Pluma
+Exec=Plumora %F
+Icon=dev.farna.Plumora
 Terminal=false
 Categories=Utility;TextEditor;
-StartupWMClass=dev.farna.Pluma
+StartupWMClass=dev.farna.Plumora
 MimeType=text/plain;text/markdown;text/x-markdown;text/x-log;text/x-ini;text/x-config;application/json;application/yaml;application/x-yaml;text/yaml;text/csv;

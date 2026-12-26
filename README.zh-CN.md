@@ -1,29 +1,30 @@
-<img src="assets/pluma.svg" alt="" width="76" />
+<img src="assets/plumora.svg" alt="" width="76" />
 
-# Pluma
+# Plumora
 
-[English](README.md) · **简体中文** · [项目主页](https://farnaherry.github.io/Pluma/) · [GitHub Actions](https://github.com/FarnaHerry/Pluma/actions) · [MIT](LICENSE)
+[English](README.md) · **简体中文** · [项目主页](https://farnaherry.github.io/Plumora/) · [GitHub Actions](https://github.com/FarnaHerry/Plumora/actions) · [MIT](LICENSE)
 
-Pluma 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本。它采用 [Ink](https://github.com/FarnaHerry/HuxerUI-Ink) 的宣纸底色、墨色笔触和朱砂印。
+Plumora 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本。它采用 [Ink](https://github.com/FarnaHerry/HuxerUI-Ink) 的宣纸底色、墨色笔触和朱砂印。
 
 - 从文件选择器或系统一次打开多个文件。每个标签页单独保留光标、撤销历史和未保存的文字。
-- 文件名旁的圆点表示有未保存的修改。关闭标签页或退出前，Pluma 会提示确认。
+- 文件名旁的圆点表示有未保存的修改。关闭标签页或退出前，Plumora 会提示确认。
 - 支持查找、全部替换、自动换行和字号调节。
-- 主分支的语言和主题默认独立跟随系统。底栏可选「跟随系统」「简体中文」「English」。显示器、太阳、月亮图标分别对应系统外观、浅色和深色。偏好在重启后保留，非中文系统默认使用英文。这项更新尚未包含在 v0.1.0 中。
+- 点击最后一个标签后的加号新建文档。鼠标移到任意标签上会出现关闭按钮，点击叉号即可关闭该页。
+- 点击齿轮打开设置页，可调整语言、主题、字号和自动换行，也可查看快捷键。语言和主题默认独立跟随系统，支持简体中文、英文及浅色、深色。其他系统语言默认使用英文。更改在重启后保留。
 - 按原样保留换行符和 UTF-8 BOM。文件整体载入内存，含 NUL 或无效 UTF-8 的文件会被拒绝。
 
 ## 下载与安装
 
-从 [Releases](https://github.com/FarnaHerry/Pluma/releases) 获取发布包。Linux 软件源面向 x86-64，要求 GTK 4.14+，具体依赖由包管理器检查。包名和命令都是 `pluma-ink`，可与 MATE 的 Pluma 共存。
+从 [Releases](https://github.com/FarnaHerry/Plumora/releases) 获取发布包。Linux 软件源面向 x86-64，要求 GTK 4.14+，具体依赖由包管理器检查。稳定版 v0.1.0 发布时仍叫 Pluma，包名和命令为 `pluma-ink`。改名和新版设置页在主分支中，后续版本使用 `plumora`。旧软件源用户请先停用指向 `/Pluma/` 的源，再导入新配置。
 
-在 [项目主页](https://farnaherry.github.io/Pluma/#install) 复制 APT 或 DNF 命令，也可以直接导入以下配置。两种方式任选一种。
+在 [项目主页](https://farnaherry.github.io/Plumora/#install) 复制 APT 或 DNF 命令，也可以直接导入以下配置。两种方式任选一种。
 
-- [APT 2.4+](https://farnaherry.github.io/Pluma/apt/pluma-ink.sources) → `/etc/apt/sources.list.d/pluma-ink.sources` → `sudo apt update && sudo apt install pluma-ink`
-- [DNF](https://farnaherry.github.io/Pluma/rpm/pluma-ink.repo) → `/etc/yum.repos.d/pluma-ink.repo` → `sudo dnf install pluma-ink`
+- [APT 2.4+](https://farnaherry.github.io/Plumora/apt/plumora.sources) → `/etc/apt/sources.list.d/plumora.sources` → `sudo apt update && sudo apt install pluma-ink`
+- [DNF](https://farnaherry.github.io/Plumora/rpm/plumora.repo) → `/etc/yum.repos.d/plumora.repo` → `sudo dnf install pluma-ink`
 
-核对 [签名公钥](platform/linux/pluma.asc) 指纹 `8FE0 D0E7 66B4 FBEA FDF4 F592 3674 1EFF 9A01 66DC`。
+核对 [签名公钥](platform/linux/plumora.asc) 指纹 `8FE0 D0E7 66B4 FBEA FDF4 F592 3674 1EFF 9A01 66DC`。
 
-也可以下载并检查 [setup-repo.sh](https://farnaherry.github.io/Pluma/setup-repo.sh)，用 `sudo bash setup-repo.sh` 配置并安装，追加 `--repo-only` 可只配置软件源。请勿重复安装两套源配置。
+也可以下载并检查 [setup-repo.sh](https://farnaherry.github.io/Plumora/setup-repo.sh)，用 `sudo bash setup-repo.sh` 配置并安装，追加 `--repo-only` 可只配置软件源。请勿重复安装两套源配置。
 
 ## 构建与测试
 
@@ -34,12 +35,12 @@ Pluma 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本�
 - Ubuntu 24.04 – `sudo apt install g++-14 libgtk-4-dev libepoxy-dev libsoup-3.0-dev pkg-config` 并在配置前执行 `export CC=gcc-14 CXX=g++-14`
 
 ```sh
-git clone https://github.com/FarnaHerry/Pluma.git
-cd Pluma
+git clone https://github.com/FarnaHerry/Plumora.git
+cd Plumora
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release --target Pluma text_file_tests tab_tests preferences_tests --parallel 4
+cmake --build build --config Release --target Plumora text_file_tests tab_tests preferences_tests --parallel 4
 ctest --test-dir build -C Release --output-on-failure
-cmake --install build --config Release --component Pluma --prefix dist
+cmake --install build --config Release --component Plumora --prefix dist
 ```
 
 若已通过 mcpp 获取 HuxerUI 0.9.5，可在配置时追加 `-DFETCHCONTENT_SOURCE_DIR_HUXERUI=/path/to/HuxerUI`。
@@ -55,30 +56,31 @@ cmake --install build --config Release --component Pluma --prefix dist
 | 打开多个文件 | Ctrl+O | ⌘O |
 | 保存 / 另存为 | Ctrl+S / Ctrl+Shift+S | ⌘S / ⌘Shift+S |
 | 查找和替换 | Ctrl+F / Ctrl+H | ⌘F / ⌘H |
-| 收起查找 | Esc | Esc |
+| 打开或关闭设置 | Ctrl+, | ⌘, |
+| 返回编辑器或收起查找 | Esc | Esc |
 | 放大 / 缩小 / 重置字号 | Ctrl++ / Ctrl+− / Ctrl+0 | ⌘+ / ⌘− / ⌘0 |
 | 快捷键帮助 | F1 | F1 |
 
 ## 桌面集成
 
-**Windows** 在 Visual Studio 构建后运行 `build/Release/Pluma.exe`，或从安装目录启动 `dist/Pluma.exe`。移动程序时请保留同级的 `Pluma.resources`。下面的命令将安装目录里的程序加入当前用户的「打开方式」，并保留现有默认应用。
+**Windows** 在 Visual Studio 构建后运行 `build/Release/Plumora.exe`，或从安装目录启动 `dist/Plumora.exe`。移动程序时请保留同级的 `Plumora.resources`。下面的命令将安装目录里的程序加入当前用户的「打开方式」，并保留现有默认应用。
 
 ```powershell
 .\dist\associations.ps1
 ```
 
-支持 `.txt`, `.md`, `.markdown`, `.log`, `.ini`, `.cfg`, `.json`, `.yaml`, `.yml`, `.csv`。可在「设置 → 应用 → 默认应用」选用 Pluma。移动或删除前用原路径运行 `.\dist\associations.ps1 -Unregister`。
+支持 `.txt`, `.md`, `.markdown`, `.log`, `.ini`, `.cfg`, `.json`, `.yaml`, `.yml`, `.csv`。可在「设置 → 应用 → 默认应用」选用 Plumora。移动或删除前用原路径运行 `.\dist\associations.ps1 -Unregister`。
 
 **Linux** 将安装前缀改为 `~/.local`，确保桌面会话的 PATH 包含 `~/.local/bin`，然后运行 `update-desktop-database ~/.local/share/applications`。
 
-**macOS** 将 `dist/Pluma.app` 放进「应用程序」，在 Finder 中选择「打开方式」。
+**macOS** 将 `dist/Plumora.app` 放进「应用程序」，在 Finder 中选择「打开方式」。
 
 ## 移动端预览
 
-移动端使用安全区布局和紧凑工具栏，菜单内提供关闭当前页、另存为、换行和字号。底栏提供与桌面端相同的主题和语言选项。以下产物用于测试，不包含商店签名。
+移动端使用安全区布局和紧凑工具栏。点击当前标签的叉号关闭该页，点击齿轮打开与桌面端相同的设置页。文件菜单中有打开和另存为。以下产物用于测试，不包含商店签名。
 
-- **Android ARM64** · 在 Linux 上准备 JDK 17、Gradle 8.13、Ninja、Android SDK 36 和 NDK 29.0.14206865。设置 `ANDROID_HOME` 后从仓库根目录运行 `bash platform/android/build.sh` → `build-android/Pluma-android-arm64-debug.apk`.
-- **iOS Simulator ARM64** · 在搭载 Apple 芯片的 Mac 上选择 Xcode 26，运行 `bash platform/ios/build.sh` → `build-ios/Pluma.app`. `xcrun simctl install booted build-ios/Pluma.app` · `xcrun simctl launch booted dev.farna.pluma`.
+- **Android ARM64** · 在 Linux 上准备 JDK 17、Gradle 8.13、Ninja、Android SDK 36 和 NDK 29.0.14206865。设置 `ANDROID_HOME` 后从仓库根目录运行 `bash platform/android/build.sh` → `build-android/Plumora-android-arm64-debug.apk`.
+- **iOS Simulator ARM64** · 在搭载 Apple 芯片的 Mac 上选择 Xcode 26，运行 `bash platform/ios/build.sh` → `build-ios/Plumora.app`. `xcrun simctl install booted build-ios/Plumora.app` · `xcrun simctl launch booted dev.farna.plumora`.
 
 ## 开发与发布
 
@@ -90,4 +92,4 @@ cmake --install build --config Release --component Pluma --prefix dist
 
 网站使用 Astro。运行 `npm ci --prefix docs` 和 `npm run dev --prefix docs` 预览。主题与语言默认跟随系统，可分别指定浅色、深色以及简体中文、英文。
 
-Pluma 原创代码采用 [MIT 协议](LICENSE)。第三方组件保留各自许可，Lib-CodeEditor 的二进制分发授权不改变上游源码的许可状态。详见 [第三方说明](THIRD_PARTY.md)。
+Plumora 原创代码采用 [MIT 协议](LICENSE)。第三方组件保留各自许可，Lib-CodeEditor 的二进制分发授权不改变上游源码的许可状态。详见 [第三方说明](THIRD_PARTY.md)。

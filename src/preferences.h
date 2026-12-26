@@ -1,9 +1,10 @@
 #pragma once
 
+#include <charconv>
 #include <string>
 #include <string_view>
 
-namespace pluma {
+namespace plumora {
 
 enum class Language { System, Chinese, English };
 enum class Appearance { System, Light, Dark };
@@ -11,6 +12,10 @@ enum class Appearance { System, Light, Dark };
 struct Preferences {
   Language language = Language::System;
   Appearance theme = Appearance::System;
+
+  bool wrap = true;
+  int font_size = 18;
+  static constexpr int min_size = 12, max_size = 36;
 
   bool operator==(const Preferences&) const = default;
 
@@ -27,7 +32,8 @@ struct Preferences {
   std::string Encode() const {
     const auto lang = language == Language::Chinese ? "zh" : language == Language::English ? "en" : "system";
     const auto mode = theme == Appearance::Light ? "light" : theme == Appearance::Dark ? "dark" : "system";
-    return std::string("language=") + lang + "\ntheme=" + mode + "\n";
+    return std::string("language=") + lang + "\ntheme=" + mode +
+        "\nwrap=" + (wrap ? "1" : "0") + "\nfont_size=" + std::to_string(font_size) + "\n";
   }
 
   static Preferences Decode(std::string_view data) {
@@ -39,10 +45,20 @@ struct Preferences {
       if (line == "language=en") prefs.language = Language::English;
       if (line == "theme=light") prefs.theme = Appearance::Light;
       if (line == "theme=dark") prefs.theme = Appearance::Dark;
+      if (line == "wrap=0") prefs.wrap = false;
+      if (line == "wrap=1") prefs.wrap = true;
+      if (line.starts_with("font_size=")) {
+        const auto value = line.substr(10);
+        int size{};
+        const auto last = value.data() + value.size();
+        const auto result = std::from_chars(value.data(), last, size);
+        if (result.ec == std::errc{} && result.ptr == last && size >= min_size && size <= max_size)
+          prefs.font_size = size;
+      }
       if (end == std::string_view::npos) break;
       data.remove_prefix(end + 1);
     }
     return prefs;
   }
 };
-} // namespace pluma
+} // namespace plumora

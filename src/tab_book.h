@@ -6,7 +6,7 @@
 #include <utility>
 #include <vector>
 
-namespace pluma {
+namespace plumora {
 
 // A page's identity is independent of its position. Erasing a tab never copies
 // the remaining text buffers, controller bindings, or histories.
@@ -43,4 +43,4 @@ struct TabBook {
   }
 };
 
-} // namespace pluma
+} // namespace plumora

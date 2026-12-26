@@ -6,22 +6,22 @@ param(
 
 $ErrorActionPreference = 'Stop'
 if (-not $Executable) {
-    $Executable = Join-Path $PSScriptRoot 'Pluma.exe'
+    $Executable = Join-Path $PSScriptRoot 'Plumora.exe'
     if (-not (Test-Path -LiteralPath $Executable)) {
-        $Executable = Join-Path $PSScriptRoot '..\..\build\Release\Pluma.exe'
+        $Executable = Join-Path $PSScriptRoot '..\..\build\Release\Plumora.exe'
     }
 }
 $Executable = [IO.Path]::GetFullPath($Executable)
 if (-not $Unregister -and -not (Test-Path -LiteralPath $Executable -PathType Leaf)) {
-    throw "Build Pluma first or supply -Executable. File not found: $Executable"
+    throw "Build Plumora first or supply -Executable. File not found: $Executable"
 }
 
 # Register alternatives only. Do not change UserChoice or any extension's default value.
 $extensions = '.txt', '.md', '.markdown', '.log', '.ini', '.cfg', '.json', '.yaml', '.yml', '.csv'
-$id = 'dev.farna.Pluma'
+$id = 'dev.farna.Plumora'
 $progId = "$id.Text"
 $prog = "Software\Classes\$progId"
-$app = 'Software\Classes\Applications\Pluma.exe'
+$app = 'Software\Classes\Applications\Plumora.exe'
 $cap = "Software\$id\Capabilities"
 $command = '"{0}" "%1"' -f $Executable
 $icon = '"{0}",0' -f $Executable
@@ -34,7 +34,7 @@ foreach ($path in @($app, $prog)) {
     }
 }
 
-function Update-PlumaValue([string]$Path, [string]$Name, [string]$Value) {
+function Update-PlumoraValue([string]$Path, [string]$Name, [string]$Value) {
     if ($Unregister) {
         $key = $hkcu.OpenSubKey($Path, $true)
         if (-not $key) { return }
@@ -48,22 +48,22 @@ function Update-PlumaValue([string]$Path, [string]$Name, [string]$Value) {
     }
 }
 
-Update-PlumaValue $prog '' 'Pluma Text Document'
-Update-PlumaValue $prog 'FriendlyAppName' 'Pluma'
-Update-PlumaValue $app 'FriendlyAppName' 'Pluma'
+Update-PlumoraValue $prog '' 'Plumora Text Document'
+Update-PlumoraValue $prog 'FriendlyAppName' 'Plumora'
+Update-PlumoraValue $app 'FriendlyAppName' 'Plumora'
 foreach ($path in @($app, $prog)) {
-    Update-PlumaValue "$path\DefaultIcon" '' $icon
-    Update-PlumaValue "$path\shell\open\command" '' $command
+    Update-PlumoraValue "$path\DefaultIcon" '' $icon
+    Update-PlumoraValue "$path\shell\open\command" '' $command
 }
-Update-PlumaValue $cap 'ApplicationName' 'Pluma'
-Update-PlumaValue $cap 'ApplicationDescription' 'Pluma UTF-8 text editor'
-Update-PlumaValue $cap 'ApplicationIcon' $icon
+Update-PlumoraValue $cap 'ApplicationName' 'Plumora'
+Update-PlumoraValue $cap 'ApplicationDescription' 'Plumora UTF-8 text editor'
+Update-PlumoraValue $cap 'ApplicationIcon' $icon
 foreach ($ext in $extensions) {
-    Update-PlumaValue "$app\SupportedTypes" $ext ''
-    Update-PlumaValue "$cap\FileAssociations" $ext $progId
-    Update-PlumaValue "Software\Classes\$ext\OpenWithProgids" $progId ''
+    Update-PlumoraValue "$app\SupportedTypes" $ext ''
+    Update-PlumoraValue "$cap\FileAssociations" $ext $progId
+    Update-PlumoraValue "Software\Classes\$ext\OpenWithProgids" $progId ''
 }
-Update-PlumaValue 'Software\RegisteredApplications' $id $cap
+Update-PlumoraValue 'Software\RegisteredApplications' $id $cap
 
 if ($Unregister) {
     # Only prune empty, app-owned keys. Leave shared extension keys intact.
@@ -84,10 +84,10 @@ if ($Unregister) {
         if ($empty) { $hkcu.DeleteSubKey($path, $false) }
     }
 }
-if (-not ('Pluma.Shell' -as [type])) {
-    Add-Type -Namespace Pluma -Name Shell -MemberDefinition @'
+if (-not ('Plumora.Shell' -as [type])) {
+    Add-Type -Namespace Plumora -Name Shell -MemberDefinition @'
         [System.Runtime.InteropServices.DllImport("shell32.dll")]
         public static extern void SHChangeNotify(int eventId, uint flags, System.IntPtr item1, System.IntPtr item2);
 '@
 }
-[Pluma.Shell]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
+[Plumora.Shell]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)

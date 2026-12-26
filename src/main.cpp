@@ -9,11 +9,11 @@
 #include <gtk/gtk.h>
 #endif
 
-void pluma::SetWindowIcon(const huxerui::WindowHandle& window) {
+void plumora::SetWindowIcon(const huxerui::WindowHandle& window) {
 #if defined(_WIN32)
   if (HWND hwnd = huxerui::windows::GetPlatformWindow(window)) {
     const auto set_icon = [hwnd](WPARAM kind, int size) {
-      auto icon = LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_PLUMA),
+      auto icon = LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_PLUMORA),
                              IMAGE_ICON, size, size, LR_SHARED);
       if (icon) SendMessageW(hwnd, WM_SETICON, kind, reinterpret_cast<LPARAM>(icon));
     };
@@ -22,7 +22,7 @@ void pluma::SetWindowIcon(const huxerui::WindowHandle& window) {
   }
 #elif defined(__linux__) && !defined(__ANDROID__)
   if (auto* native = huxerui::linux::GetPlatformWindow(window)) {
-    gtk_window_set_icon_name(native, "dev.farna.Pluma");
+    gtk_window_set_icon_name(native, "dev.farna.Plumora");
   }
 #else
   // AppKit loads CFBundleIconFile from the application bundle.
@@ -32,8 +32,8 @@ void pluma::SetWindowIcon(const huxerui::WindowHandle& window) {
 
 int main() {
 #if defined(__linux__) && !defined(__ANDROID__)
-  g_set_prgname("dev.farna.Pluma");
-  g_set_application_name("Pluma");
+  g_set_prgname("dev.farna.Plumora");
+  g_set_application_name("Plumora");
 #endif
   return huxerui::RunApplication();
 }

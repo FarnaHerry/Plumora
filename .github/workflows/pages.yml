@@ -2,7 +2,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: ['docs/**', 'assets/pluma.svg', 'platform/linux/pluma.asc', '.github/workflows/pages.yml', '.github/scripts/repositories.sh', '.github/scripts/signing.sh']
+    paths: ['docs/**', 'assets/plumora.svg', 'platform/linux/plumora.asc', '.github/workflows/pages.yml', '.github/scripts/repositories.sh', '.github/scripts/signing.sh']
   release:
     types: [published, edited, deleted]
   workflow_dispatch:
@@ -30,10 +30,19 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: docs/package-lock.json
+      - name: Choose the package name for published stable builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tags=$(gh release list --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName')
+          package=pluma-ink
+          if grep -Ex 'v[0-9]+\.[0-9]+\.[0-9]+' <<< "$tags" | grep -vx 'v0.1.0'; then package=plumora; fi
+          echo "INSTALL_PACKAGE=$package" >> "$GITHUB_ENV"
       - name: Build Astro
         run: |
           npm ci --prefix docs
           npm run build --prefix docs
+          sed -i "s/^package=.*/package=$INSTALL_PACKAGE/" docs/dist/setup-repo.sh
           sudo apt-get update
           sudo apt-get install -y apt-utils rpm dpkg-dev createrepo-c
       - name: Index and sign verified stable releases

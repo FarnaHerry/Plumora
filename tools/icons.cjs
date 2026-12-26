@@ -5,10 +5,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { Resvg } = require('../build/icon-tools/node_modules/@resvg/resvg-js');
 const dir = path.resolve(__dirname, '../assets');
-const svg = fs.readFileSync(path.join(dir, 'pluma.svg'));
+const svg = fs.readFileSync(path.join(dir, 'plumora.svg'));
 const png = width => new Resvg(svg, {fitTo: {mode: 'width', value: width}}).render().asPng();
 const write = (name, bytes) => fs.writeFileSync(path.join(dir, name), bytes);
-write('pluma.png', png(512));
+write('plumora.png', png(512));
 
 const sizes = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256];
 const table = Buffer.alloc(6 + sizes.length * 16);
@@ -26,7 +26,7 @@ const images = sizes.map((size, index) => {
   offset += pixels.length;
   return pixels;
 });
-write('pluma.ico', Buffer.concat([table, ...images]));
+write('plumora.ico', Buffer.concat([table, ...images]));
 
 function chunk(type, data) {
   const header = Buffer.alloc(8);
@@ -36,6 +36,6 @@ function chunk(type, data) {
 }
 const icons = {icp4:16, icp5:32, icp6:64, ic07:128, ic08:256, ic09:512,
                ic10:1024, ic11:32, ic12:64, ic13:256, ic14:512};
-write('pluma.icns', chunk('icns', Buffer.concat(
+write('plumora.icns', chunk('icns', Buffer.concat(
   Object.entries(icons).map(([key, width]) => chunk(key, png(width)))
 )));

@@ -8,7 +8,7 @@ struct Page {
 };
 
 int main() {
-  pluma::TabBook<Page> tabs;
+  plumora::TabBook<Page> tabs;
   tabs.Add();
   auto first = tabs.Current();
   first->text = "one";

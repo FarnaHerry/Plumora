@@ -6,7 +6,7 @@
 #include "tab_book.h"
 #include "desktop.h"
 #include "preferences.h"
-#include <pluma_ui_resources.h>
+#include <plumora_ui_resources.h>
 
 #include <chrono>
 #include <functional>
@@ -15,16 +15,16 @@
 
 using namespace huxerui;
 namespace ce = huxerui::codeeditor;
-namespace msg = pluma_ui::strings;
-using pluma::Language;
-using pluma::Appearance;
-using pluma::Preferences;
+namespace msg = plumora_ui::strings;
+using plumora::Language;
+using plumora::Appearance;
+using plumora::Preferences;
 
 namespace {
 
 const WindowOptions window_options{
-    .title = "Pluma",
-#ifndef PLUMA_MOBILE
+    .title = "Plumora",
+#ifndef PLUMORA_MOBILE
     .initial_size = {1040, 680},
     .minimum_size = Size{780, 380},
     .chrome_mode = WindowChromeMode::Custom,
@@ -48,7 +48,7 @@ struct Tab {
   State<ce::TextPosition> caret{ce::TextPosition{}};
   std::size_t revision = 0;
 
-  explicit Tab(std::size_t id, pluma::TextFile content = {}, std::optional<FileReference> target = {})
+  explicit Tab(std::size_t id, plumora::TextFile content = {}, std::optional<FileReference> target = {})
       : id(id), document(std::move(content.text)),
         file(DocumentState{target, target ? target->Name() : "", content.has_bom}) {}
 
@@ -57,7 +57,7 @@ struct Tab {
   }
 };
 
-using Book = pluma::TabBook<Tab>;
+using Book = plumora::TabBook<Tab>;
 
 struct Strings {
   std::shared_ptr<Resources> resources;
@@ -92,6 +92,7 @@ struct Workspace {
   State<bool> busy;
   State<bool> confirming;
   State<bool> searching;
+  State<bool> settings;
   TaskScope tasks;
   std::shared_ptr<FilePicker> picker;
   File temp;
@@ -108,6 +109,7 @@ struct Workspace {
 
   void Select(std::size_t index) const {
     if (confirming || index >= book->pages.size()) return;
+    settings = false;
     DismissSearch();
     book.Update([index](Book& tabs) { tabs.Select(index); });
     Active()->Focus();
@@ -115,12 +117,14 @@ struct Workspace {
 
   void Cycle(bool backwards) const {
     if (confirming) return;
+    settings = false;
     DismissSearch();
     book.Update([backwards](Book& tabs) { tabs.Cycle(backwards); });
   }
 
   void New() const {
     if (confirming) return;
+    settings = false;
     DismissSearch();
     book.Update([](Book& tabs) { tabs.Add(); });
   }
@@ -134,12 +138,12 @@ struct Workspace {
         DialogOptions{.dismiss_on_outside_press = false, .dismiss_on_cancel = false});
   }
 
-  void Close() const {
+  void Close(Book::Ptr tab) const {
     if (confirming || busy) return;
-    auto tab = Active();
     auto close = [w = *this, tab] {
-      w.DismissSearch();
+      if (w.Active() == tab) w.DismissSearch();
       w.book.Update([tab](Book& tabs) { tabs.Close(tab); });
+      if (!w.searching) w.Active()->Focus();
     };
     if (tab->dirty) Confirm(tr(msg::unsaved_tab, tr.Name(*tab)), close);
     else close();
@@ -168,12 +172,13 @@ struct Workspace {
           continue;
         }
         const auto& bytes = data.Value();
-        auto decoded = pluma::Decode(bytes.empty() ? std::string_view{} :
+        auto decoded = plumora::Decode(bytes.empty() ? std::string_view{} :
             std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size()));
         if (!decoded) {
           w.toast.Show(msg::invalid_text);
           continue;
         }
+        w.settings = false;
         w.DismissSearch();
         w.book.Update([&](Book& tabs) {
           // Only replace the untouched initial placeholder.
@@ -196,9 +201,9 @@ struct Workspace {
     busy = true;
     tasks.Launch([w = *this, save_as, tab, snapshot = document->CreateSnapshot(), version = tab->revision]() -> Task<void> {
       auto info = tab->file.Get();
-      auto output = pluma::TextFile{snapshot.GetText(), info.has_bom}.Encode();
+      auto output = plumora::TextFile{snapshot.GetText(), info.has_bom}.Encode();
       const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
-      const auto staged = w.temp.Child("pluma-" + std::to_string(stamp) + ".txt");
+      const auto staged = w.temp.Child("plumora-" + std::to_string(stamp) + ".txt");
       bool saved = false;
       if (co_await staged.WriteStringAsync(std::move(output))) {
         if (!save_as && info.target && info.target->CanWrite()) {
@@ -237,7 +242,7 @@ View Brand(const ThemeSpec& theme) {
   }).With(Frame{.width = 36.0F, .height = 36.0F});
   return Row {
     std::move(feather),
-    Text("Pluma").Style({Font::FromFamily(FontFamily::Named("Georgia"), 29), c.primary}),
+    Text("Plumora").Style({Font::FromFamily(FontFamily::Named("Georgia"), 29), c.primary}),
     Canvas([seal = c.secondary](PaintContext& paint, Size) {
       paint.DrawRect({0, 0, 8, 12}, seal, 1.5F);
     }).With(Frame{.width = 8.0F, .height = 12.0F}),
@@ -274,7 +279,7 @@ View SearchPanel(Workspace w) {
   auto replace_input = TextField(replacement).Placeholder(msg::replace_with).OnChanged([replacement](const TextEditingValue& value) {
       replacement = value;
     }).With(Grow());
-#ifdef PLUMA_MOBILE
+#ifdef PLUMORA_MOBILE
   return Column {
     Row {std::move(input), Button(msg::find_next).OnClick(next).With(ink::Outlined{})},
     Row {std::move(replace_input), Button(msg::replace_all).OnClick(replace)},
@@ -284,11 +289,10 @@ View SearchPanel(Workspace w) {
     std::move(input), Button(msg::find_next).OnClick(next).With(ink::Outlined{}),
     std::move(replace_input),
     Button(msg::replace_all).OnClick(replace),
-    Button(msg::close).OnClick([w] {
-      w.Active()->editor.ClearSearch();
-      w.searching = false;
+    IconButton(plumora_ui::images::close_tab, msg::close).OnClick([w] {
+      w.DismissSearch();
       w.Active()->Focus();
-    }).With(ink::Outlined{}),
+    }).With(Background(Color::Transparent()), Tooltip(msg::close)),
   }.With(Spacing(10), CrossAlign(CrossAxisAlignment::Center), Padding(EdgeInsets::Symmetric(0, 10)));
 #endif
 }
@@ -355,41 +359,145 @@ View EditorPage(Book::Ptr tab, bool selected, bool searching, bool wrap, float f
       .With(Padding(EdgeInsets::Symmetric(0, 16)));
 }
 
-[[huxerui::composable]]
-View PreferencesBar(State<Preferences> preferences, bool compact) {
-  const auto& theme = UseTheme();
-  const auto directory = UseApplication().Directories().data_directory;
-  const auto toast = UseToast();
-  const auto update = [preferences, directory, toast](Preferences next) {
-    if (preferences.Get() == next) return;
-    preferences = next;
+struct Options {
+  State<Preferences> values;
+  File directory;
+  ToastHandle toast;
+
+  template<class T>
+  void Set(T Preferences::* field, T value) const {
+    auto next = values.Get();
+    if (next.*field == value) return;
+    next.*field = value;
+    values = next;
     const auto temp = directory.Child("preferences.tmp");
     if (!temp.WriteString(next.Encode()) || !temp.MoveTo(directory.Child("preferences.ini"), true)) {
       temp.Delete();
       toast.Show(msg::pref_error);
     }
-  };
-  const auto selected = preferences.Get();
+  }
+
+  void Zoom(int delta) const {
+    Set(&Preferences::font_size, std::clamp(values->font_size + delta, Preferences::min_size, Preferences::max_size));
+  }
+};
+
+View Tool(ImageVariant image, StringVariant label, std::function<void()> action) {
+  return IconButton(image, label).OnClick(std::move(action))
+      .With(Background(Color::Transparent()), Tooltip(label));
+}
+
+[[huxerui::composable]]
+View TabStrip(Workspace w) {
+  const auto& c = UseTheme().colors;
+  auto hovered = UseState<std::size_t>(0);
+  auto scroll = UseScrollController();
+  auto& measure = UseTextMeasurer();
+  const auto center = CrossAlign(CrossAxisAlignment::Center);
+  const auto& tabs = w.book.Get();
+  const auto font = Font::System(14);
+  std::vector<View> items;
+  float offset = 0, left = 0, right = 0;
+  for (std::size_t i = 0; i < tabs.pages.size(); ++i) {
+    const auto tab = tabs.pages[i];
+    const bool selected = i == tabs.active;
+    const bool hot = hovered.Get() == tab->id;
+#ifdef PLUMORA_MOBILE
+    const bool show_close = selected || hot;
+#else
+    const bool show_close = hot;
+#endif
+    const auto name = w.tr.Name(*tab);
+    const auto label = (tab->dirty ? "●  " : "") + name;
+    const auto width = std::clamp(measure.MeasureText(label, TextStyle{.font = font}).size.width + 66, 120.0F, 216.0F);
+    if (selected) {
+      left = offset;
+      right = left + width + (i + 1 == tabs.pages.size() ? 40 : 0);
+    }
+    offset += width;
+    items.push_back(Row {
+      Text(label).Style({font, selected ? c.on_surface : c.on_surface_variant})
+          .VerticalAlign(TextVerticalAlign::Center)
+          .LineLimit(1).Overflow(TextOverflow::MiddleEllipsis)
+          .With(Grow(), Frame{.height = 40.0F}, Padding(EdgeInsets::Symmetric(8, 0)), Tooltip(name))
+          .OnClick([w, i] { w.Select(i); }),
+      show_close ? Tool(plumora_ui::images::close_tab, w.tr(msg::close_named, name),
+                        [w, tab] { w.Close(tab); })
+                 : View(Row{}.With(Frame{.width = 40.0F, .height = 40.0F}).OnClick([w, i] { w.Select(i); })),
+    }.With(center, Frame{.width = width, .height = 42.0F},
+           Background(hot ? c.surface_container_high : Color::Transparent()),
+           Border::Bottom(selected ? c.secondary : Color::Transparent(), 2),
+           PointerCursor(PointerCursorKind::Hand))
+      .On<ViewEvents::Hover>([hovered, id = tab->id](const HoverEvent& event) {
+        if (event.type == HoverEventType::Enter) hovered = id;
+        if (event.type == HoverEventType::Leave && hovered.Get() == id) hovered = 0;
+      }).Key(tab->id));
+  }
+  items.push_back(Tool(plumora_ui::images::add_tab, msg::new_tab, [w] { w.New(); }));
+  Lifecycle([scroll, left, right] {
+    const float width = scroll.ViewportExtent();
+    if (width <= 0) return;
+    if (left < scroll.Offset()) scroll.ScrollTo(left);
+    else if (right > scroll.Offset() + width) scroll.ScrollTo(std::min(left, right - width));
+  }, left, right, scroll.ViewportExtent(), scroll.ContentExtent());
+  return Row {
+    ScrollView(Row(std::move(items)).With(center)).ScrollAxis(Axis::Horizontal)
+        .Controller(scroll).With(Grow(), Frame{.height = 44.0F}),
+    Tool(plumora_ui::images::settings, msg::settings, [w] { w.settings = true; }),
+  }.With(center, Spacing(4));
+}
+
+[[huxerui::composable]]
+View SettingsPage(Workspace w, Options options, std::function<void()> help) {
+  const auto& c = UseTheme().colors;
+  const auto inset = std::max(16.0F, (UseWindow().ClientSize().width - 600.0F) / 2);
+  const auto selected = options.values.Get();
   const auto mode = selected.theme == Appearance::System ? msg::system_mode :
                     selected.theme == Appearance::Light ? msg::light_mode : msg::dark_mode;
+  const auto center = CrossAlign(CrossAxisAlignment::Center);
+  const auto section = [&c](StringResource label) {
+    return Text(label).Style({Font::System(15), c.secondary}).With(Padding(EdgeInsets::Symmetric(0, 6)));
+  };
+  const auto row = [&c, center](StringVariant label, View control) {
+    return Row {
+      Text(label).Style({Font::System(16), c.on_surface}).With(Grow()),
+      std::move(control),
+    }.With(center, Frame{.min_height = 52.0F});
+  };
   using Item = SegmentedButtonItem;
   std::vector<Item> modes{
-      Item::IconOnly(pluma_ui::images::system_theme, msg::system_mode),
-      Item::IconOnly(pluma_ui::images::light_theme, msg::light_mode),
-      Item::IconOnly(pluma_ui::images::dark_theme, msg::dark_mode)};
+      Item::IconOnly(plumora_ui::images::system_theme, msg::system_mode),
+      Item::IconOnly(plumora_ui::images::light_theme, msg::light_mode),
+      Item::IconOnly(plumora_ui::images::dark_theme, msg::dark_mode)};
   std::vector<StringVariant> languages{msg::system_mode, "简体中文", "English"};
-  return Row {
-    SegmentedButton(std::move(modes), static_cast<std::size_t>(selected.theme))
-        .OnChanged([update, preferences](std::size_t index) {
-          update({preferences->language, static_cast<Appearance>(index)});
-        }).With(Tooltip(UseString(msg::theme_label, UseString(mode)))),
-    compact ? View{} : View(Text(msg::language).Style({Font::System(13), theme.colors.on_surface_variant})),
-    Select(std::move(languages), static_cast<std::size_t>(selected.language),
-           [](const StringVariant& label) { return Text(label).LineLimit(1); })
-        .OnChanged([update, preferences](std::size_t index) {
-          update({static_cast<Language>(index), preferences->theme});
-        }).With(Frame{.width = 130.0F}, Tooltip(msg::language)),
-  }.With(Spacing(8), CrossAlign(CrossAxisAlignment::Center));
+  const auto back = [w] { w.settings = false; };
+  return ScrollView(Column {
+    Row {
+      Tool(plumora_ui::images::back, msg::back_to_editor, back),
+      Text(msg::settings).Style({Font::System(24), c.primary}).With(Grow()),
+      Button(msg::shortcuts).OnClick(help).With(ink::Outlined{}, Tooltip("F1")),
+    }.With(center, Spacing(8)),
+    Divider(), section(msg::appearance),
+    row(msg::language, Select(std::move(languages), static_cast<std::size_t>(selected.language),
+          [](const StringVariant& label) { return Text(label).LineLimit(1); })
+        .OnChanged([options](std::size_t index) {
+          options.Set(&Preferences::language, static_cast<Language>(index));
+        }).With(Frame{.width = 150.0F}, Tooltip(msg::language))),
+    row(w.tr(msg::theme_label, w.tr(mode)),
+        SegmentedButton(std::move(modes), static_cast<std::size_t>(selected.theme))
+        .OnChanged([options](std::size_t index) {
+          options.Set(&Preferences::theme, static_cast<Appearance>(index));
+        }).With(Tooltip(w.tr(msg::theme_label, w.tr(mode))))),
+    Divider(), section(msg::editing),
+    row(msg::font_size, SpinBox(selected.font_size).Range(Preferences::min_size, Preferences::max_size)
+        .Step(1).Decimals(0).Suffix(" px")
+        .OnChanged([options](double size) { options.Set(&Preferences::font_size, static_cast<int>(size)); })
+        .With(Frame{.width = 150.0F})),
+    ink::BrushSwitch(msg::wrap, selected.wrap).OnChanged([options](bool value) {
+      options.Set(&Preferences::wrap, value);
+    }),
+  }.With(CrossAlign(CrossAxisAlignment::Stretch), Spacing(10), Padding(EdgeInsets::Symmetric(inset, 20))))
+      .On<ViewEvents::BackRequested>(back);
 }
 
 [[huxerui::composable]]
@@ -398,18 +506,17 @@ View Notebook() {
   const auto& c = theme.colors;
   const auto app = UseApplication();
   const auto window = UseWindow();
-  auto wrap = UseState(true);
-  auto font_size = UseState(18.0F);
   const auto inbox = UseService<Session>();
   const auto book = inbox->book;
   const Strings tr{UseService<Resources>(), UseEnvironment<Locale>()};
-  Workspace w{book, UseState(false), UseState(false), UseState(false),
+  Workspace w{book, UseState(false), UseState(false), UseState(false), UseState(false),
               UseTaskScope(), UseService<FilePicker>(), app.Directories().temporary_directory,
               UseDialog(), UseToast(), tr};
+  const Options options{inbox->preferences, app.Directories().data_directory, w.toast};
   const auto active = w.Active();
-  const auto title = (active->dirty ? "● " : "") + tr.Name(*active) + " — Pluma";
+  const auto title = (w.settings ? tr(msg::settings) : (active->dirty ? "● " : "") + tr.Name(*active)) + " — Plumora";
   Lifecycle([window, title] { window.SetTitle(title); }, title);
-  Lifecycle([window] { pluma::SetWindowIcon(window); });
+  Lifecycle([window] { plumora::SetWindowIcon(window); });
   Lifecycle([w, inbox, window] {
     if (inbox->files.empty() || w.busy || w.confirming) return;
     window.Activate();
@@ -420,6 +527,7 @@ View Notebook() {
   const auto fresh = [w] { w.New(); };
   const auto find = [w] {
     if (w.confirming) return;
+    w.settings = false;
     if (w.searching) w.DismissSearch();
     else w.searching = true;
   };
@@ -433,7 +541,7 @@ View Notebook() {
         w.tr(msg::help_tabs, mod) + "\n" + w.tr(msg::help_cycle) + "\n" +
         w.tr(msg::help_jump, mod) + "\n" + w.tr(msg::help_files, mod) + "\n" +
         w.tr(msg::help_save_as, mod) + "\n" + w.tr(msg::help_search, mod) + "\n" +
-        w.tr(msg::help_zoom, mod), msg::got_it);
+        w.tr(msg::help_zoom, mod) + "\n" + w.tr(msg::help_settings, mod), msg::got_it);
   };
   window.OnCloseRequest([w, window] {
     if (w.confirming || w.busy) return true;
@@ -459,11 +567,15 @@ View Notebook() {
   };
   bind(Key::N, command, fresh);
   bind(Key::T, command, fresh);
-  bind(Key::W, command, [w] { w.Close(); });
+  bind(Key::W, command, [w] {
+    if (w.settings) w.settings = false;
+    else w.Close(w.Active());
+  });
+  bind(Key::Comma, command, [w] { w.settings = !w.settings; });
   bind(Key::O, command, [w] { w.Open(); });
   bind(Key::S, command, [w] { w.Save(false); });
   bind(Key::F, command, find);
-  bind(Key::H, command, [w] { w.searching = true; });
+  bind(Key::H, command, [w] { w.settings = false; w.searching = true; });
   bind(Key::F1, {}, help);
   bind(Key::Tab, {.control = true}, [w] { w.Cycle(false); });
   bind(Key::Tab, {.shift = true, .control = true}, [w] { w.Cycle(true); });
@@ -472,15 +584,17 @@ View Notebook() {
       w.Select(i == 8 ? w.book->pages.size() - 1 : static_cast<std::size_t>(i));
     });
   }
-  auto larger = [font_size] { font_size = std::min(36.0F, font_size.Get() + 1); };
+  auto larger = [options] { options.Zoom(1); };
   bind(Key::Equal, command, larger);
-  bind(Key::Minus, command, [font_size] { font_size = std::max(12.0F, font_size.Get() - 1); });
-  bind(Key::Digit0, command, [font_size] { font_size = 18.0F; });
+  bind(Key::Minus, command, [options] { options.Zoom(-1); });
+  bind(Key::Digit0, command, [options] { options.Set(&Preferences::font_size, Preferences{}.font_size); });
   command.shift = true;
   bind(Key::Equal, command, larger);
   bind(Key::S, command, [w] { w.Save(true); });
   window.OnShortcut(Key::Escape, {}, [find, w] {
-    if (!w.searching || w.confirming) return false;
+    if (w.confirming) return false;
+    if (w.settings) { w.settings = false; return true; }
+    if (!w.searching) return false;
     find();
     return true;
   });
@@ -492,87 +606,57 @@ View Notebook() {
     return Button(label).OnClick(std::move(action))
         .With(Background(Color::Transparent()), Foreground(theme.colors.primary), theme.interactions.indication);
   };
-#ifdef PLUMA_MOBILE
-  const auto mobile_menu = [menu, menu_target, fresh, w, wrap, larger, font_size, help] {
+  const auto file_menu = [menu, menu_target, w] {
     menu.Show(menu_target, {
-        MenuItem(msg::new_tab, fresh),
-        MenuItem(msg::save_as, [w] { w.Save(true); }),
-        MenuItem(msg::close_tab, [w] { w.Close(); }),
-        MenuItem(wrap ? msg::unwrap : msg::wrap, [wrap] { wrap = !wrap; }),
-        MenuItem(msg::zoom_in, larger),
-        MenuItem(msg::zoom_out, [font_size] { font_size = std::max(12.0F, font_size.Get() - 1); }),
-        MenuItem(msg::shortcuts, help),
-    });
-  };
-  auto header = Row {
-    quiet(msg::menu, mobile_menu).With(menu_target),
-    quiet(msg::open_file, [w] { w.Open(); }),
-    quiet(w.searching ? msg::hide : msg::find, find),
-    Button(msg::save).OnClick([w] { w.Save(false); }).With(Enabled(!w.busy)),
-  }.With(center, Padding(EdgeInsets::Symmetric(4, 4)));
-#else
-  const auto file_menu = [menu, menu_target, fresh, w] {
-    menu.Show(menu_target, {
-        MenuItem(msg::new_file, fresh),
         MenuItem(msg::open_file, [w] { w.Open(); }),
         MenuItem(msg::save_as, [w] { w.Save(true); }),
     });
   };
+#ifdef PLUMORA_MOBILE
+  View header = w.settings ? View{} : View(Row {
+    quiet(msg::file, file_menu).With(menu_target),
+    quiet(w.searching ? msg::hide : msg::find, find),
+    Spacer().With(Grow()),
+    Button(msg::save).OnClick([w] { w.Save(false); }).With(Enabled(!w.busy)),
+  }.With(center, Padding(EdgeInsets::Symmetric(4, 4))));
+#else
   auto header = WindowTitleBar {
     Brand(theme),
-    Text((active->dirty ? "●  " : "") + tr.Name(*active))
-        .Style({Font::System(14), active->dirty ? c.secondary : c.on_surface_variant})
-        .LineLimit(1).Overflow(TextOverflow::MiddleEllipsis)
-        .With(Grow(), Padding(EdgeInsets::Symmetric(14, 0))),
-    compact ? View(quiet(msg::file, file_menu).With(menu_target)) : View(Row {
-      quiet(msg::new_file, fresh),
-      quiet(msg::open_file, [w] { w.Open(); }),
-      quiet(msg::save_as, [w] { w.Save(true); }),
-    }.With(Spacing(4), center)),
-    quiet(msg::find, find),
-    Button(msg::save).OnClick([w] { w.Save(false); }).With(Enabled(!w.busy)),
+    w.settings ? View(Spacer().With(Grow())) : View(Row {
+      Text((active->dirty ? "●  " : "") + tr.Name(*active))
+          .Style({Font::System(14), active->dirty ? c.secondary : c.on_surface_variant})
+          .LineLimit(1).Overflow(TextOverflow::MiddleEllipsis)
+          .With(Grow(), Padding(EdgeInsets::Symmetric(14, 0))),
+      compact ? View(quiet(msg::file, file_menu).With(menu_target)) : View(Row {
+        quiet(msg::open_file, [w] { w.Open(); }),
+        quiet(msg::save_as, [w] { w.Save(true); }),
+      }.With(Spacing(4), center)),
+      quiet(msg::find, find),
+      Button(msg::save).OnClick([w] { w.Save(false); }).With(Enabled(!w.busy)),
+    }.With(Grow(), center, Spacing(4))),
   }.With(center, Spacing(4), Padding(EdgeInsets::Symmetric(20, 0)), Background(c.background));
 #endif
 
-  std::vector<StringVariant> labels;
+  const auto prefs = options.values.Get();
   std::vector<View> pages;
   for (const auto& tab : book->pages) {
-    labels.emplace_back((tab->dirty ? "●  " : "") + tr.Name(*tab));
-    pages.push_back(EditorPage(tab, tab == active, w.searching, wrap, font_size).Key(tab->id));
+    pages.push_back(EditorPage(tab, tab == active && !w.settings, w.searching, prefs.wrap,
+                               static_cast<float>(prefs.font_size)).Key(tab->id));
   }
-  auto strip = Row {
-    Tabs(std::move(labels), book->active).OnChanged([w](std::size_t index) { w.Select(index); }).With(Grow()),
-#ifdef PLUMA_MOBILE
-    quiet("＋", fresh).With(Tooltip(msg::new_tab)),
-#else
-    quiet(msg::add_action, fresh).With(Tooltip(msg::new_tab)),
-    quiet(msg::close_action, [w] { w.Close(); }).With(Tooltip(msg::close_tab)),
-    quiet(msg::shortcuts, help).With(Tooltip("F1")),
-#endif
-  }.With(center);
   const auto position = tr(msg::position, active->caret->line + 1, active->caret->column + 1);
   auto footer = Row {
-#ifndef PLUMA_MOBILE
-    Text(position).Style({Font::System(13), c.on_surface_variant}).LineLimit(1),
-    Text(active->file->has_bom ? "UTF-8 BOM" : "UTF-8").Style({Font::System(13), c.on_surface_variant}),
-    Text(w.busy ? tr(msg::busy) : active->dirty ? tr(msg::unsaved) : "").Style({Font::System(13), c.secondary}),
-    Spacer().With(Grow()),
-    ink::BrushSwitch(msg::wrap, wrap).OnChanged([wrap](bool value) { wrap = value; }),
-    SpinBox(font_size.Get()).Range(12, 36).Step(1).Decimals(0).Suffix(" px")
-        .OnChanged([font_size](double size) { font_size = static_cast<float>(size); })
-        .With(Frame{.width = 126.0F}),
-#else
     Text(position).Style({Font::System(13), c.on_surface_variant}).LineLimit(1)
         .Overflow(TextOverflow::Ellipsis).With(Grow()),
-#endif
-    PreferencesBar(inbox->preferences, compact),
-  }.With(center, Spacing(compact ? 6 : 16), Padding(EdgeInsets::Symmetric(0, 10)));
+    Text(w.busy ? tr(msg::busy) : active->dirty ? tr(msg::unsaved) : "").Style({Font::System(13), c.secondary}),
+    Text(active->file->has_bom ? "UTF-8 BOM" : "UTF-8").Style({Font::System(13), c.on_surface_variant}),
+  }.With(center, Spacing(16), Padding(EdgeInsets::Symmetric(0, 10)));
   auto body = Column {
-    Divider(), std::move(strip),
+    TabStrip(w), Divider(),
     w.searching ? SearchPanel(w) : View(Row{}),
     IndexedPages(std::move(pages), book->active).With(Grow()), Divider(), std::move(footer),
   }.With(Grow(), CrossAlign(CrossAxisAlignment::Stretch), Padding(EdgeInsets::Symmetric(compact ? 8 : 24, 0)));
-  return Column {std::move(header), std::move(body)}
+  return Column {std::move(header), Divider(),
+      IndexedPages({std::move(body), SettingsPage(w, options, help)}, w.settings ? 1 : 0).With(Grow())}
       .With(CrossAlign(CrossAxisAlignment::Stretch), Background(c.background));
 }
 
@@ -580,7 +664,22 @@ void InstallActivationHandler(ApplicationContext& context) {
   const auto inbox = std::make_shared<Session>();
   context.Provide(inbox);
   const auto app = UseApplication();
-  const auto saved = app.Directories().data_directory.Child("preferences.ini").ReadString();
+  const auto data = app.Directories().data_directory;
+  auto saved = data.Child("preferences.ini").ReadString();
+#ifndef PLUMORA_MOBILE
+  // Read the old desktop preferences only until a Plumora preference file exists.
+  if (!saved.Succeeded() && !data.Child("preferences.ini").Exists()) {
+    if (auto parent = data.Parent()) {
+#if defined(_WIN32)
+      if (auto root = parent->Parent()) saved = root->Child("Pluma").Child("data").Child("preferences.ini").ReadString();
+#elif defined(__APPLE__)
+      saved = parent->Child("dev.farna.pluma").Child("preferences.ini").ReadString();
+#else
+      saved = parent->Child("Pluma").Child("preferences.ini").ReadString();
+#endif
+    }
+  }
+#endif
   if (saved.Succeeded()) inbox->preferences = Preferences::Decode(saved.Value());
   if (const auto& startup = app.StartupActivation()) inbox->Receive(*startup);
   context.OnActivation([inbox](ApplicationActivation activation) { inbox->Receive(activation); });
@@ -599,7 +698,7 @@ View App() {
 const Application application{
     App,
     {.window = window_options, .show_debug_overlay = false,
-#ifndef PLUMA_MOBILE
+#ifndef PLUMORA_MOBILE
      .single_instance = true,
 #endif
      .application_hooks = {InstallActivationHandler}}

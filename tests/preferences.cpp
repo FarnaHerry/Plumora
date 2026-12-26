@@ -1,7 +1,7 @@
 #include "preferences.h"
 
 int main() {
-  using namespace pluma;
+  using namespace plumora;
   const Preferences defaults;
   if (!defaults.Chinese("zh") || !defaults.Chinese("zh-Hans-CN") || !defaults.Chinese("zh-TW") ||
       defaults.Chinese("en-US") || defaults.Chinese("fr") || defaults.Chinese("zho")) return 1;
@@ -9,9 +9,13 @@ int main() {
   if (Preferences::Decode("unknown=1\nlanguage=xx\ntheme=broken") != defaults) return 3;
   if (Preferences::Decode("language=en\r\ntheme=light") !=
       Preferences{Language::English, Appearance::Light}) return 4;
+  for (const auto invalid : {"12px", "11", "37", "", "-1", "42949672960"}) {
+    if (Preferences::Decode(std::string("wrap=bad\nfont_size=") + invalid) != defaults) return 10;
+  }
+  if (Preferences::Decode("font_size=12\r\nwrap=0").font_size != 12) return 11;
   for (const auto lang : {Language::System, Language::Chinese, Language::English}) {
     for (const auto mode : {Appearance::System, Appearance::Light, Appearance::Dark}) {
-      const Preferences prefs{lang, mode};
+      const Preferences prefs{lang, mode, false, 36};
       if (Preferences::Decode(prefs.Encode()) != prefs) return 5;
       if (lang != Language::System && prefs.Chinese("en") != prefs.Chinese("zh")) return 6;
       if (mode != Appearance::System && prefs.Dark(false) != prefs.Dark(true)) return 7;

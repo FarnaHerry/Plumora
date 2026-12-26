@@ -51,13 +51,13 @@ jobs:
         with:
           github-token: ${{ github.token }}
           run-id: ${{ inputs.run || github.run_id }}
-          pattern: Pluma-*
+          pattern: Plumora-*
           merge-multiple: true
           path: packages
       - name: Build Linux packages
         run: |
-          test -s packages/Pluma-windows-x64.zip
-          test -s packages/Pluma-linux-x64.tar.gz
+          test -s packages/Plumora-windows-x64.zip
+          test -s packages/Plumora-linux-x64.tar.gz
           sudo apt-get update
           sudo apt-get install -y rpm dpkg-dev desktop-file-utils libgtk-4-1 libsoup-3.0-0
           bash .github/scripts/package-linux.sh "$TAG"
@@ -72,4 +72,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "$TAG" --verify-tag --draft --generate-notes --title "Pluma $TAG" Pluma-* pluma-ink* SHA256SUMS SHA256SUMS.asc
+          gh release create "$TAG" --verify-tag --draft --generate-notes --title "Plumora $TAG" Plumora-* plumora* SHA256SUMS SHA256SUMS.asc

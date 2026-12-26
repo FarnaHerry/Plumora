@@ -27,7 +27,7 @@ function applyLanguage(pref) {
   root.dataset.language = language.value = pref;
   const zh = pref === 'zh' || (pref === 'system' && /^zh/i.test(navigator.language));
   root.lang = zh ? 'zh-CN' : 'en';
-  document.title = 'Pluma · ' + translate('跨平台纯文本记事本', 'Cross-platform text editor');
+  document.title = 'Plumora · ' + translate('跨平台纯文本记事本', 'Cross-platform text editor');
   language.options[0].textContent = translate('跟随系统', 'System');
   document.querySelectorAll('[data-zh]').forEach(el => {
     el.title = translate(el.dataset.zh, el.dataset.en);
@@ -43,7 +43,7 @@ function applyLanguage(pref) {
 }
 
 function remember(key, value) {
-  try { localStorage.setItem('pluma-' + key, value); } catch {}
+  try { localStorage.setItem('plumora-' + key, value); } catch {}
 }
 for (const button of modes) button.addEventListener('click', () => {
   applyTheme(button.dataset.mode);

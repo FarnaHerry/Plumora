@@ -1,1 +1,1 @@
-#define IDI_PLUMA 101
+#define IDI_PLUMORA 101

@@ -35,28 +35,28 @@ jobs:
           sudo apt-get install -y g++-14 libgtk-4-dev libepoxy-dev libsoup-3.0-dev pkg-config desktop-file-utils
           echo "CC=gcc-14" >> "$GITHUB_ENV"
           echo "CXX=g++-14" >> "$GITHUB_ENV"
-          desktop-file-validate platform/linux/dev.farna.Pluma.desktop
+          desktop-file-validate platform/linux/dev.farna.Plumora.desktop
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
       - name: Build
         env:
           CL: /utf-8 /bigobj /MP3
-        run: cmake --build build --config Release --target Pluma text_file_tests tab_tests preferences_tests --parallel 3
+        run: cmake --build build --config Release --target Plumora text_file_tests tab_tests preferences_tests --parallel 3
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
       - name: Stage app
-        run: cmake --install build --config Release --component Pluma --prefix dist
+        run: cmake --install build --config Release --component Plumora --prefix dist
       - name: Package Windows
         if: runner.os == 'Windows' && startsWith(github.ref, 'refs/tags/v')
-        run: Compress-Archive -Path dist/* -DestinationPath Pluma-windows-x64.zip
+        run: Compress-Archive -Path dist/* -DestinationPath Plumora-windows-x64.zip
       - name: Package Unix
         if: runner.os != 'Windows' && startsWith(github.ref, 'refs/tags/v')
-        run: tar -czf Pluma-${{ matrix.platform }}.tar.gz -C dist .
+        run: tar -czf Plumora-${{ matrix.platform }}.tar.gz -C dist .
       - uses: actions/upload-artifact@v4
         if: startsWith(github.ref, 'refs/tags/v')
         with:
-          name: Pluma-${{ matrix.platform }}
-          path: Pluma-${{ matrix.platform }}.*
+          name: Plumora-${{ matrix.platform }}
+          path: Plumora-${{ matrix.platform }}.*
           if-no-files-found: error
   android:
     name: Android ARM64
@@ -80,5 +80,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Android-debug
-          path: build-android/Pluma-android-arm64-debug.apk
+          path: build-android/Plumora-android-arm64-debug.apk
           if-no-files-found: error

@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'dev.farna.pluma'
+    namespace 'dev.farna.plumora'
     compileSdk 36
     ndkVersion '29.0.14206865'
     defaultConfig {
-        applicationId 'dev.farna.pluma'
+        applicationId 'dev.farna.plumora'
         minSdk 23
         targetSdk 36
         versionCode 1

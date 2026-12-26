@@ -37,19 +37,19 @@ jobs:
         if: matrix.platform == 'macos-arm64'
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
-          cmake --build build --target Pluma text_file_tests tab_tests preferences_tests --parallel 3
+          cmake --build build --target Plumora text_file_tests tab_tests preferences_tests --parallel 3
           ctest --test-dir build --output-on-failure --no-tests=error
-          cmake --install build --component Pluma --prefix dist
-          plutil -lint dist/Pluma.app/Contents/Info.plist
-          test -s dist/Pluma.app/Contents/Resources/pluma.icns
-          tar -czf Pluma-macos-arm64.tar.gz -C dist .
+          cmake --install build --component Plumora --prefix dist
+          plutil -lint dist/Plumora.app/Contents/Info.plist
+          test -s dist/Plumora.app/Contents/Resources/plumora.icns
+          tar -czf Plumora-macos-arm64.tar.gz -C dist .
       - name: Build iOS simulator app
         if: matrix.platform == 'ios-simulator'
         run: bash platform/ios/build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: Pluma-${{ matrix.platform }}
+          name: Plumora-${{ matrix.platform }}
           path: |
-            Pluma-macos-arm64.tar.gz
-            build-ios/Pluma-ios-simulator.zip
+            Plumora-macos-arm64.tar.gz
+            build-ios/Plumora-ios-simulator.zip
           if-no-files-found: error

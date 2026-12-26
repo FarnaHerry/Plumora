@@ -2,6 +2,6 @@
 
 namespace huxerui { class WindowHandle; }
 
-namespace pluma {
+namespace plumora {
 void SetWindowIcon(const huxerui::WindowHandle& window);
 }

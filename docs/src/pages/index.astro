@@ -1,17 +1,18 @@
 ---
 import '../style.css';
 import T from '../T.astro';
-import icon from '../../../assets/pluma.svg?url';
-const repo = 'https://github.com/FarnaHerry/Pluma';
+import icon from '../../../assets/plumora.svg?url';
+const repo = 'https://github.com/FarnaHerry/Plumora';
 const base = new URL(import.meta.env.BASE_URL, Astro.site).href.replace(/\/$/, '');
 const modes = [
   ['system','跟随系统','System','M3 4h18v12H3z M12 16v4 M8 20h8'],
   ['light','浅色','Light','M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5'],
   ['dark','深色','Dark','M20 15A9 9 0 0 1 9 3a9.2 9.2 0 1 0 11 12Z']
 ];
+const pkg = process.env.INSTALL_PACKAGE === 'plumora' ? 'plumora' : 'pluma-ink';
 const sources = [
-  ['APT', 'apt/pluma-ink.sources', '/etc/apt/sources.list.d/pluma-ink.sources', 'sudo apt update && sudo apt install pluma-ink'],
-  ['DNF', 'rpm/pluma-ink.repo', '/etc/yum.repos.d/pluma-ink.repo', 'sudo dnf install pluma-ink']
+  ['APT', 'apt/plumora.sources', '/etc/apt/sources.list.d/plumora.sources', 'sudo apt update && sudo apt install ' + pkg],
+  ['DNF', 'rpm/plumora.repo', '/etc/yum.repos.d/plumora.repo', 'sudo dnf install ' + pkg]
 ];
 const keys = [
   ['新建标签页', 'New tab','T'], ['切换到下一页','Next tab','Tab'], ['关闭标签页','Close tab','W'],
@@ -23,17 +24,17 @@ const keys = [
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <meta name="description" content="Pluma · A cross-platform UTF-8 text editor with the Ink theme. 跨平台多标签纯文本记事本。"/>
+  <meta name="description" content="Plumora · A cross-platform UTF-8 text editor for desktop and mobile. 跨平台多标签纯文本记事本。"/>
   <meta name="generator" content={Astro.generator}/>
-  <title>Pluma · 跨平台纯文本记事本</title>
+  <title>Plumora · 跨平台纯文本记事本</title>
   <link rel="icon" href={icon}/>
   <script is:inline>
     const root = document.documentElement;
     function applyPreferences() {
       let theme = 'system', language = 'system';
       try {
-        theme = localStorage.getItem('pluma-theme') || theme;
-        language = localStorage.getItem('pluma-lang') || language;
+        theme = localStorage.getItem('plumora-theme') || localStorage.getItem('pluma-theme') || theme;
+        language = localStorage.getItem('plumora-lang') || localStorage.getItem('pluma-lang') || language;
       } catch {}
       root.dataset.theme = theme;
       root.dataset.language = language;
@@ -46,8 +47,8 @@ const keys = [
 <body>
   <a class="skip" href="#title"><T zh="跳到正文" en="Skip to content"/></a>
   <header>
-    <span class="brand"><img src={icon} alt="" width="42" height="42"/>Pluma</span>
-    <nav aria-label="Pluma">
+    <span class="brand"><img src={icon} alt="" width="42" height="42"/>Plumora</span>
+    <nav aria-label="Plumora">
       <a href="#install">Linux</a>
       <a href="#keys"><T zh="快捷键" en="Shortcuts"/></a>
       <a href={repo}>GitHub ↗</a>
@@ -70,7 +71,7 @@ const keys = [
       <div class="hero">
         <div class="intro">
           <p class="platforms">Windows <b>·</b> macOS <b>·</b> Linux</p>
-          <h1 id="title" tabindex="-1">Pluma<span aria-hidden="true">墨</span></h1>
+          <h1 id="title" tabindex="-1">Plumora<span aria-hidden="true">羽</span></h1>
           <p class="lead"><T zh="一页素纸，随手记下。" en="A quiet place to write."/></p>
           <p class="summary"><T zh="一款跨平台的纯文本记事本。在多个标签页间切换，用快捷键查找和替换，随时接着写。" en="A plain-text editor for your desktop. Switch tabs, find and replace text, and pick up where you left off."/></p>
           <div class="actions">
@@ -81,7 +82,7 @@ const keys = [
         <figure>
           <div class="paper">
             <div class="bar">
-              <span class="brand"><img src={icon} alt="" width="32" height="32"/>Pluma</span>
+              <span class="brand"><img src={icon} alt="" width="32" height="32"/>Plumora</span>
               <button id="save"><T zh="保存副本" en="Save a copy"/></button>
             </div>
             <div class="tabs">
@@ -99,7 +100,8 @@ const keys = [
     </section>
     <section id="install">
       <h2><T zh="添加 Linux 软件源" en="Add a Linux repository"/></h2>
-      <p><T zh="选择与你的发行版匹配的一组命令。支持 x86-64、GTK 4.14 及以上，软件包名为 pluma-ink。" en="Choose the commands for your distribution. Requires x86-64 and GTK 4.14 or later. Package name: pluma-ink."/></p>
+      <p><T zh="选择与你的发行版匹配的一组命令。支持 x86-64、GTK 4.14 及以上。" en="Choose the commands for your distribution. Requires x86-64 and GTK 4.14 or later."/></p>
+      {pkg === 'pluma-ink' && <p><T zh="稳定版 v0.1.0 发布时仍叫 Pluma，安装包名为 pluma-ink。" en="Stable v0.1.0 was released as Pluma. Install it using its original package name, pluma-ink."/></p>}
       {sources.map(([name,path,target,install]) => (
         <article>
           <div class="bar">
@@ -110,7 +112,7 @@ const keys = [
           <pre tabindex="0"><code>{'file=$(mktemp) &&\ncurl -fsSL ' + base + '/' + path + ' -o "$file" &&\nsudo install -m 644 "$file" ' + target + ' &&\nrm -f "$file" &&\n' + install}</code></pre>
         </article>
       ))}
-      <p class="fingerprint"><a href={base + '/apt/pluma.asc'}><T zh="下载签名公钥" en="Signing key"/> ↓</a> · <code>8FE0 D0E7 66B4 FBEA FDF4 F592 3674 1EFF 9A01 66DC</code></p>
+      <p class="fingerprint"><a href={base + '/apt/plumora.asc'}><T zh="下载签名公钥" en="Signing key"/> ↓</a> · <code>8FE0 D0E7 66B4 FBEA FDF4 F592 3674 1EFF 9A01 66DC</code></p>
       <p><a href={base + '/setup-repo.sh'}>setup-repo.sh ↓</a> · <a href={repo + '/releases'}><T zh="所有发行版" en="All releases"/> ↗</a></p>
     </section>
     <section id="keys">

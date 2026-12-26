@@ -1,29 +1,30 @@
-<img src="assets/pluma.svg" alt="" width="76" />
+<img src="assets/plumora.svg" alt="" width="76" />
 
-# Pluma
+# Plumora
 
-**English** · [简体中文](README.zh-CN.md) · [Website](https://farnaherry.github.io/Pluma/) · [GitHub Actions](https://github.com/FarnaHerry/Pluma/actions) · [MIT](LICENSE)
+**English** · [简体中文](README.zh-CN.md) · [Website](https://farnaherry.github.io/Plumora/) · [GitHub Actions](https://github.com/FarnaHerry/Plumora/actions) · [MIT](LICENSE)
 
-Pluma is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](https://github.com/FarnaHerry/HuxerUI-Ink) theme pairs a paper background with brush strokes and a small vermilion seal.
+Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](https://github.com/FarnaHerry/HuxerUI-Ink) theme pairs a paper background with brush strokes and a small vermilion seal.
 
 - Open multiple files from the file picker or desktop. Each tab keeps its own cursor, undo history and unsaved text.
-- A dot marks edited files. Pluma asks before discarding changes when you close a tab or quit.
+- A dot marks edited files. Plumora asks before discarding changes when you close a tab or quit.
 - Find and replace all, wrap lines and adjust type size.
-- On the main branch, language and theme follow the system independently. The status bar offers System, Simplified Chinese and English, plus monitor, sun and moon icons for System, Light and Dark. Choices persist across restarts. Other system languages fall back to English. These controls are newer than v0.1.0.
+- Click the plus after the last tab to create a document. Hover over any tab and click its × to close it.
+- Open Settings with the gear for language, theme, font size, word wrap and shortcuts. Language and theme follow the system independently. Choose Simplified Chinese or English and light or dark manually. Other system languages fall back to English. Choices persist across restarts.
 - Preserve line endings and the UTF-8 BOM. Files are read into memory. Invalid UTF-8 and files containing NUL are rejected.
 
 ## Download and install
 
-Download archives from [Releases](https://github.com/FarnaHerry/Pluma/releases). The Linux repositories target x86-64 and require GTK 4.14+ and the runtime libraries checked by your package manager. The package and command are named `pluma-ink` to coexist with MATE’s Pluma.
+Download archives from [Releases](https://github.com/FarnaHerry/Plumora/releases). The Linux repositories target x86-64 and require GTK 4.14+ and the runtime libraries checked by your package manager. Stable v0.1.0 shipped as Pluma with package and command `pluma-ink`. The rename and new Settings page are on main. Future packages use `plumora`. If you used the old repository, disable its `/Pluma/` entry before importing the new configuration.
 
-Copy the APT or DNF commands from the [website](https://farnaherry.github.io/Pluma/#install) or import the matching configuration below.
+Copy the APT or DNF commands from the [website](https://farnaherry.github.io/Plumora/#install) or import the matching configuration below.
 
-- [APT 2.4+](https://farnaherry.github.io/Pluma/apt/pluma-ink.sources) → `/etc/apt/sources.list.d/pluma-ink.sources` → `sudo apt update && sudo apt install pluma-ink`
-- [DNF](https://farnaherry.github.io/Pluma/rpm/pluma-ink.repo) → `/etc/yum.repos.d/pluma-ink.repo` → `sudo dnf install pluma-ink`
+- [APT 2.4+](https://farnaherry.github.io/Plumora/apt/plumora.sources) → `/etc/apt/sources.list.d/plumora.sources` → `sudo apt update && sudo apt install pluma-ink`
+- [DNF](https://farnaherry.github.io/Plumora/rpm/plumora.repo) → `/etc/yum.repos.d/plumora.repo` → `sudo dnf install pluma-ink`
 
-Verify the [signing key](platform/linux/pluma.asc) fingerprint `8FE0 D0E7 66B4 FBEA FDF4 F592 3674 1EFF 9A01 66DC`.
+Verify the [signing key](platform/linux/plumora.asc) fingerprint `8FE0 D0E7 66B4 FBEA FDF4 F592 3674 1EFF 9A01 66DC`.
 
-Alternatively, review [setup-repo.sh](https://farnaherry.github.io/Pluma/setup-repo.sh) and use `sudo bash setup-repo.sh` to configure and install or add `--repo-only` to configure only. Use one method to avoid duplicate sources.
+Alternatively, review [setup-repo.sh](https://farnaherry.github.io/Plumora/setup-repo.sh) and use `sudo bash setup-repo.sh` to configure and install or add `--repo-only` to configure only. Use one method to avoid duplicate sources.
 
 ## Build and test
 
@@ -34,12 +35,12 @@ Install CMake 3.24+, Git and a C++20 toolchain. The first configure downloads pi
 - Ubuntu 24.04 – `sudo apt install g++-14 libgtk-4-dev libepoxy-dev libsoup-3.0-dev pkg-config` then run `export CC=gcc-14 CXX=g++-14`
 
 ```sh
-git clone https://github.com/FarnaHerry/Pluma.git
-cd Pluma
+git clone https://github.com/FarnaHerry/Plumora.git
+cd Plumora
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release --target Pluma text_file_tests tab_tests preferences_tests --parallel 4
+cmake --build build --config Release --target Plumora text_file_tests tab_tests preferences_tests --parallel 4
 ctest --test-dir build -C Release --output-on-failure
-cmake --install build --config Release --component Pluma --prefix dist
+cmake --install build --config Release --component Plumora --prefix dist
 ```
 
 To reuse local HuxerUI 0.9.5 sources from mcpp, configure with `-DFETCHCONTENT_SOURCE_DIR_HUXERUI=/path/to/HuxerUI`.
@@ -55,34 +56,35 @@ To reuse local HuxerUI 0.9.5 sources from mcpp, configure with `-DFETCHCONTENT_S
 | Open files | Ctrl+O | ⌘O |
 | Save / Save As | Ctrl+S / Ctrl+Shift+S | ⌘S / ⌘Shift+S |
 | Find and replace | Ctrl+F / Ctrl+H | ⌘F / ⌘H |
-| Close search | Esc | Esc |
+| Toggle settings | Ctrl+, | ⌘, |
+| Return to editor or close search | Esc | Esc |
 | Increase / decrease / reset font size | Ctrl++ / Ctrl+− / Ctrl+0 | ⌘+ / ⌘− / ⌘0 |
 | Keyboard shortcuts | F1 | F1 |
 
 ## Desktop integration
 
-**Windows** Run `build/Release/Pluma.exe` after a Visual Studio build, or launch `dist/Pluma.exe`. Keep `Pluma.resources` beside it. The following command adds the staged app to Open With for the current user and preserves existing defaults.
+**Windows** Run `build/Release/Plumora.exe` after a Visual Studio build, or launch `dist/Plumora.exe`. Keep `Plumora.resources` beside it. The following command adds the staged app to Open With for the current user and preserves existing defaults.
 
 ```powershell
 .\dist\associations.ps1
 ```
 
-Supported extensions include `.txt`, `.md`, `.markdown`, `.log`, `.ini`, `.cfg`, `.json`, `.yaml`, `.yml`, `.csv`. Choose Pluma in Settings → Apps → Default apps. Run `.\dist\associations.ps1 -Unregister` from the original location before moving or deleting the app.
+Supported extensions include `.txt`, `.md`, `.markdown`, `.log`, `.ini`, `.cfg`, `.json`, `.yaml`, `.yml`, `.csv`. Choose Plumora in Settings → Apps → Default apps. Run `.\dist\associations.ps1 -Unregister` from the original location before moving or deleting the app.
 
 **Linux** Use `~/.local` as the install prefix, include `~/.local/bin` in the desktop session’s PATH and run `update-desktop-database ~/.local/share/applications`.
 
-**macOS** Move `dist/Pluma.app` to Applications and select it in Finder’s Open With menu.
+**macOS** Move `dist/Plumora.app` to Applications and select it in Finder’s Open With menu.
 
 ## Mobile previews
 
-Mobile builds use a compact toolbar and safe-area layout. The menu offers close, Save As, wrapping and font size. The status bar includes the same theme and language controls as the desktop app. These builds are for testing and have no store signing.
+Mobile builds use a compact toolbar and safe-area layout. Tap × on the active tab to close it. The gear opens the same Settings page as on desktop. The File menu offers Open and Save As. These builds are for testing and have no store signing.
 
-- **Android ARM64** · On Linux, install JDK 17, Gradle 8.13, Ninja, Android SDK 36 and NDK 29.0.14206865. Set `ANDROID_HOME` and run `bash platform/android/build.sh` → `build-android/Pluma-android-arm64-debug.apk`.
-- **iOS Simulator ARM64** · On Apple silicon with Xcode 26, run `bash platform/ios/build.sh` → `build-ios/Pluma.app`. `xcrun simctl install booted build-ios/Pluma.app` · `xcrun simctl launch booted dev.farna.pluma`.
+- **Android ARM64** · On Linux, install JDK 17, Gradle 8.13, Ninja, Android SDK 36 and NDK 29.0.14206865. Set `ANDROID_HOME` and run `bash platform/android/build.sh` → `build-android/Plumora-android-arm64-debug.apk`.
+- **iOS Simulator ARM64** · On Apple silicon with Xcode 26, run `bash platform/ios/build.sh` → `build-ios/Plumora.app`. `xcrun simctl install booted build-ios/Plumora.app` · `xcrun simctl launch booted dev.farna.plumora`.
 
 ## Development and releases
 
-Pluma uses CMake, HuxerUI 0.9.5, Ink and Lib-CodeEditor. A [focus patch](cmake/editor-focus.patch) allows typing immediately after launch or tab switches. See [tools/icons.cjs](tools/icons.cjs) to regenerate the [icons](assets).
+Plumora uses CMake, HuxerUI 0.9.5, Ink and Lib-CodeEditor. A [focus patch](cmake/editor-focus.patch) allows typing immediately after launch or tab switches. See [tools/icons.cjs](tools/icons.cjs) to regenerate the [icons](assets).
 
 [CI](.github/workflows/ci.yml) checks Windows, Linux and Android. [Apple builds](.github/workflows/apple.yml) run independently on version tags, Apple configuration changes and manual dispatches. Their queues and failures do not block CI or releases.
 
@@ -90,4 +92,4 @@ Pushing `vX.Y.Z` runs [Release](.github/workflows/release.yml) to draft desktop 
 
 The Astro website defaults to system appearance and language, with light, dark, Simplified Chinese and English overrides. Preview with `npm ci --prefix docs` and `npm run dev --prefix docs`.
 
-Original Pluma code is licensed under [MIT](LICENSE). Dependencies retain their own terms. Permission to distribute Lib-CodeEditor binaries does not change the upstream source license. See [third-party notices](THIRD_PARTY.md).
+Original Plumora code is licensed under [MIT](LICENSE). Dependencies retain their own terms. Permission to distribute Lib-CodeEditor binaries does not change the upstream source license. See [third-party notices](THIRD_PARTY.md).

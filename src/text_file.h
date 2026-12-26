@@ -4,7 +4,7 @@
 #include <string>
 #include <string_view>
 
-namespace pluma {
+namespace plumora {
 
 inline constexpr std::string_view bom = "\xEF\xBB\xBF";
 
@@ -38,4 +38,4 @@ inline std::optional<TextFile> Decode(std::string_view bytes) {
   return TextFile{std::string(bytes), marked};
 }
 
-} // namespace pluma
+} // namespace plumora

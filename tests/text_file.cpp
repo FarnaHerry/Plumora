@@ -1,7 +1,7 @@
 #include "text_file.h"
 
 int main() {
-  using pluma::Decode;
+  using plumora::Decode;
   for (const auto* sample : {"", "\xEF\xBB\xBF", "\xEF\xBB\xBF中文\t🪶\r\n\n", "a\nb\r\nc\rd", "x  "}) {
     auto result = Decode(sample);
     if (!result || result->Encode() != sample) return 1;

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(Pluma VERSION 0.1.0 LANGUAGES C CXX)
+project(Plumora VERSION 0.1.0 LANGUAGES C CXX)
 
 include(FetchContent)
 find_package(Git REQUIRED)
@@ -21,53 +21,53 @@ FetchContent_Declare(codeeditor
     PATCH_COMMAND "${GIT_EXECUTABLE}" apply --ignore-space-change "${CMAKE_CURRENT_SOURCE_DIR}/cmake/editor-focus.patch")
 FetchContent_MakeAvailable(huxerui ink codeeditor)
 
-huxerui_add_app(Pluma
+huxerui_add_app(Plumora
     SOURCES src/main.cpp src/app.cpp
-    BUNDLE_NAME Pluma
-    BUNDLE_IDENTIFIER dev.farna.pluma)
-target_compile_features(Pluma PRIVATE cxx_std_20)
-set_target_properties(Pluma PROPERTIES CXX_EXTENSIONS OFF)
-target_include_directories(Pluma PRIVATE src)
-huxerui_add_resources(Pluma ROOT "${CMAKE_CURRENT_SOURCE_DIR}/resources" NAMESPACE pluma_ui)
-huxerui_use_library(Pluma TARGET Ink::Ink)
-huxerui_use_library(Pluma TARGET HuxerUI::CodeEditor)
+    BUNDLE_NAME Plumora
+    BUNDLE_IDENTIFIER dev.farna.plumora)
+target_compile_features(Plumora PRIVATE cxx_std_20)
+set_target_properties(Plumora PROPERTIES CXX_EXTENSIONS OFF)
+target_include_directories(Plumora PRIVATE src)
+huxerui_add_resources(Plumora ROOT "${CMAKE_CURRENT_SOURCE_DIR}/resources" NAMESPACE plumora_ui)
+huxerui_use_library(Plumora TARGET Ink::Ink)
+huxerui_use_library(Plumora TARGET HuxerUI::CodeEditor)
 
 if(ANDROID OR IOS)
-    target_compile_definitions(Pluma PRIVATE PLUMA_MOBILE=1)
+    target_compile_definitions(Plumora PRIVATE PLUMORA_MOBILE=1)
 elseif(WIN32)
     enable_language(RC)
-    target_sources(Pluma PRIVATE platform/windows/pluma.rc)
-    target_include_directories(Pluma PRIVATE platform/windows assets)
-    set_property(SOURCE platform/windows/pluma.rc APPEND PROPERTY
-        OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/pluma.ico")
-    install(TARGETS Pluma RUNTIME DESTINATION . COMPONENT Pluma)
-    install(FILES platform/windows/associations.ps1 DESTINATION . COMPONENT Pluma)
-    install(DIRECTORY "$<TARGET_FILE_DIR:Pluma>/Pluma.resources" DESTINATION . COMPONENT Pluma)
+    target_sources(Plumora PRIVATE platform/windows/plumora.rc)
+    target_include_directories(Plumora PRIVATE platform/windows assets)
+    set_property(SOURCE platform/windows/plumora.rc APPEND PROPERTY
+        OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/plumora.ico")
+    install(TARGETS Plumora RUNTIME DESTINATION . COMPONENT Plumora)
+    install(FILES platform/windows/associations.ps1 DESTINATION . COMPONENT Plumora)
+    install(DIRECTORY "$<TARGET_FILE_DIR:Plumora>/Plumora.resources" DESTINATION . COMPONENT Plumora)
 elseif(APPLE)
-    target_sources(Pluma PRIVATE assets/pluma.icns)
-    set_source_files_properties(assets/pluma.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
-    set_target_properties(Pluma PROPERTIES MACOSX_BUNDLE_INFO_PLIST
+    target_sources(Plumora PRIVATE assets/plumora.icns)
+    set_source_files_properties(assets/plumora.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+    set_target_properties(Plumora PROPERTIES MACOSX_BUNDLE_INFO_PLIST
         "${CMAKE_CURRENT_SOURCE_DIR}/platform/macos/Info.plist.in")
-    install(TARGETS Pluma BUNDLE DESTINATION . COMPONENT Pluma)
+    install(TARGETS Plumora BUNDLE DESTINATION . COMPONENT Plumora)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     include(GNUInstallDirs)
     find_package(PkgConfig REQUIRED)
-    pkg_check_modules(PLUMA_GTK REQUIRED IMPORTED_TARGET gtk4)
-    target_link_libraries(Pluma PRIVATE PkgConfig::PLUMA_GTK)
-    install(TARGETS Pluma RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT Pluma)
-    install(DIRECTORY "$<TARGET_FILE_DIR:Pluma>/Pluma.resources"
-        DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT Pluma)
-    install(FILES platform/linux/dev.farna.Pluma.desktop
-        DESTINATION "${CMAKE_INSTALL_DATADIR}/applications" COMPONENT Pluma)
-    install(FILES assets/pluma.svg DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps"
-        RENAME dev.farna.Pluma.svg COMPONENT Pluma)
-    install(FILES assets/pluma.png DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/512x512/apps"
-        RENAME dev.farna.Pluma.png COMPONENT Pluma)
+    pkg_check_modules(PLUMORA_GTK REQUIRED IMPORTED_TARGET gtk4)
+    target_link_libraries(Plumora PRIVATE PkgConfig::PLUMORA_GTK)
+    install(TARGETS Plumora RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT Plumora)
+    install(DIRECTORY "$<TARGET_FILE_DIR:Plumora>/Plumora.resources"
+        DESTINATION "${CMAKE_INSTALL_BINDIR}" COMPONENT Plumora)
+    install(FILES platform/linux/dev.farna.Plumora.desktop
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/applications" COMPONENT Plumora)
+    install(FILES assets/plumora.svg DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps"
+        RENAME dev.farna.Plumora.svg COMPONENT Plumora)
+    install(FILES assets/plumora.png DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/512x512/apps"
+        RENAME dev.farna.Plumora.png COMPONENT Plumora)
 endif()
 
-install(FILES LICENSE THIRD_PARTY.md DESTINATION licenses COMPONENT Pluma)
-install(FILES "${huxerui_SOURCE_DIR}/LICENSE" DESTINATION licenses RENAME HuxerUI.txt COMPONENT Pluma)
-install(FILES "${ink_SOURCE_DIR}/LICENSE" DESTINATION licenses RENAME Ink.txt COMPONENT Pluma)
+install(FILES LICENSE THIRD_PARTY.md DESTINATION licenses COMPONENT Plumora)
+install(FILES "${huxerui_SOURCE_DIR}/LICENSE" DESTINATION licenses RENAME HuxerUI.txt COMPONENT Plumora)
+install(FILES "${ink_SOURCE_DIR}/LICENSE" DESTINATION licenses RENAME Ink.txt COMPONENT Plumora)
 
 include(CTest)
 if(BUILD_TESTING)

@@ -7,16 +7,16 @@ cmake -S . -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
   -DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-23 -DANDROID_STL=c++_static \
   -DHUXERUI_ANDROID_RESOURCE_OUTPUT_ROOT="$build/assets"
-cmake --build "$build" --target Pluma --parallel 3
-cmake --install "$build" --component Pluma --prefix "$build/licenses"
+cmake --build "$build" --target Plumora --parallel 3
+cmake --install "$build" --component Plumora --prefix "$build/licenses"
 mkdir -p "$build/res/drawable-nodpi" "$build/jniLibs/arm64-v8a"
-cp assets/pluma.png "$build/res/drawable-nodpi/"
+cp assets/plumora.png "$build/res/drawable-nodpi/"
 # Retain symbols in the original native build, not in the APK payload.
 strip=("$ndk"/toolchains/llvm/prebuilt/*/bin/llvm-strip)
-"${strip[0]}" --strip-unneeded -o "$build/jniLibs/arm64-v8a/libPluma.so" "$build/libPluma.so"
+"${strip[0]}" --strip-unneeded -o "$build/jniLibs/arm64-v8a/libPlumora.so" "$build/libPlumora.so"
 test -s "$build/assets/arm64-v8a/package/huxerui/resources.bin"
 gradle -p platform/android assembleDebug --no-daemon
-cp platform/android/build/outputs/apk/debug/*-debug.apk "$build/Pluma-android-arm64-debug.apk"
-unzip -Z1 "$build/Pluma-android-arm64-debug.apk" > "$build/files.txt"
-grep -Fx 'lib/arm64-v8a/libPluma.so' "$build/files.txt"
+cp platform/android/build/outputs/apk/debug/*-debug.apk "$build/Plumora-android-arm64-debug.apk"
+unzip -Z1 "$build/Plumora-android-arm64-debug.apk" > "$build/files.txt"
+grep -Fx 'lib/arm64-v8a/libPlumora.so' "$build/files.txt"
 grep -Fx 'assets/huxerui/resources.bin' "$build/files.txt"

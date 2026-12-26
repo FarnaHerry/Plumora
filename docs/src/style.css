@@ -45,7 +45,7 @@ h1 {
   align-items: center;
   gap: .18em;
   margin: .12em 0 .26em -.035em;
-  font: 400 clamp(4rem, 1.6rem + 6.5vw, 8.5rem)/1.08 var(--serif);
+  font: 400 clamp(3.5rem, 1.25rem + 6.2vw, 7.5rem)/1.08 var(--serif);
   letter-spacing: -.065em;
 }
 h1 span {

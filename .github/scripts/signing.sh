@@ -7,7 +7,7 @@ GNUPGHOME=$(mktemp -d)
 trap 'gpgconf --kill gpg-agent || true; rm -rf -- "$GNUPGHOME"' EXIT
 printf '%s\n' "${PRIVATE_KEY:?}" | gpg --batch --import
 unset PRIVATE_KEY
-fingerprint=$(gpg --batch --show-keys --with-colons platform/linux/pluma.asc | awk -F: '$1=="fpr" {print $10; exit}')
+fingerprint=$(gpg --batch --show-keys --with-colons platform/linux/plumora.asc | awk -F: '$1=="fpr" {print $10; exit}')
 [[ $fingerprint =~ ^[A-F0-9]{40}$ ]]
 gpg --batch --list-secret-keys "$fingerprint" >/dev/null
 printf '%s\n' "${PASSPHRASE:?}" > "$GNUPGHOME/passphrase"

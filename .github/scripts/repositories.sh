@@ -1,25 +1,28 @@
 #!/usr/bin/env bash
 # Reconstruct the public indexes from stable signed releases. Never execute their payloads.
 source .github/scripts/signing.sh
-base=https://farnaherry.github.io/Pluma
+base=https://farnaherry.github.io/Plumora
 site=$PWD/docs/dist
 apt=$site/apt
 rpmroot=$site/rpm/x86_64
-pool=pool/main/p/pluma-ink
+pool=pool/main/p/plumora
 suite=dists/stable
 index=$suite/main/binary-amd64
 mkdir -p "$apt/$pool" "$apt/$index" "$rpmroot"
-cp platform/linux/pluma.asc "$apt/"
-cp platform/linux/pluma.asc "$site/rpm/"
-rpm --dbpath "$GNUPGHOME/rpmdb" --import platform/linux/pluma.asc
+cp platform/linux/plumora.asc "$apt/"
+cp platform/linux/plumora.asc "$site/rpm/"
+rpm --dbpath "$GNUPGHOME/rpmdb" --import platform/linux/plumora.asc
 work=$(mktemp -d)
 gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
   --jq '.[] | select(.draft==false and .prerelease==false) | .tag_name' > "$work/tags"
 while IFS= read -r tag; do
   [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || continue
   v=${tag#v}
-  deb=pluma-ink_${v}-1_amd64.deb
-  pkg=pluma-ink-$v-1.x86_64.rpm
+  # The original signed v0.1.0 assets predate the rename.
+  name=plumora
+  if [[ $tag == v0.1.0 ]]; then name=pluma-ink; fi
+  deb=${name}_${v}-1_amd64.deb
+  pkg=$name-$v-1.x86_64.rpm
   gh release download "$tag" -D "$work/$tag" -p "$deb" -p "$pkg" -p 'SHA256SUMS*'
   (
     cd "$work/$tag"
@@ -27,7 +30,7 @@ while IFS= read -r tag; do
     sha256sum "$deb" "$pkg" | while read -r hash file; do
       grep -Fx "$hash  $file" SHA256SUMS
     done
-    test "$(dpkg-deb -f "$deb" Package)" = pluma-ink
+    test "$(dpkg-deb -f "$deb" Package)" = "$name"
     test "$(dpkg-deb -f "$deb" Version)" = "$v-1"
     test "$(dpkg-deb -f "$deb" Architecture)" = amd64
     test "$(rpm -qp --nosignature --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}.rpm' "$pkg")" = "$pkg"
@@ -40,8 +43,8 @@ done < "$work/tags"
   cd "$apt"
   apt-ftparchive packages pool > "$index/Packages"
   gzip -9nc "$index/Packages" > "$index/Packages.gz"
-  apt-ftparchive -o APT::FTPArchive::Release::Origin=Pluma \
-    -o APT::FTPArchive::Release::Label=Pluma \
+  apt-ftparchive -o APT::FTPArchive::Release::Origin=Plumora \
+    -o APT::FTPArchive::Release::Label=Plumora \
     -o APT::FTPArchive::Release::Suite=stable \
     -o APT::FTPArchive::Release::Codename=stable \
     -o APT::FTPArchive::Release::Architectures=amd64 \
@@ -57,22 +60,23 @@ gpg --verify "$rpmroot/repodata/repomd.xml.asc" "$rpmroot/repodata/repomd.xml"
 # APT 2.4+ supports an inline armored key scoped to this one repository.
 {
   printf 'Types: deb\nURIs: %s/apt/\nSuites: stable\nComponents: main\nArchitectures: amd64\nSigned-By:\n' "$base"
-  sed -e 's/^$/./' -e 's/^/ /' platform/linux/pluma.asc
-} > "$apt/pluma-ink.sources"
-cat > "$site/rpm/pluma-ink.repo" <<EOF
-[pluma-ink]
-name=Pluma Ink
+  sed -e 's/^$/./' -e 's/^/ /' platform/linux/plumora.asc
+} > "$apt/plumora.sources"
+cat > "$site/rpm/plumora.repo" <<EOF
+[plumora]
+name=Plumora
 baseurl=$base/rpm/x86_64/
 enabled=1
 gpgcheck=1
 repo_gpgcheck=1
-gpgkey=$base/rpm/pluma.asc
+gpgkey=$base/rpm/plumora.asc
 EOF
 # Test the published source format against isolated APT state.
 mkdir -p "$work/lists/partial"
-sed "s|$base/apt/|file:$apt/|" "$apt/pluma-ink.sources" > "$work/pluma.sources"
-opts=(-o Dir::Etc::sourcelist="$work/pluma.sources" -o Dir::Etc::sourceparts=- -o Dir::State::lists="$work/lists" -o Debug::NoLocking=true -o Dir::Cache::pkgcache="" -o Dir::Cache::srcpkgcache="")
+sed "s|$base/apt/|file:$apt/|" "$apt/plumora.sources" > "$work/plumora.sources"
+opts=(-o Dir::Etc::sourcelist="$work/plumora.sources" -o Dir::Etc::sourceparts=- -o Dir::State::lists="$work/lists" -o Debug::NoLocking=true -o Dir::Cache::pkgcache="" -o Dir::Cache::srcpkgcache="")
 apt-get "${opts[@]}" update
 if [[ -s $apt/$index/Packages ]]; then
-  apt-cache "${opts[@]}" show pluma-ink | grep '^Package: pluma-ink$'
+  apt-cache "${opts[@]}" show "$INSTALL_PACKAGE" | grep -Fx "Package: $INSTALL_PACKAGE"
+  test -n "$(find "$rpmroot" -name "$INSTALL_PACKAGE-[0-9]*.rpm" -print -quit)"
 fi
