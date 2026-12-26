@@ -67,7 +67,7 @@ h1 span {
   padding: .82rem 1.6rem;
   clip-path: polygon(0 3%,98% 0,96% 7%,100% 10%,97% 16%,99% 33%,96% 37%,99% 41%,97% 59%,100% 70%,96% 76%,99% 81%,96% 95%,98% 98%,0 100%);
 }
-.brush span { margin-left: 1.25rem; }
+.brush i { margin-left: 1.25rem; font-style: normal; }
 .brush:hover, .brush:focus-visible, #save:hover, #save:focus-visible { background: var(--seal); color: var(--rice); }
 figure { min-width: 0; }
 .paper {
@@ -101,7 +101,32 @@ button {
   white-space: nowrap;
 }
 #save { padding: .5rem 1rem; }
-#theme[aria-pressed="true"] { color: var(--seal); text-decoration: underline; }
+.dark .paper { background: #222727; }
+.dark .landscape { background-color: #191d1d; }
+html:lang(zh) [data-copy="en"], html:lang(en) [data-copy="zh"] { display: none; }
+header nav { margin-left: auto; }
+.preferences, .modes { display: flex; align-items: center; gap: .25rem; }
+.preferences { gap: .75rem; }
+.modes button { display: grid; place-items: center; padding: .55rem; border-radius: .35rem; }
+.modes [aria-pressed="true"] { background: var(--ink); color: var(--rice); }
+select { background: var(--rice); color: var(--ink); border: 1px solid var(--line); border-radius: .35rem; padding: .5rem; font: inherit; font-size: .875rem; }
+#install { width: min(88%, 72rem); margin: auto; padding-block: clamp(3rem, 6vw, 6rem); border-bottom: 1px solid var(--line); }
+#install p { color: var(--muted); }
+#install a, .copy { color: var(--seal); }
+#install .bar { flex-wrap: wrap; justify-content: start; gap: .75rem; }
+#install h3 { margin: 0; }
+.copy { margin-left: auto; }
+.copied span { display: none; }
+.copied::after { content: "Copied ✓"; }
+html:lang(zh) .copied::after { content: "已复制 ✓"; }
+pre { overflow-x: auto; padding: 1.15rem; margin: 0; background: #242a28; color: #faf7eb; font: .9375rem/1.9 monospace; border-radius: .35rem; }
+article, .fingerprint { margin-top: 1.75rem; }
+.fingerprint { margin-bottom: .5rem; }
+@media (max-width: 48rem) {
+  header nav { order: 3; width: 100%; justify-content: center; gap: 1.75rem; }
+  header .brand { font-size: 1.35rem; }
+  header .brand img { width: 2rem; height: 2rem; }
+}
 #files { display: flex; gap: .5rem; overflow: auto; }
 #files button { color: var(--muted); border-bottom: 2px solid transparent; }
 #files button:focus-visible { outline-offset: -3px; }

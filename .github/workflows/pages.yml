@@ -2,7 +2,9 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: ['docs/**', 'assets/pluma.svg', '.github/workflows/pages.yml']
+    paths: ['docs/**', 'assets/pluma.svg', 'platform/linux/pluma.asc', '.github/workflows/pages.yml', '.github/scripts/repositories.sh', '.github/scripts/signing.sh']
+  release:
+    types: [published, edited, deleted]
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,19 +14,44 @@ concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+      - name: Build Astro
+        run: |
+          npm ci --prefix docs
+          npm run build --prefix docs
+          sudo apt-get update
+          sudo apt-get install -y apt-utils rpm dpkg-dev createrepo-c
+      - name: Index and sign verified stable releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PRIVATE_KEY: ${{ secrets.REPOSITORY_GPG_PRIVATE_KEY }}
+          PASSPHRASE: ${{ secrets.REPOSITORY_GPG_PASSPHRASE }}
+        run: bash .github/scripts/repositories.sh
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: docs/dist
   deploy:
+    needs: build
     runs-on: ubuntu-24.04
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: actions/configure-pages@v5
-      - run: cp assets/pluma.svg docs/pluma.svg
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: docs
       - uses: actions/deploy-pages@v4
         id: deployment
