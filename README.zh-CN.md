@@ -28,14 +28,18 @@ Plumora 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本
 
 从 [Releases](https://github.com/FarnaHerry/Plumora/releases) 获取发布包。Linux 软件源面向 x86-64，要求 GTK 4.14+，具体依赖由包管理器检查。从 v0.1.1 开始，包名和命令都是 `plumora`，安装时会替换原来的 `pluma-ink` v0.1.0。旧软件源用户请先停用指向 `/Pluma/` 的源，再导入新配置。
 
-在 [项目主页](https://farnaherry.github.io/Plumora/#install) 复制 APT 或 DNF 命令，也可以直接导入以下配置。两种方式任选一种。
+[安装脚本](https://farnaherry.github.io/Plumora/setup-repo.sh) 会自动识别 APT 或 DNF，核对签名公钥后添加软件源并安装 Plumora。需要 `curl` 和 GnuPG。
+
+```sh
+curl -fsSL https://farnaherry.github.io/Plumora/setup-repo.sh | sudo bash
+```
+
+仅添加软件源时，将末尾的 `sudo bash` 换成 `sudo bash -s -- --repo-only`。也可以跳过脚本，按发行版手动配置以下软件源。
 
 - [APT 2.4+](https://farnaherry.github.io/Plumora/apt/plumora.sources) → `/etc/apt/sources.list.d/plumora.sources` → `sudo apt update && sudo apt install plumora`
 - [DNF](https://farnaherry.github.io/Plumora/rpm/plumora.repo) → `/etc/yum.repos.d/plumora.repo` → `sudo dnf install plumora`
 
 核对 [签名公钥](platform/linux/plumora.asc) 指纹 `8FE0 D0E7 66B4 FBEA FDF4 F592 3674 1EFF 9A01 66DC`。
-
-也可以下载并检查 [setup-repo.sh](https://farnaherry.github.io/Plumora/setup-repo.sh)，用 `sudo bash setup-repo.sh` 配置并安装，追加 `--repo-only` 可只配置软件源。请勿重复安装两套源配置。
 
 ## 构建与测试
 

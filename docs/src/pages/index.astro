@@ -10,10 +10,7 @@ const modes = [
   ['dark','深色','Dark','M20 15A9 9 0 0 1 9 3a9.2 9.2 0 1 0 11 12Z']
 ];
 const pkg = process.env.INSTALL_PACKAGE === 'pluma-ink' ? 'pluma-ink' : 'plumora';
-const sources = [
-  ['APT', 'apt/plumora.sources', '/etc/apt/sources.list.d/plumora.sources', 'sudo apt update && sudo apt install ' + pkg],
-  ['DNF', 'rpm/plumora.repo', '/etc/yum.repos.d/plumora.repo', 'sudo dnf install ' + pkg]
-];
+const setup = base + '/setup-repo.sh';
 const keys = [
   ['新建标签页', 'New tab','T'], ['切换到下一页','Next tab','Tab'], ['关闭标签页','Close tab','W'],
   ['查找与替换','Find and replace','H'], ['保存','Save','S']
@@ -76,7 +73,7 @@ const keys = [
           <p class="summary"><T zh="一款跨平台的纯文本记事本。在多个标签页间切换，用快捷键查找和替换，随时接着写。" en="A plain-text editor for your desktop. Switch tabs, find and replace text, and pick up where you left off."/></p>
           <div class="actions">
             <a class="brush" href={repo + '/releases/latest'}><T zh="下载应用" en="Download"/><i aria-hidden="true">↓</i></a>
-            <a href="#install"><T zh="安装软件源" en="Linux setup"/> ↓</a>
+            <a href="#install"><T zh="Linux 安装" en="Linux setup"/> ↓</a>
           </div>
         </div>
         <figure>
@@ -104,22 +101,22 @@ const keys = [
       </div>
     </section>
     <section id="install">
-      <h2><T zh="添加 Linux 软件源" en="Add a Linux repository"/></h2>
-      <p><T zh="选择与你的发行版匹配的一组命令。支持 x86-64、GTK 4.14 及以上。" en="Choose the commands for your distribution. Requires x86-64 and GTK 4.14 or later."/></p>
+      <h2><T zh="在 Linux 上安装" en="Install on Linux"/></h2>
+      <p><T zh="脚本会自动识别 APT 或 DNF，核对签名公钥后添加软件源并安装 Plumora。需要 x86-64、GTK 4.14 及以上、curl 和 GnuPG。" en="The script detects APT or DNF, verifies the signing key, adds the repository and installs Plumora. Requires x86-64, GTK 4.14 or later, curl and GnuPG."/></p>
       {pkg === 'pluma-ink' && <p><T zh="稳定版 v0.1.0 发布时仍叫 Pluma，安装包名为 pluma-ink。" en="Stable v0.1.0 was released as Pluma. Install it using its original package name, pluma-ink."/></p>}
       {pkg === 'plumora' && <p><T zh="从 v0.1.0 升级时，请先停用旧的 /Pluma/ 软件源，再导入新配置。安装 plumora 会替换 pluma-ink。" en="Upgrading from v0.1.0? Disable the old /Pluma/ source before adding this one. Installing plumora replaces pluma-ink."/></p>}
-      {sources.map(([name,path,target,install]) => (
-        <article>
-          <div class="bar">
-            <h3 id={'title-' + name}>{name}</h3>
-            <a href={base + '/' + path} download>{path.split('/')[1]} ↓</a>
-            <button class="copy"><T zh="复制命令" en="Copy commands"/></button>
-          </div>
-          <pre role="region" aria-labelledby={'title-' + name} tabindex="0"><code>{'file=$(mktemp) &&\ncurl -fsSL ' + base + '/' + path + ' -o "$file" &&\nsudo install -m 644 "$file" ' + target + ' &&\nrm -f "$file" &&\n' + install}</code></pre>
-        </article>
-      ))}
+      <article>
+        <div class="bar">
+          <h3 id="title-install">APT / DNF</h3>
+          <a href={setup}><T zh="查看安装脚本" en="Review script"/> ↗</a>
+          <button class="copy"><T zh="复制命令" en="Copy command"/></button>
+        </div>
+        <pre role="region" aria-labelledby="title-install" tabindex="0"><code>{'curl -fsSL ' + setup + ' | sudo bash'}</code></pre>
+      </article>
+      <p><T zh="仅添加软件源可将末尾的 sudo bash 换成 sudo bash -s -- --repo-only。" en="To add the repository only, replace sudo bash with sudo bash -s -- --repo-only."/></p>
+      <p><T zh="手动配置" en="Manual setup"/> · <a href={base + '/apt/plumora.sources'} download>APT 2.4+ ↓</a> · <a href={base + '/rpm/plumora.repo'} download>DNF ↓</a></p>
       <p class="fingerprint"><a href={base + '/apt/plumora.asc'}><T zh="下载签名公钥" en="Signing key"/> ↓</a> · <code>8FE0 D0E7 66B4 FBEA FDF4 F592 3674 1EFF 9A01 66DC</code></p>
-      <p><a href={base + '/setup-repo.sh'}>setup-repo.sh ↓</a> · <a href={repo + '/releases'}><T zh="所有发行版" en="All releases"/> ↗</a></p>
+      <p><a href={repo + '/releases'}><T zh="所有发行版" en="All releases"/> ↗</a></p>
     </section>
     <section id="keys">
       <div>
