@@ -16,11 +16,26 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v5
         with:
           pattern: Pluma-*
           merge-multiple: true
           path: packages
+      - name: Build Linux packages
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y rpm dpkg-dev desktop-file-utils libgtk-4-1 libsoup-3.0-0
+          bash .github/scripts/package-linux.sh "$TAG"
+      - name: Sign RPM and checksums
+        env:
+          PRIVATE_KEY: ${{ secrets.REPOSITORY_GPG_PRIVATE_KEY }}
+          PASSPHRASE: ${{ secrets.REPOSITORY_GPG_PASSPHRASE }}
+        run: bash .github/scripts/sign-rpm.sh
       - name: Create draft with checksums
         working-directory: packages
         env:
@@ -28,5 +43,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          sha256sum Pluma-* > SHA256SUMS
-          gh release create "$TAG" --verify-tag --draft --generate-notes --title "Pluma $TAG" Pluma-* SHA256SUMS
+          gh release create "$TAG" --verify-tag --draft --generate-notes --title "Pluma $TAG" Pluma-* pluma-ink* SHA256SUMS SHA256SUMS.asc
