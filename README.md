@@ -96,7 +96,7 @@ Press F1 or open Settings → Shortcuts. Select a command and press a new combin
 
 Supported extensions include `.txt`, `.md`, `.markdown`, `.log`, `.ini`, `.cfg`, `.json`, `.yaml`, `.yml`, `.csv`. Choose Plumora in Settings → Apps → Default apps. Run `.\dist\associations.ps1 -Unregister` from the original location before moving or deleting the app.
 
-**Building setup** Use Visual Studio x64 and the .NET 8 runtime. CMake fetches pinned installer components from [HuxerUI PR #259](https://github.com/HuxerUI/HuxerUI/pull/259) and verifies WiX 5.0.2. Release builds take the version from the tag. The Burn wizard checks for running copies in the installed location before applying the MSI.
+**Building setup** Use Visual Studio x64 and the .NET 8 runtime. CMake fetches pinned installer components from [HuxerUI PR #259](https://github.com/HuxerUI/HuxerUI/pull/259) and verifies WiX 5.0.2. Release builds take the version from the tag. The Burn wizard checks for running copies in the installed location before applying the MSI. The [Ink wizard](platform/windows/setup/app.cpp) uses a custom title bar with the version number and follows the system theme during installation, updates, repairs and removal.
 
 ```powershell
 cmake -S . -B build -A x64 -DPLUMORA_WINDOWS_SETUP=ON

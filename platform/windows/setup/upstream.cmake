@@ -24,8 +24,6 @@ plumora_setup_source("${package}/Bundle.wxs.in"
     de94aabeebcc8cc6bb6590e1e81aa7471b773e6df9eb88faf06fc40b5ae61fa2)
 plumora_setup_source("${package}/Package.wxs.in"
     52f0ce35cacc8adbd40b9ade1463aa2ef0614e5b5d5cd54927574d7320161930)
-plumora_setup_source("${package}/src/app.cpp"
-    5eb2272e71201469f256ba72c73b9bc8281026c3c255e2f03c2af480e0ce811d)
 plumora_setup_source("${package}/resources/strings/common.properties"
     9063598b783ad59e46b73f4caff8f0c0a8447c10899c9f9692b90c335cb26cd5)
 plumora_setup_source("${package}/resources/strings-zh/common.properties"

@@ -9,7 +9,7 @@ set(out "${CMAKE_CURRENT_BINARY_DIR}")
 set(shell "${huxerui_SOURCE_DIR}/tools/huxerui_cli/templates/platform/windows/app")
 configure_file("${PROJECT_SOURCE_DIR}/assets/plumora.ico" app.ico COPYONLY)
 configure_file("${shell}/app.manifest" setup.manifest @ONLY)
-foreach(file IN ITEMS src/app.cpp resources/strings/common.properties resources/strings-zh/common.properties)
+foreach(file IN ITEMS resources/strings/common.properties resources/strings-zh/common.properties)
     configure_file("${sdk}/${package}/${file}" "${file}" @ONLY)
 endforeach()
 configure_file("${sdk}/${package}/Bundle.wxs.in" Bundle.wxs @ONLY)
@@ -33,9 +33,12 @@ if(NOT HUXERUI_WIX_ROOT)
 endif()
 set(HUXERUI_PACKAGE ON)
 huxerui_add_windows_installer(PlumoraInstaller
-    SOURCES "${shell}/package/src/main.cpp" "${out}/src/app.cpp" ../plumora.rc "${out}/setup.manifest"
+    SOURCES "${shell}/package/src/main.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app.cpp" ../plumora.rc "${out}/setup.manifest"
     RESOURCE_NAMESPACE installer RESOURCES "${out}/resources"
     INTEGRATION_OUTPUT "${out}/$<CONFIG>/installer.json")
+huxerui_use_library(PlumoraInstaller TARGET Ink::Ink)
+target_compile_definitions(PlumoraInstaller PRIVATE PLUMORA_SETUP_VERSION="${PROJECT_VERSION}")
+target_include_directories(PlumoraInstaller PRIVATE "${PROJECT_SOURCE_DIR}/src")
 set_target_properties(PlumoraInstaller PROPERTIES OUTPUT_NAME "Plumora-Installer")
 target_include_directories(PlumoraInstaller BEFORE PRIVATE
     "${sdk}/include" "${huxerui_SOURCE_DIR}/platform/windows" .. "${PROJECT_SOURCE_DIR}/assets")

@@ -8,6 +8,7 @@
 #include "markdown.h"
 #include "tab_book.h"
 #include "desktop.h"
+#include "brand.h"
 #include "preferences.h"
 #include <plumora_ui_resources.h>
 
@@ -778,19 +779,6 @@ struct Workspace {
   }
 };
 
-View Brand(const ThemeSpec& theme) {
-  return Canvas([c = theme.colors](PaintContext& paint, Size) {
-    Path feather;
-    feather.MoveTo({2, 26}).CubicTo({6, 18}, {14, 10}, {22, 4})
-        .CubicTo({16, 7}, {10, 12}, {6, 18}).CubicTo({7, 8}, {15, 3}, {27, 1})
-        .QuadraticTo({26, 5}, {24, 8}).LineTo({18, 11}).LineTo({23, 10})
-        .QuadraticTo({21, 13}, {18, 14}).LineTo({12, 16}).LineTo({17, 16})
-        .QuadraticTo({14, 19}, {8, 20}).LineTo({3, 27}).Close();
-    paint.FillPath(std::move(feather), c.primary);
-    paint.DrawRect({19, 19, 6, 7}, c.secondary, 1.0F);
-  }).With(Frame{.width = 28.0F, .height = 28.0F});
-}
-
 View Tool(ImageVariant image, StringVariant label, std::function<void()> action) {
   return IconButton(image, label).OnClick(std::move(action))
       .With(Background(Color::Transparent()), Tooltip(label));
@@ -1411,7 +1399,7 @@ View TabStrip(Workspace w) {
 #else
   // Native controls reserve their own insets, including the left-hand macOS controls.
   return WindowTitleBar {
-    Brand(theme),
+    plumora::Brand(theme),
     std::move(target).With(Grow()),
     Row{}.With(Frame{.width = 64.0F, .height = 44.0F}, WindowDragRegion{}),
   }.With(Spacing(10), Padding(EdgeInsets::Symmetric(12, 0)), Background(bar_color));
@@ -1606,7 +1594,7 @@ View SettingsPage(Workspace w, Options options, std::function<void()> help) {
     }),
     Divider(), section(msg::about),
     Row {
-      Brand(UseTheme()),
+      plumora::Brand(UseTheme()),
       Column {
         Text("Plumora  ·  " + w.tr(msg::version, PLUMORA_VERSION)).Style({Font::System(16), c.primary}),
         Text("© 2026 FarnaHerry  ·  MIT").Style({Font::System(13), c.on_surface_variant}),

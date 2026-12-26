@@ -96,7 +96,7 @@ cmake --install build --config Release --component Plumora --prefix dist
 
 支持 `.txt`, `.md`, `.markdown`, `.log`, `.ini`, `.cfg`, `.json`, `.yaml`, `.yml`, `.csv`。可在「设置 → 应用 → 默认应用」选用 Plumora。移动或删除前用原路径运行 `.\dist\associations.ps1 -Unregister`。
 
-**构建安装包** 使用 Visual Studio x64 和 .NET 8 运行时。CMake 会获取 [HuxerUI PR #259](https://github.com/HuxerUI/HuxerUI/pull/259) 中固定版本的安装组件，并校验 WiX 5.0.2。Release 从标签读取版本号，安装向导在执行 MSI 之前检查已安装目录中运行的 Plumora。
+**构建安装包** 使用 Visual Studio x64 和 .NET 8 运行时。CMake 会获取 [HuxerUI PR #259](https://github.com/HuxerUI/HuxerUI/pull/259) 中固定版本的安装组件，并校验 WiX 5.0.2。Release 从标签读取版本号，安装向导在执行 MSI 之前检查已安装目录中运行的 Plumora。安装、更新、修复和卸载界面共用 [Ink 安装向导](platform/windows/setup/app.cpp)，自定义标题栏显示版本号，配色跟随系统。
 
 ```powershell
 cmake -S . -B build -A x64 -DPLUMORA_WINDOWS_SETUP=ON

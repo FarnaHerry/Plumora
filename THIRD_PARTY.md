@@ -11,3 +11,29 @@ Plumora's MIT license covers original contributions to this repository. The foll
 | [Lib-CodeEditor](https://github.com/HuxerUI/Lib-CodeEditor) | c387116 | [Component license pending](https://github.com/HuxerUI/Lib-CodeEditor/blob/c387116929b67cdef6a0b8ceecbbc006ff6169de/README.md#license) |
 
 The focus patch adds an optional focus handle to Lib-CodeEditor. Its surrounding context comes from the pinned upstream revision. Check upstream permission before distributing compiled packages. The Release workflow prepares a draft for review.
+
+## Windows installer interface
+
+[Plumora’s installer](platform/windows/setup/app.cpp) adapts the [HuxerUI Windows installer template](https://github.com/HuxerUI/HuxerUI/blob/39ae74ed442b5d3c028bef4e77e5ca01f702528f/tools/huxerui_cli/templates/platform/windows/app/package/src/app.cpp) under the following license.
+
+MIT License
+
+Copyright (c) 2026 HuxerUI
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

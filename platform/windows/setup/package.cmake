@@ -15,6 +15,12 @@ run("${CMAKE_COMMAND}" --install "${build}" --config "${config}"
     --component Plumora --prefix "${stage}/app")
 run("${CMAKE_COMMAND}" --install "${build}" --config "${config}"
     --component "${component}" --prefix "${stage}/installer")
+get_filename_component(installer_name "${bootstrapper}" NAME_WE)
+foreach(icon IN ITEMS bamboo check folder)
+    if(NOT EXISTS "${stage}/installer/${installer_name}.resources/huxerui/ink/images/${icon}.huxv")
+        message(FATAL_ERROR "Missing Ink installer icon ${icon}")
+    endif()
+endforeach()
 run("${CMAKE_COMMAND}" "-DHUXERUI_WIX_PAYLOAD_DIRECTORY=${stage}/installer"
     "-DHUXERUI_WIX_PAYLOAD_EXECUTABLE=${bootstrapper}"
     "-DHUXERUI_WIX_PAYLOAD_OUTPUT=${stage}/payloads.wxs" -P "${payloads}")
