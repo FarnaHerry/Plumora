@@ -63,13 +63,23 @@ To reuse local HuxerUI 0.9.5 sources from mcpp, configure with `-DFETCHCONTENT_S
 
 ## Desktop integration
 
-**Windows** Run `build/Release/Plumora.exe` after a Visual Studio build, or launch `dist/Plumora.exe`. Keep `Plumora.resources` beside it. The following command adds the staged app to Open With for the current user and preserves existing defaults.
+**Windows installer** Run `Plumora-windows-x64-Setup.exe` to choose the destination and optionally create a desktop shortcut. Setup adds a Start menu entry and an Open With candidate. Run it again to repair or uninstall. Save your work before upgrading. The registration script below is for portable builds.
+
+**Windows portable** Run `build/Release/Plumora.exe` after a Visual Studio build, or launch `dist/Plumora.exe`. Keep `Plumora.resources` beside it. The following command adds the staged app to Open With for the current user and preserves existing defaults.
 
 ```powershell
 .\dist\associations.ps1
 ```
 
 Supported extensions include `.txt`, `.md`, `.markdown`, `.log`, `.ini`, `.cfg`, `.json`, `.yaml`, `.yml`, `.csv`. Choose Plumora in Settings → Apps → Default apps. Run `.\dist\associations.ps1 -Unregister` from the original location before moving or deleting the app.
+
+**Building setup** Use Visual Studio x64 and the .NET 8 runtime. CMake fetches pinned installer components from [HuxerUI PR #259](https://github.com/HuxerUI/HuxerUI/pull/259) and verifies WiX 5.0.2. Release builds take the version from the tag. The Burn wizard checks for running copies in the installed location before applying the MSI.
+
+```powershell
+cmake -S . -B build -A x64 -DPLUMORA_WINDOWS_SETUP=ON
+cmake --build build --config Release --target PlumoraSetup --parallel 3
+# build/Plumora-windows-x64-Setup.exe
+```
 
 **Linux** Use `~/.local` as the install prefix, include `~/.local/bin` in the desktop session’s PATH and run `update-desktop-database ~/.local/share/applications`.
 
@@ -88,7 +98,7 @@ Plumora uses CMake, HuxerUI 0.9.5, Ink and Lib-CodeEditor. A [focus patch](cmake
 
 [CI](.github/workflows/ci.yml) checks Windows, Linux and Android. [Apple builds](.github/workflows/apple.yml) run independently on version tags, Apple configuration changes and manual dispatches. Their queues and failures do not block CI or releases.
 
-Pushing `vX.Y.Z` runs [Release](.github/workflows/release.yml) to draft desktop archives, DEB, signed RPM and signed SHA256SUMS. When the draft is published, [Pages](.github/workflows/pages.yml) verifies stable release signatures and package metadata and rebuilds the APT and DNF indexes. Apple test artifacts are available separately in Actions.
+Pushing `vX.Y.Z` runs [Release](.github/workflows/release.yml) to draft the Windows installer, desktop archives, DEB, signed RPM and signed SHA256SUMS. When the draft is published, [Pages](.github/workflows/pages.yml) verifies stable release signatures and package metadata and rebuilds the APT and DNF indexes. Apple test artifacts are available separately in Actions.
 
 The Astro website defaults to system appearance and language, with light, dark, Simplified Chinese and English overrides. Preview with `npm ci --prefix docs` and `npm run dev --prefix docs`.
 

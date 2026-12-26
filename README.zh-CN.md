@@ -63,13 +63,23 @@ cmake --install build --config Release --component Plumora --prefix dist
 
 ## 桌面集成
 
-**Windows** 在 Visual Studio 构建后运行 `build/Release/Plumora.exe`，或从安装目录启动 `dist/Plumora.exe`。移动程序时请保留同级的 `Plumora.resources`。下面的命令将安装目录里的程序加入当前用户的「打开方式」，并保留现有默认应用。
+**Windows 安装版** 使用 `Plumora-windows-x64-Setup.exe`。安装向导支持选择安装位置和桌面快捷方式，自动添加开始菜单项和「打开方式」候选项。再次运行可修复或卸载。升级前请保存文档。安装版无需运行下方的便携版注册脚本。
+
+**Windows 便携版** 在 Visual Studio 构建后运行 `build/Release/Plumora.exe`，或从安装目录启动 `dist/Plumora.exe`。移动程序时请保留同级的 `Plumora.resources`。下面的命令将安装目录里的程序加入当前用户的「打开方式」，并保留现有默认应用。
 
 ```powershell
 .\dist\associations.ps1
 ```
 
 支持 `.txt`, `.md`, `.markdown`, `.log`, `.ini`, `.cfg`, `.json`, `.yaml`, `.yml`, `.csv`。可在「设置 → 应用 → 默认应用」选用 Plumora。移动或删除前用原路径运行 `.\dist\associations.ps1 -Unregister`。
+
+**构建安装包** 使用 Visual Studio x64 和 .NET 8 运行时。CMake 会获取 [HuxerUI PR #259](https://github.com/HuxerUI/HuxerUI/pull/259) 中固定版本的安装组件，并校验 WiX 5.0.2。Release 从标签读取版本号，安装向导在执行 MSI 之前检查已安装目录中运行的 Plumora。
+
+```powershell
+cmake -S . -B build -A x64 -DPLUMORA_WINDOWS_SETUP=ON
+cmake --build build --config Release --target PlumoraSetup --parallel 3
+# build/Plumora-windows-x64-Setup.exe
+```
 
 **Linux** 将安装前缀改为 `~/.local`，确保桌面会话的 PATH 包含 `~/.local/bin`，然后运行 `update-desktop-database ~/.local/share/applications`。
 
@@ -88,7 +98,7 @@ cmake --install build --config Release --component Plumora --prefix dist
 
 [CI](.github/workflows/ci.yml) 检查 Windows、Linux 和 Android。[Apple 工作流](.github/workflows/apple.yml) 在版本标签、Apple 平台配置变更或手动触发时独立运行。macOS 和 iOS 的排队、失败都不阻塞主流程。
 
-推送 `vX.Y.Z` 标签会触发 [Release](.github/workflows/release.yml)，生成桌面压缩包、DEB、已签名 RPM，以及附带签名的 SHA256SUMS。发布草稿转为正式版后，[Pages](.github/workflows/pages.yml) 校验稳定版签名和包信息，重建 APT 和 DNF 索引。Apple 的测试产物可单独在 Actions 中下载。
+推送 `vX.Y.Z` 标签会触发 [Release](.github/workflows/release.yml)，生成 Windows 安装包、桌面压缩包、DEB、已签名 RPM，以及附带签名的 SHA256SUMS。发布草稿转为正式版后，[Pages](.github/workflows/pages.yml) 校验稳定版签名和包信息，重建 APT 和 DNF 索引。Apple 的测试产物可单独在 Actions 中下载。
 
 网站使用 Astro。运行 `npm ci --prefix docs` 和 `npm run dev --prefix docs` 预览。主题与语言默认跟随系统，可分别指定浅色、深色以及简体中文、英文。
 
