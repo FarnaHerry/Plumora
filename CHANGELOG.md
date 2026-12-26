@@ -5,6 +5,7 @@
 ### 中文
 
 - 桌面端现在可从标签页旁的整段空白处拖动窗口，仍支持拖入其他窗口的标签页。
+- 图标按钮的悬停、按下和焦点反馈，以及标签页和拖拽预览均采用圆角。
 - 桌面和移动端工具栏新增 Markdown 正文、H1–H6、加粗、斜体、删除线、列表及引用。直接编辑源文本，窄窗口下可从下拉菜单访问。
 - Android ARM64 发布包改用固定的正式签名，文件名为 `Plumora-v0.1.4-android-arm64.APK`。日常 CI 仍提供调试签名的测试包。
 - 从 v0.1.3 或更早的调试版迁移时，请先将文档备份到应用外，再卸载旧版并安装正式版。后续使用同一正式签名的更新可直接覆盖安装。
@@ -12,6 +13,7 @@
 ### English
 
 - Drag the window from the entire empty area beside the desktop tabs. It still accepts tabs from other windows.
+- Icon buttons now have rounded hover, press and focus indicators. Tabs and their drag previews also have rounded corners.
 - Desktop and mobile toolbars now edit Markdown source with Body, H1–H6, bold, italic, strikethrough, lists and quotes. Narrow windows group these actions in a dropdown.
 - Android ARM64 releases now use a persistent release signing key. Download `Plumora-v0.1.4-android-arm64.APK` for installation. Regular CI builds retain debug signing.
 - To switch from a debug build such as v0.1.3, back up documents outside the app and uninstall the old build first. Future releases signed with the same key support in-place updates.

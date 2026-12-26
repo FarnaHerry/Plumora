@@ -27,6 +27,9 @@ using plumora::Preferences;
 
 namespace {
 
+constexpr float tool_radius = 8.0F;
+constexpr float tab_radius = 10.0F;
+
 const WindowOptions window_options{
     .title = "Plumora",
 #ifndef PLUMORA_MOBILE
@@ -799,7 +802,7 @@ View DraggableLabel(View label, TabDrag drag, const std::string& name, ColorSche
     return Text(name).Style({Font::System(14), colors.on_surface})
         .LineLimit(1).Overflow(TextOverflow::MiddleEllipsis)
         .With(Frame{.max_width = 220.0F}, Padding(10), Background(colors.surface_container_high),
-              Border::Bottom(colors.secondary, 2));
+              CornerRadius(tab_radius), Border::Bottom(colors.secondary, 2));
   };
   DragGesture gesture;
 #ifdef PLUMORA_MOBILE
@@ -867,6 +870,7 @@ View TabStrip(Workspace w) {
                       .Align(TextAlign::Center).VerticalAlign(TextVerticalAlign::Center)
                       .With(Frame{.width = 40.0F, .height = 40.0F}).OnClick([w, i] { w.Select(i); })),
     }.With(center, Frame{.width = width, .height = 42.0F},
+           CornerRadius(tab_radius),
            Background(hot ? c.surface_container_high : selected ? c.background : Color::Transparent()),
            Border(c.secondary, EdgeInsets{.right = after ? 3.0F : 0.0F, .bottom = selected ? 2.0F : 0.0F,
                                          .left = before ? 3.0F : 0.0F}),
@@ -1101,7 +1105,7 @@ View MarkdownTools(Workspace w, bool compact) {
     Image(plumora_ui::images::md_arrow).Fit(ImageFit::Contain).Tint(c.on_surface)
         .With(Frame{.width = 16.0F, .height = 16.0F}),
   }.With(anchor, CrossAlign(CrossAxisAlignment::Center), Frame{.height = 36.0F},
-         Padding(EdgeInsets::Symmetric(5, 0)), Tooltip(msg::md_format),
+         Padding(EdgeInsets::Symmetric(5, 0)), CornerRadius(tool_radius), Tooltip(msg::md_format),
          PointerCursor(PointerCursorKind::Hand), Focusable{}, PreventFocusChange{},
          Semantics{.role = SemanticRole::Button, .label = msg::md_format, .value = label},
          Indication{.hover = IndicationLayer{.fill = c.surface_container_high,
@@ -1456,12 +1460,15 @@ View Notebook(State<Book> book) {
     });
 #endif
   if (overlay || w.focus_mode) body = std::move(body).On<ViewEvents::BackRequested>([back] { back(); });
-  return Column {
+  // IconButton derives its hover and press clip from the theme's normal surface.
+  auto buttons = UseEnvironment<IconButtonStyle>();
+  buttons.normal.corner_radii = CornerRadii{tool_radius};
+  return ProvideEnvironment(std::move(buttons), Column {
 #ifndef PLUMORA_MOBILE
     TabStrip(w),
 #endif
     IndexedPages({std::move(body), SettingsPage(w, options, help)}, w.settings ? 1 : 0).With(Grow()),
-  }.With(stretch, Background(c.background));
+  }.With(stretch, Background(c.background)));
 }
 
 void InstallActivationHandler(ApplicationContext& context) {
