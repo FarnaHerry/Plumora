@@ -7,7 +7,10 @@
 Plumora 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本。它采用 [Ink](https://github.com/FarnaHerry/HuxerUI-Ink) 的宣纸底色、墨色笔触和朱砂印。
 
 - 从文件选择器或系统一次打开多个文件。每个标签页单独保留光标、撤销历史和未保存的文字。
-- 文件名旁的圆点表示有未保存的修改。关闭标签页或退出前，Plumora 会提示确认。
+- 「文件 → 最近打开的文件」最多保留 8 项。清空列表不会删除原文件。只获得临时访问权限的文件仅在本次会话中保留。
+- 查找面板浮在编辑区上方，展开后可单次替换、全部替换，或将面板切换到编辑区下方。点击状态栏行列信息可跳转到指定行。
+- 「查看 → 专注模式」隐藏标签、工具栏和状态栏。触屏设备可点击标题栏的退出按钮返回。
+- 文件名旁的圆点表示有未保存的修改。关闭最后一个标签页时，可选择「关闭软件」或「取消」。若有未保存的内容，同一窗口会提示丢弃风险。
 - 桌面端的标签页位于标题栏内。下方的工具栏提供撤销、重做、打开、保存和查找。macOS 上的「文件」「编辑」「查看」位于系统菜单栏。
 - 状态栏按窗口宽度显示行列、选中字符数、总字符数、缩放比例、换行符和编码。可在「查看」或设置页中开关。
 - 每个标签页独立缩放。设置中的字号决定所有标签页的基础字号。
@@ -40,7 +43,7 @@ Plumora 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本
 git clone https://github.com/FarnaHerry/Plumora.git
 cd Plumora
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release --target Plumora text_file_tests tab_tests preferences_tests --parallel 4
+cmake --build build --config Release --target Plumora text_file_tests tab_tests preferences_tests navigation_tests --parallel 4
 ctest --test-dir build -C Release --output-on-failure
 cmake --install build --config Release --component Plumora --prefix dist
 ```
@@ -57,11 +60,13 @@ cmake --install build --config Release --component Plumora --prefix dist
 | 前八页 / 最后一页 | Ctrl+1…8 / Ctrl+9 | ⌘1…8 / ⌘9 |
 | 打开多个文件 | Ctrl+O | ⌘O |
 | 保存 / 另存为 | Ctrl+S / Ctrl+Shift+S | ⌘S / ⌘Shift+S |
-| 查找和替换 | Ctrl+F / Ctrl+H | ⌘F / ⌘H |
+| 查找 / 替换 | Ctrl+F / Ctrl+H | ⌘F / ⌘H |
+| 跳转到指定行 | Ctrl+G | ⌘G |
+| 专注模式 | F8 | F8 |
 | 撤销 / 重做 | Ctrl+Z / Ctrl+Y | ⌘Z / ⌘Shift+Z |
 | 全屏 | F11 | F11 |
 | 打开或关闭设置 | Ctrl+, | ⌘, |
-| 返回编辑器或收起查找 | Esc | Esc |
+| 收起面板、返回编辑器或退出专注模式 | Esc | Esc |
 | 放大 / 缩小 / 重置当前页缩放 | Ctrl++ / Ctrl+− / Ctrl+0 | ⌘+ / ⌘− / ⌘0 |
 | 快捷键帮助 | F1 | F1 |
 
@@ -93,7 +98,7 @@ cmake --build build --config Release --target PlumoraSetup --parallel 3
 
 移动端使用安全区布局和紧凑工具栏。点击当前标签的叉号关闭该页，点击齿轮打开与桌面端相同的设置页。工具栏左侧菜单包含「文件」「编辑」「查看」三组命令。以下产物用于测试，不包含商店签名。
 
-- **Android ARM64** · 在 Linux 上准备 JDK 17、Gradle 8.13、Ninja、Android SDK 36 和 NDK 29.0.14206865。设置 `ANDROID_HOME` 后从仓库根目录运行 `bash platform/android/build.sh` → `build-android/Plumora-android-arm64-debug.apk`.
+- **Android ARM64** · 在 Linux 上准备 JDK 17、Gradle 8.13、Ninja、Android SDK 36 和 NDK 29.0.14206865。设置 `ANDROID_HOME` 后从仓库根目录运行 `bash platform/android/build.sh` → `build-android/Plumora-android-arm64-debug.APK`.
 - **iOS Simulator ARM64** · 在搭载 Apple 芯片的 Mac 上选择 Xcode 26，运行 `bash platform/ios/build.sh` → `build-ios/Plumora.app`. `xcrun simctl install booted build-ios/Plumora.app` · `xcrun simctl launch booted dev.farna.plumora`.
 
 ## 开发与发布

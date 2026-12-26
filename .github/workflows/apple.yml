@@ -37,7 +37,7 @@ jobs:
         if: matrix.platform == 'macos-arm64'
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
-          cmake --build build --target Plumora text_file_tests tab_tests preferences_tests --parallel 3
+          cmake --build build --target Plumora text_file_tests tab_tests preferences_tests navigation_tests --parallel 3
           ctest --test-dir build --output-on-failure --no-tests=error
           cmake --install build --component Plumora --prefix dist
           plutil -lint dist/Plumora.app/Contents/Info.plist

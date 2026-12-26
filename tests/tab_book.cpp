@@ -25,9 +25,10 @@ int main() {
   tabs.Select(0);
   tabs.Close(middle);
   if (tabs.Current() != last || tabs.pages.size() != 1) return 4;
+  last->text = "preserve";
   tabs.Close(last);
   tabs.Select(9);
-  if (tabs.pages.size() != 1 || tabs.Current()->id != 4 || !tabs.Current()->text.empty()) return 5;
+  if (tabs.pages.size() != 1 || tabs.Current() != last || last->text != "preserve") return 5;
   tabs.Close(middle);
-  if (tabs.Current()->id != 4) return 6;
+  if (tabs.Current() != last) return 6;
 }

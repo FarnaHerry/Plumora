@@ -3,6 +3,7 @@
 #include <ink/ink.h>
 
 #include "text_file.h"
+#include "navigation.h"
 #include "tab_book.h"
 #include "desktop.h"
 #include "preferences.h"
@@ -11,6 +12,7 @@
 #include <chrono>
 #include <cmath>
 #include <functional>
+#include <map>
 #include <memory>
 #include <utility>
 
@@ -37,6 +39,9 @@ struct DocumentState {
   std::optional<FileReference> target;
   std::string name;
   bool has_bom = false;
+  std::optional<File> local; // Windows/Linux files reopened without a picker.
+
+  std::optional<File> Path() const { return target ? target->AsFile() : local; }
 };
 
 struct Tab {
@@ -51,14 +56,15 @@ struct Tab {
   State<DocumentState> file;
   State<bool> dirty{false};
   State<ce::TextPosition> caret{ce::TextPosition{}};
-  std::size_t revision = 0;
+  State<std::size_t> revision{0};
+  std::string recent_key;
 
   explicit Tab(std::size_t id, plumora::TextFile content = {}, std::optional<FileReference> target = {})
       : id(id), stats(plumora::TextStats(content.text)), document(std::move(content.text)),
         file(DocumentState{target, target ? target->Name() : "", content.has_bom}) {}
 
   void Changed(const ce::TextChangedEvent& event) {
-    ++revision;
+    revision = revision.Get() + 1;
     dirty = true;
     auto next = stats.Get();
     bool valid = !event.changes.empty();
@@ -97,7 +103,70 @@ struct Strings {
   }
 };
 
+// Desktop pickers return paths on Windows/Linux. Apple bookmarks and Android
+// document grants must be restored through the provider, never from display names.
+struct History {
+  State<plumora::RecentFiles> list{plumora::RecentFiles{}};
+  std::map<std::string, FileReference> temporary;
+  File index;
+
+  explicit History(const File& data) : index(data.Child("recent.txt")) {
+    auto saved = index.ReadString();
+    if (saved.Succeeded()) list = plumora::RecentFiles::Decode(saved.Value());
+  }
+
+  void Save(plumora::RecentFiles next) {
+    list = next;
+    const auto staging = index.Parent()->Child("recent.tmp");
+    if (!staging.WriteString(next.Encode()) || !staging.MoveTo(index, true)) {
+      staging.Delete();
+      if (next.entries.empty()) index.Delete();
+    }
+  }
+
+  Task<void> Forget(plumora::RecentFile entry) {
+    temporary.erase(entry.key);
+#if defined(__APPLE__) || defined(PLUMORA_MOBILE)
+    (void)co_await FileReference::ForgetAsync("recent-" + entry.key);
+#endif
+    co_return;
+  }
+
+  Task<void> Remember(Book::Ptr tab) {
+    const auto info = tab->file.Get();
+    const auto path = info.Path();
+    if ((!path && !info.target) || info.name.empty()) co_return;
+    auto next = list.Get();
+    auto key = tab->recent_key;
+    if (path) {
+      for (const auto& e : next.entries)
+        if (e.location == path->Path()) key = e.key;
+    }
+    if (key.empty()) {
+      const auto now = std::chrono::system_clock::now().time_since_epoch().count();
+      key = std::to_string(now);
+    }
+    plumora::RecentFile entry{key, path ? path->Path() : info.name};
+#if defined(__APPLE__) || defined(PLUMORA_MOBILE)
+    if (!info.target) co_return;
+    auto result = co_await info.target->RememberAsync("recent-" + key);
+    entry.persistent = result.Succeeded();
+    if (!entry.persistent) temporary.insert_or_assign(key, *info.target);
+    else temporary.erase(key);
+#else
+    if (!path) co_return;
+#endif
+    tab->recent_key = key;
+    auto evicted = next.Touch(entry);
+    Save(std::move(next));
+    if (evicted) co_await Forget(*evicted);
+  }
+};
+
+enum class Panel { None, Find, Replace, Line };
+
 struct Session {
+  std::shared_ptr<History> history;
   State<Preferences> preferences{Preferences{}};
   State<Book> book{[] { Book initial; initial.Add(); return initial; }()};
   std::vector<FileReference> files;
@@ -115,7 +184,14 @@ struct Workspace {
   State<Book> book;
   State<bool> busy;
   State<bool> confirming;
-  State<bool> searching;
+  State<Panel> panel;
+  State<std::size_t> panel_request;
+  State<bool> panel_bottom;
+  State<bool> focus_mode;
+  WindowHandle window;
+  ApplicationHandle app;
+  std::shared_ptr<History> history;
+  State<bool> allow_close;
   State<bool> settings;
   TaskScope tasks;
   std::shared_ptr<FilePicker> picker;
@@ -126,15 +202,35 @@ struct Workspace {
 
   Book::Ptr Active() const { return book->Current(); }
 
-  void DismissSearch() const {
-    if (searching) Active()->editor.ClearSearch();
-    searching = false;
+  bool Searching() const { return panel.Get() == Panel::Find || panel.Get() == Panel::Replace; }
+
+  void DismissPanel() const {
+    if (Searching()) Active()->editor.ClearSearch();
+    panel = Panel::None;
+    panel_bottom = false;
+  }
+
+  void Show(Panel type) const {
+    if (confirming) return;
+    settings = false;
+    if (type == Panel::Line) DismissPanel();
+    else if (!Searching()) panel_bottom = window.ClientSize().width < 500;
+    panel = type;
+    panel_request = panel_request.Get() + 1;
+  }
+
+  void FocusMode() const {
+    if (confirming) return;
+    settings = false;
+    DismissPanel();
+    focus_mode = !focus_mode;
+    Active()->Focus();
   }
 
   void Select(std::size_t index) const {
     if (confirming || index >= book->pages.size()) return;
     settings = false;
-    DismissSearch();
+    DismissPanel();
     book.Update([index](Book& tabs) { tabs.Select(index); });
     Active()->Focus();
   }
@@ -142,35 +238,95 @@ struct Workspace {
   void Cycle(bool backwards) const {
     if (confirming) return;
     settings = false;
-    DismissSearch();
+    DismissPanel();
     book.Update([backwards](Book& tabs) { tabs.Cycle(backwards); });
   }
 
   void New() const {
     if (confirming) return;
     settings = false;
-    DismissSearch();
+    DismissPanel();
     book.Update([](Book& tabs) { tabs.Add(); });
   }
 
-  void Confirm(StringVariant message, std::function<void()> proceed) const {
+  void Confirm(StringVariant message, std::function<void()> proceed, bool last = false) const {
     if (confirming || busy) return;
     confirming = true;
-    dialog.Show(msg::discard_title, std::move(message), msg::discard, msg::keep_editing,
+    dialog.Show(last ? msg::exit_title : msg::discard_title, std::move(message),
+        last ? msg::exit_app : msg::discard, last ? msg::cancel : msg::keep_editing,
         [flag = confirming, proceed] { flag = false; proceed(); },
         [flag = confirming] { flag = false; },
         DialogOptions{.dismiss_on_outside_press = false, .dismiss_on_cancel = false});
   }
 
+  void Exit() const {
+    // A host can decline the request. Keep the document and its dirty flag intact.
+    allow_close = true;
+#ifdef __ANDROID__
+    // The Android host finishes its activities during application shutdown.
+    app.Quit();
+#else
+    window.Close();
+#endif
+    allow_close = false;
+  }
+
   void Close(Book::Ptr tab) const {
     if (confirming || busy) return;
+    if (book->pages.size() == 1 && tab == Active()) {
+      Confirm(tab->dirty ? tr(msg::last_unsaved, tr.Name(*tab)) : tr(msg::last_tab),
+              [w = *this] { w.Exit(); }, true);
+      return;
+    }
     auto close = [w = *this, tab] {
-      if (w.Active() == tab) w.DismissSearch();
+      if (w.Active() == tab) w.DismissPanel();
       w.book.Update([tab](Book& tabs) { tabs.Close(tab); });
-      if (!w.searching) w.Active()->Focus();
+      if (w.panel.Get() == Panel::None) w.Active()->Focus();
     };
     if (tab->dirty) Confirm(tr(msg::unsaved_tab, tr.Name(*tab)), close);
     else close();
+  }
+
+  Task<bool> Load(DocumentState info, std::string key = {}) const {
+    const auto path = info.Path();
+    const auto& pages = book->pages;
+    auto existing = std::find_if(pages.begin(), pages.end(), [&](const auto& page) {
+      return (!key.empty() && page->recent_key == key) || (path && path == page->file->Path());
+    });
+    if (existing != pages.end()) {
+      Select(static_cast<std::size_t>(existing - pages.begin()));
+      co_await history->Remember(Active());
+      co_return true;
+    }
+    auto read = info.target ? info.target->ReadBytesAsync() : info.local->ReadBytesAsync();
+    auto data = co_await std::move(read);
+    if (!data.Succeeded()) {
+      if (key.empty()) toast.Show(msg::read_failed);
+      co_return false;
+    }
+    const auto& bytes = data.Value();
+    auto decoded = plumora::Decode(bytes.empty() ? std::string_view{} :
+        std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size()));
+    if (!decoded) {
+      toast.Show(msg::invalid_text);
+      co_return true;
+    }
+    settings = false;
+    DismissPanel();
+    book.Update([&](Book& tabs) {
+      auto first = tabs.Current();
+      if (tabs.pages.size() == 1 && first->id == 1 && first->file->name.empty() && !first->revision)
+        tabs.pages.clear();
+      tabs.Add(std::move(*decoded), info.target);
+      auto tab = tabs.Current();
+      if (info.local) {
+        info.has_bom = tab->file->has_bom;
+        tab->file = info;
+      }
+      tab->recent_key = key;
+    });
+    co_await history->Remember(Active());
+    co_return true;
   }
 
   void Open(std::vector<FileReference> requested = {}) const {
@@ -180,40 +336,67 @@ struct Workspace {
       auto files = requested;
       if (files.empty()) files = co_await w.picker->OpenFilesAsync();
       for (const auto& source : files) {
-        const auto path = source.AsFile();
-        const auto& pages = w.book->pages;
-        auto existing = std::find_if(pages.begin(), pages.end(), [&](const auto& page) {
-          const auto& target = page->file->target;
-          return path && target && path == target->AsFile();
-        });
-        if (existing != pages.end()) {
-          w.Select(static_cast<std::size_t>(existing - pages.begin()));
-          continue;
-        }
-        auto data = co_await source.ReadBytesAsync();
-        if (!data.Succeeded()) {
-          w.toast.Show(msg::read_failed);
-          continue;
-        }
-        const auto& bytes = data.Value();
-        auto decoded = plumora::Decode(bytes.empty() ? std::string_view{} :
-            std::string_view(reinterpret_cast<const char*>(bytes.data()), bytes.size()));
-        if (!decoded) {
-          w.toast.Show(msg::invalid_text);
-          continue;
-        }
-        w.settings = false;
-        w.DismissSearch();
-        w.book.Update([&](Book& tabs) {
-          // Only replace the untouched initial placeholder.
-          auto first = tabs.Current();
-          if (tabs.pages.size() == 1 && first->id == 1 && !first->file->target && !first->revision)
-            tabs.pages.clear();
-          tabs.Add(std::move(*decoded), source);
-        });
+        DocumentState info{source, source.Name()};
+        co_await w.Load(std::move(info));
       }
       w.busy = false;
       w.Active()->Focus();
+    });
+  }
+
+  void Recent(plumora::RecentFile entry) const {
+    if (busy || confirming) return;
+    busy = true;
+    tasks.Launch([w = *this, entry]() -> Task<void> {
+      DocumentState info;
+      const auto& pages = w.book->pages;
+      auto open = std::find_if(pages.begin(), pages.end(),
+          [&](const auto& tab) { return tab->recent_key == entry.key; });
+      if (open != pages.end()) {
+        info = (*open)->file.Get();
+      } else {
+#if defined(__APPLE__) || defined(PLUMORA_MOBILE)
+        if (entry.persistent) {
+          auto restored = co_await FileReference::RestoreAsync("recent-" + entry.key);
+          if (restored.Succeeded()) info.target = restored.Value();
+        } else if (auto it = w.history->temporary.find(entry.key); it != w.history->temporary.end()) {
+          info.target = it->second;
+        }
+        if (info.target) info.name = info.target->Name();
+#else
+        try {
+          File path(entry.location);
+          if (path.Path() == entry.location) {
+            info.local = path;
+            info.name = path.Name();
+          }
+        } catch (const std::invalid_argument&) {
+          // Invalid paths in an old or damaged history are removed like missing files.
+        }
+#endif
+      }
+      bool loaded = false;
+      if (info.local || info.target) loaded = co_await w.Load(std::move(info), entry.key);
+      if (!loaded) {
+        auto next = w.history->list.Get();
+        next.Remove(entry.key);
+        w.history->Save(std::move(next));
+        co_await w.history->Forget(entry);
+        w.toast.Show(msg::recent_missing);
+      }
+      w.busy = false;
+      w.Active()->Focus();
+    });
+  }
+
+  void ClearRecent() const {
+    if (busy || confirming) return;
+    busy = true;
+    tasks.Launch([w = *this]() -> Task<void> {
+      const auto old = w.history->list.Get();
+      w.history->Save({});
+      for (const auto& entry : old.entries) co_await w.history->Forget(entry);
+      w.busy = false;
     });
   }
 
@@ -223,14 +406,21 @@ struct Workspace {
     auto document = tab->editor.GetDocument();
     if (!document) return;
     busy = true;
-    tasks.Launch([w = *this, save_as, tab, snapshot = document->CreateSnapshot(), version = tab->revision]() -> Task<void> {
+    tasks.Launch([w = *this, save_as, tab, snapshot = document->CreateSnapshot(), version = tab->revision.Get()]() -> Task<void> {
       auto info = tab->file.Get();
       auto output = plumora::TextFile{snapshot.GetText(), info.has_bom}.Encode();
       const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
       const auto staged = w.temp.Child("plumora-" + std::to_string(stamp) + ".txt");
       bool saved = false;
       if (co_await staged.WriteStringAsync(std::move(output))) {
-        if (!save_as && info.target && info.target->CanWrite()) {
+        if (!save_as && info.local) {
+          // Stage a sibling for atomic replacement even if temporary storage is on another volume.
+          const auto sibling = info.local->Parent()->Child(staged.Name() + ".tmp");
+          if (co_await staged.CopyToAsync(sibling)) {
+            saved = co_await sibling.MoveToAsync(*info.local, true);
+            if (!saved) co_await sibling.DeleteAsync();
+          }
+        } else if (!save_as && info.target && info.target->CanWrite()) {
           saved = co_await info.target->ReplaceWithAsync(staged);
         } else {
           SaveFileOptions options;
@@ -238,9 +428,12 @@ struct Workspace {
           auto result = co_await w.picker->SaveFileAsync(staged, options);
           saved = result.saved;
           if (saved) {
+            tab->recent_key.clear();
+            info.local.reset();
             info.target = result.destination;
             info.name = info.target ? info.target->Name() : options.suggested_name;
             tab->file = std::move(info);
+            if (tab->file->target) co_await w.history->Remember(tab);
           }
         }
       }
@@ -266,53 +459,126 @@ View Brand(const ThemeSpec& theme) {
   }).With(Frame{.width = 28.0F, .height = 28.0F});
 }
 
+View Tool(ImageVariant image, StringVariant label, std::function<void()> action) {
+  return IconButton(image, label).OnClick(std::move(action))
+      .With(Background(Color::Transparent()), Tooltip(label));
+}
+
 [[huxerui::composable]]
 View SearchPanel(Workspace w) {
   auto query = UseState(TextEditingValue{});
   auto replacement = UseState(TextEditingValue{});
   auto field = UseViewHandle();
-  Lifecycle([field] { field.RequestFocus(); });
-  const auto next = [w] {
-    if (!w.Active()->editor.FindNextSearchMatch()) w.toast.Show(msg::no_matches);
+  const bool expanded = w.panel.Get() == Panel::Replace;
+  Lifecycle([field] { field.RequestFocus(); }, w.panel_request.Get());
+  // CodeEditor invalidates its matches on every edit, including replace and undo.
+  Lifecycle([w, query] {
+    if (!query->composition && !query->text.empty())
+      w.Active()->editor.Search({.pattern = query->text});
+  }, w.Active()->revision.Get());
+  const auto navigate = [w, query](bool previous) {
+    if (query->composition) return;
+    auto tab = w.Active();
+    if (query->text.empty() || !(previous ? tab->editor.FindPreviousSearchMatch()
+                                         : tab->editor.FindNextSearchMatch()))
+      w.toast.Show(msg::no_matches);
   };
-  const auto replace = [w, query, replacement] {
+  const auto replace = [w, query, replacement](bool all) {
     if (query->text.empty() || query->composition || replacement->composition) return;
-    const auto result = w.Active()->editor.GetSearchState();
+    auto tab = w.Active();
+    const auto result = tab->editor.GetSearchState();
     if (!result || !result->match_count || result->pattern != query->text) {
       w.toast.Show(msg::no_matches);
       return;
     }
-    if (w.Active()->editor.ReplaceAllSearchMatches(replacement->text)) {
+    if (!all) {
+      if (!tab->editor.ReplaceCurrentSearchMatch(replacement->text)) w.toast.Show(msg::no_matches);
+    } else if (tab->editor.ReplaceAllSearchMatches(replacement->text)) {
       w.toast.Show(result->match_count == 1 ? w.tr(msg::replaced_one) :
                    w.tr(msg::replaced_many, result->match_count));
     }
   };
-  auto input = TextField(query).Placeholder(msg::find).OnChanged([w, query](const TextEditingValue& value) {
-      query = value;
-      if (value.composition) return;
-      if (value.text.empty()) w.Active()->editor.ClearSearch();
-      else w.Active()->editor.Search({.pattern = value.text});
-    }).OnSubmitted(next).With(field, Grow());
-  auto replace_input = TextField(replacement).Placeholder(msg::replace_with).OnChanged([replacement](const TextEditingValue& value) {
-      replacement = value;
-    }).With(Grow());
-#ifdef PLUMORA_MOBILE
-  return Column {
-    Row {std::move(input), Button(msg::find_next).OnClick(next).With(ink::Outlined{})}.With(Spacing(6)),
-    Row {std::move(replace_input), Button(msg::replace_all).OnClick(replace)}.With(Spacing(6)),
-  }.With(Spacing(6), Padding(EdgeInsets::Symmetric(0, 6)), CrossAlign(CrossAxisAlignment::Stretch))
-      .On<ViewEvents::BackRequested>([w] { w.DismissSearch(); });
-#else
+  const auto center = CrossAlign(CrossAxisAlignment::Center);
+  const auto toggle = [w, expanded, field] {
+    w.panel = expanded ? Panel::Find : Panel::Replace;
+    field.RequestFocus();
+  };
+  auto input = TextField(query).Placeholder(msg::find)
+      .InputConfiguration({.action = TextInputAction::Search, .autocorrect = false})
+      .OnChanged([w, query](const TextEditingValue& value) {
+        const bool changed = query->text != value.text || query->composition.has_value();
+        query = value;
+        if (!changed || value.composition) return;
+        if (value.text.empty()) w.Active()->editor.ClearSearch();
+        else w.Active()->editor.Search({.pattern = value.text});
+      }).OnSubmitted([navigate] { navigate(false); }).With(field, Grow());
+  std::vector<View> rows;
+  rows.push_back(Row {
+    Tool(expanded ? plumora_ui::images::next_match : plumora_ui::images::expand_replace,
+         msg::toggle_replace, toggle),
+    std::move(input),
+    Tool(plumora_ui::images::prev_match, msg::previous, [navigate] { navigate(true); }).With(PreventFocusChange{}),
+    Tool(plumora_ui::images::next_match, msg::find_next, [navigate] { navigate(false); }).With(PreventFocusChange{}),
+    Tool(plumora_ui::images::close_tab, msg::close, [w] { w.DismissPanel(); }),
+  }.With(center));
+  if (expanded) {
+    rows.push_back(Row {
+      Tool(plumora_ui::images::panel_flip, msg::flip_panel, [w] { w.panel_bottom = !w.panel_bottom; }),
+      TextField(replacement).Placeholder(msg::replace_with)
+          .OnChanged([replacement](const TextEditingValue& value) { replacement = value; })
+          .OnSubmitted([replace] { replace(false); }).With(Grow()),
+      Tool(plumora_ui::images::replace_one, msg::replace_one, [replace] { replace(false); }).With(PreventFocusChange{}),
+      Tool(plumora_ui::images::replace_every, msg::replace_all, [replace] { replace(true); }).With(PreventFocusChange{}),
+      Row{}.With(Frame{.width = 40.0F}),
+    }.With(center));
+  }
+  return Column(std::move(rows)).With(Spacing(6), CrossAlign(CrossAxisAlignment::Stretch));
+}
+
+[[huxerui::composable]]
+View LinePanel(Workspace w) {
+  auto input = UseState(TextEditingValue{});
+  auto field = UseViewHandle();
+  Lifecycle([field] { field.RequestFocus(); }, w.panel_request.Get());
+  const auto jump = [w, input, field] {
+    if (input->composition) return;
+    auto tab = w.Active();
+    const auto count = tab->document.GetLineCount();
+    const auto line = plumora::LineIndex(input->text, count);
+    if (!line) {
+      field.RequestFocus();
+      w.toast.Show(w.tr(msg::line_error, count));
+      return;
+    }
+    tab->editor.GotoPosition({*line, 0});
+    w.DismissPanel();
+  };
   return Row {
-    std::move(input), Button(msg::find_next).OnClick(next).With(ink::Outlined{}),
-    std::move(replace_input),
-    Button(msg::replace_all).OnClick(replace),
-    IconButton(plumora_ui::images::close_tab, msg::close).OnClick([w] {
-      w.DismissSearch();
-      w.Active()->Focus();
-    }).With(Background(Color::Transparent()), Tooltip(msg::close)),
-  }.With(Spacing(10), CrossAlign(CrossAxisAlignment::Center), Padding(EdgeInsets::Symmetric(0, 10)));
-#endif
+    TextField(input).Placeholder(w.tr(msg::line_hint, w.Active()->document.GetLineCount()))
+        .InputConfiguration({.type = TextInputType::Number, .action = TextInputAction::Go})
+        .OnChanged([input](const TextEditingValue& value) { input = value; })
+        .OnSubmitted(jump).With(field, Grow()),
+    Button(msg::jump).OnClick(jump),
+    Tool(plumora_ui::images::close_tab, msg::close, [w] { w.DismissPanel(); }),
+  }.With(Spacing(6), CrossAlign(CrossAxisAlignment::Center));
+}
+
+[[huxerui::composable]]
+View FloatingPanel(Workspace w) {
+  const auto& c = UseTheme().colors;
+  const bool jump = w.panel.Get() == Panel::Line;
+  auto edge = c.outline;
+  edge.alpha *= 0.40F;
+  auto shade = Color::Black();
+  shade.alpha = 0.22F;
+  const auto margin = UseWindow().ClientSize().width < 500 ? 6.0F : 14.0F;
+  auto card = Column {
+    jump ? LinePanel(w) : SearchPanel(w),
+  }.With(CrossAlign(CrossAxisAlignment::Stretch), Padding(8), Background(c.surface_container),
+      CornerRadius(10), Border(edge), Shadow{shade, {0, 4}, 14});
+  return Stack{std::move(card).With(Frame{.width = jump ? 380.0F : 460.0F})}
+      .With(Align(HorizontalAlignment::End, w.panel_bottom ? VerticalAlignment::End : VerticalAlignment::Start),
+            Padding(margin));
 }
 
 [[huxerui::composable]]
@@ -411,11 +677,6 @@ struct Options {
   }
 };
 
-View Tool(ImageVariant image, StringVariant label, std::function<void()> action) {
-  return IconButton(image, label).OnClick(std::move(action))
-      .With(Background(Color::Transparent()), Tooltip(label));
-}
-
 [[huxerui::composable]]
 View TabStrip(Workspace w) {
   const auto& theme = UseTheme();
@@ -478,6 +739,20 @@ View TabStrip(Workspace w) {
   }, left, right, scroll.ViewportExtent(), scroll.ContentExtent());
   auto bar_color = c.surface_container;
   bar_color.alpha *= 0.58F;
+  if (w.focus_mode && !w.settings) {
+    auto tab = w.Active();
+    auto title = Text((tab->dirty ? "● " : "") + w.tr.Name(*tab))
+        .Style({font, c.on_surface_variant}).LineLimit(1).Overflow(TextOverflow::MiddleEllipsis)
+        .With(Grow());
+    auto leave = Tool(plumora_ui::images::focus_exit, msg::leave_focus, [w] { w.FocusMode(); });
+#ifdef PLUMORA_MOBILE
+    return Row{std::move(title), std::move(leave)}.With(center, Frame{.height = 44.0F},
+        Padding(EdgeInsets::Symmetric(12, 0)));
+#else
+    return WindowTitleBar{std::move(title), std::move(leave)}
+        .With(Padding(EdgeInsets::Symmetric(18, 0)));
+#endif
+  }
   auto strip = ScrollView(Row(std::move(items)).With(center)).ScrollAxis(Axis::Horizontal)
       .Controller(scroll).With(Frame{.height = 44.0F, .max_width = offset + 40.0F});
 #ifdef PLUMORA_MOBILE
@@ -589,12 +864,23 @@ View Toolbar(Workspace w, Options options, std::function<void()> find, std::func
   const auto editing_item = [w](StringResource label, Key key, auto action, bool enabled = true,
                                 KeyModifiers modifiers = command) {
     auto item = MenuItem(label, action).Enabled(enabled && !w.settings);
-    if (w.searching || w.settings) return item;
+    if (w.panel.Get() != Panel::None || w.settings) return item;
     return std::move(item).Shortcut(key, modifiers);
   };
+  std::vector<MenuEntry> recent;
+  const auto& entries = w.history->list->entries;
+  for (const auto& entry : entries) {
+    auto name = entry.Name();
+    if (std::ranges::count_if(entries, [&](const auto& e) { return e.Name() == name; }) > 1)
+      name = entry.location;
+    recent.emplace_back(MenuItem(name, [w, entry] { w.Recent(entry); }));
+  }
+  if (!recent.empty()) recent.emplace_back(MenuSection{});
+  recent.emplace_back(MenuItem(msg::clear_recent, [w] { w.ClearRecent(); }).Enabled(!entries.empty()));
   auto file = MenuItem(msg::file, {
     MenuItem(msg::new_tab, [w] { w.New(); }).Shortcut(Key::N, command),
     MenuItem(msg::open_file, open).Enabled(!w.busy).Shortcut(Key::O, command),
+    MenuItem(msg::recent_files, std::move(recent)).Enabled(!w.busy && !entries.empty()),
     MenuSection{},
     MenuItem(msg::save, save).Enabled(!w.busy).Shortcut(Key::S, command),
     MenuItem(msg::save_as, [w] { w.Save(true); }).Enabled(!w.busy).Shortcut(Key::S, shifted),
@@ -617,7 +903,9 @@ View Toolbar(Workspace w, Options options, std::function<void()> find, std::func
     editing_item(msg::paste, Key::V, edit(&ce::EditorController::PasteFromClipboard)),
     editing_item(msg::select_all, Key::A, edit(&ce::EditorController::SelectAll)),
     MenuSection{},
-    MenuItem(msg::find_replace, find).Shortcut(Key::F, command),
+    MenuItem(msg::find, find).Shortcut(Key::F, command),
+    MenuItem(msg::find_replace, [w] { w.Show(Panel::Replace); }).Shortcut(Key::H, command),
+    MenuItem(msg::go_to_line, [w] { w.Show(Panel::Line); }).Shortcut(Key::G, command),
   });
   auto view = MenuItem(msg::view_menu, {
     MenuItem(msg::zoom_in, [w] { w.Active()->Zoom(10); }).Shortcut(Key::Equal, command),
@@ -626,6 +914,7 @@ View Toolbar(Workspace w, Options options, std::function<void()> find, std::func
     MenuSection{},
     MenuItem(msg::wrap, [options] { options.Set(&Preferences::wrap, !options.values->wrap); })
         .Checked(options.values->wrap),
+    MenuItem(msg::focus_mode, [w] { w.FocusMode(); }).Checked(w.focus_mode).Shortcut(Key::F8),
     MenuItem(msg::status_bar, [options] { options.Set(&Preferences::status_bar, !options.values->status_bar); })
         .Checked(options.values->status_bar),
 #ifndef PLUMORA_MOBILE
@@ -670,12 +959,16 @@ View Toolbar(Workspace w, Options options, std::function<void()> find, std::func
 #endif
   action(plumora_ui::images::open_doc, msg::open_file, open, !w.busy);
   action(plumora_ui::images::save_doc, msg::save, save, !w.busy);
-  action(plumora_ui::images::find_doc, w.searching ? msg::hide : msg::find_replace, find, true);
+  action(plumora_ui::images::find_doc, w.Searching() ? msg::hide : msg::find_replace, [w] {
+    if (w.Searching()) w.DismissPanel();
+    else w.Show(Panel::Replace);
+  }, true);
   items.push_back(Spacer().With(Grow()));
   action(plumora_ui::images::settings, msg::settings, settings, true);
-  return Theme(ThemeDefinition{}.Set(std::move(menu_style)).Set(std::move(buttons)),
+  auto tools = Theme(ThemeDefinition{}.Set(std::move(menu_style)).Set(std::move(buttons)),
       Row(std::move(items)).With(CrossAlign(CrossAxisAlignment::Center),
           Padding(EdgeInsets::Symmetric(window.ClientSize().width < 400 ? 4 : 12, 0))));
+  return IndexedPages({std::move(tools), Row{}}, w.focus_mode ? 1 : 0);
 }
 
 [[huxerui::composable]]
@@ -696,7 +989,9 @@ View StatusBar(Workspace w) {
     items.push_back(Rule(c.outline, 13));
     items.push_back(label(std::move(text), c.on_surface_variant));
   };
-  items.push_back(label(w.tr(msg::position, tab->caret->line + 1, tab->caret->column + 1), c.on_surface_variant));
+  items.push_back(label(w.tr(msg::position, tab->caret->line + 1, tab->caret->column + 1), c.on_surface_variant)
+      .With(Tooltip(msg::go_to_line), PointerCursor(PointerCursorKind::Hand))
+      .OnClick([w] { w.Show(Panel::Line); }));
   items.push_back(Rule(c.outline, 13));
   items.push_back(label(selected ? w.tr(msg::selection_count, selected, count)
       : count == 1 ? w.tr(msg::one_character) : w.tr(msg::characters, count), c.on_surface_variant).With(Grow()));
@@ -729,7 +1024,9 @@ View Notebook() {
   const auto inbox = UseService<Session>();
   const auto book = inbox->book;
   const Strings tr{UseService<Resources>(), UseEnvironment<Locale>()};
-  Workspace w{book, UseState(false), UseState(false), UseState(false), UseState(false),
+  Workspace w{book, UseState(false), UseState(false), UseState(Panel::None),
+              UseState(std::size_t{0}), UseState(false), UseState(false), window, app, inbox->history,
+              UseState(false), UseState(false),
               UseTaskScope(), UseService<FilePicker>(), app.Directories().temporary_directory,
               UseDialog(), UseToast(), tr};
   const Options options{inbox->preferences, app.Directories().data_directory, w.toast};
@@ -745,12 +1042,7 @@ View Notebook() {
   }, inbox->pending.Get(), w.busy.Get(), w.confirming.Get(), tr.locale);
 
   const auto fresh = [w] { w.New(); };
-  const auto find = [w] {
-    if (w.confirming) return;
-    w.settings = false;
-    if (w.searching) w.DismissSearch();
-    else w.searching = true;
-  };
+  const auto find = [w] { w.Show(Panel::Find); };
   const auto help = [w] {
 #ifdef __APPLE__
     const std::string mod = "⌘";
@@ -761,16 +1053,16 @@ View Notebook() {
         w.tr(msg::help_tabs, mod) + "\n" + w.tr(msg::help_cycle) + "\n" +
         w.tr(msg::help_jump, mod) + "\n" + w.tr(msg::help_files, mod) + "\n" +
         w.tr(msg::help_save_as, mod) + "\n" + w.tr(msg::help_search, mod) + "\n" +
-        w.tr(msg::help_zoom, mod) + "\n" + w.tr(msg::help_settings, mod), msg::got_it);
+        w.tr(msg::help_navigation, mod) + "\n" + w.tr(msg::help_zoom, mod) + "\n" + w.tr(msg::help_settings, mod), msg::got_it);
   };
-  window.OnCloseRequest([w, window] {
+  window.OnCloseRequest([w] {
+    if (w.allow_close) return false;
     if (w.confirming || w.busy) return true;
     const auto& pages = w.book->pages;
     auto count = std::count_if(pages.begin(), pages.end(), [](const auto& page) { return page->dirty.Get(); });
     if (!count) return false;
-    w.Confirm(count == 1 ? w.tr(msg::unsaved_one) : w.tr(msg::unsaved_many, count), [w, window] {
-      for (const auto& page : w.book->pages) page->dirty = false;
-      window.Close();
+    w.Confirm(count == 1 ? w.tr(msg::unsaved_one) : w.tr(msg::unsaved_many, count), [w] {
+      w.Exit();
     });
     return true;
   }, tr.locale);
@@ -791,13 +1083,15 @@ View Notebook() {
   bind(Key::O, command, [w] { w.Open(); });
   bind(Key::S, command, [w] { w.Save(false); });
   bind(Key::F, command, find);
+  bind(Key::F8, {}, [w] { w.FocusMode(); });
+  bind(Key::G, command, [w] { w.Show(Panel::Line); });
+  bind(Key::H, command, [w] { w.Show(Panel::Replace); });
   bind(Key::F1, {}, help);
   bind(Key::Equal, command, [w] { w.Active()->Zoom(10); });
   bind(Key::Minus, command, [w] { w.Active()->Zoom(-10); });
   bind(Key::Digit0, command, [w] { w.Active()->Zoom(0); });
   bind(Key::S, shifted, [w] { w.Save(true); });
 #endif
-  bind(Key::H, command, [w] { w.settings = false; w.searching = true; });
   bind(Key::Tab, {.control = true}, [w] { w.Cycle(false); });
   bind(Key::Tab, {.shift = true, .control = true}, [w] { w.Cycle(true); });
   for (int i = 0; i < 9; ++i) {
@@ -806,34 +1100,40 @@ View Notebook() {
     });
   }
   bind(Key::Equal, shifted, [w] { w.Active()->Zoom(10); });
-  window.OnShortcut(Key::Escape, {}, [find, w] {
+  const auto back = [w] {
     if (w.confirming) return false;
-    if (w.settings) { w.settings = false; return true; }
-    if (!w.searching) return false;
-    find();
+    if (w.settings) w.settings = false;
+    else if (w.panel.Get() != Panel::None) w.DismissPanel();
+    else if (w.focus_mode) w.FocusMode();
+    else return false;
     return true;
-  });
+  };
+  window.OnShortcut(Key::Escape, {}, back);
   const bool compact = window.ClientSize().width < 720;
   const auto stretch = CrossAlign(CrossAxisAlignment::Stretch);
   const auto prefs = options.values.Get();
   std::vector<View> pages;
   for (const auto& tab : book->pages) {
-    pages.push_back(EditorPage(tab, tab == active && !w.settings, w.searching, prefs.wrap,
+    pages.push_back(EditorPage(tab, tab == active && !w.settings, w.panel.Get() != Panel::None, prefs.wrap,
                                static_cast<float>(prefs.font_size)).Key(tab->id));
   }
-  auto editor = Column {
-    // Keep the editor subtree in the same slot. Remounting would attach its controller twice.
-    w.searching ? SearchPanel(w) : View(Row{}),
-    IndexedPages(std::move(pages), book->active).With(Grow()),
-  }.With(Grow(), stretch, Padding(EdgeInsets::Symmetric(compact ? 10 : 24, 0)));
+  const bool overlay = w.panel.Get() != Panel::None;
+  const auto inset = w.focus_mode ? std::max(12.0F, (window.ClientSize().width - 860) / 2)
+                                  : compact ? 10.0F : 24.0F;
+  // Only the second layer changes. Keep the editor and its controller mounted.
+  auto editor = Stack {
+    IndexedPages(std::move(pages), book->active).With(Padding(EdgeInsets::Symmetric(inset, 0))),
+    overlay ? FloatingPanel(w) : View{},
+  }.With(Grow(), Align(HorizontalAlignment::Stretch, VerticalAlignment::Stretch));
   auto body = Column {
 #ifdef PLUMORA_MOBILE
     TabStrip(w),
 #endif
-    Toolbar(w, options, find, help), Divider(),
+    Toolbar(w, options, find, help), w.focus_mode ? View(Row{}) : View(Divider()),
     std::move(editor),
-    prefs.status_bar ? StatusBar(w) : View{},
+    prefs.status_bar && !w.focus_mode ? StatusBar(w) : View{},
   }.With(stretch);
+  if (overlay || w.focus_mode) body = std::move(body).On<ViewEvents::BackRequested>([back] { back(); });
   return Column {
 #ifndef PLUMORA_MOBILE
     TabStrip(w),
@@ -847,6 +1147,7 @@ void InstallActivationHandler(ApplicationContext& context) {
   context.Provide(inbox);
   const auto app = UseApplication();
   const auto data = app.Directories().data_directory;
+  inbox->history = std::make_shared<History>(data);
   auto saved = data.Child("preferences.ini").ReadString();
 #ifndef PLUMORA_MOBILE
   // Read the old desktop preferences only until a Plumora preference file exists.

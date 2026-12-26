@@ -16,7 +16,8 @@ strip=("$ndk"/toolchains/llvm/prebuilt/*/bin/llvm-strip)
 "${strip[0]}" --strip-unneeded -o "$build/jniLibs/arm64-v8a/libPlumora.so" "$build/libPlumora.so"
 test -s "$build/assets/arm64-v8a/package/huxerui/resources.bin"
 gradle -p platform/android assembleDebug --no-daemon
-cp platform/android/build/outputs/apk/debug/*-debug.apk "$build/Plumora-android-arm64-debug.apk"
-unzip -Z1 "$build/Plumora-android-arm64-debug.apk" > "$build/files.txt"
+artifact="$build/Plumora-android-arm64-debug.APK"
+cp platform/android/build/outputs/apk/debug/*-debug.apk "$artifact"
+unzip -Z1 "$artifact" > "$build/files.txt"
 grep -Fx 'lib/arm64-v8a/libPlumora.so' "$build/files.txt"
 grep -Fx 'assets/huxerui/resources.bin' "$build/files.txt"

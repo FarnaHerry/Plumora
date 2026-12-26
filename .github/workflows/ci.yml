@@ -51,7 +51,7 @@ jobs:
       - name: Build
         env:
           CL: /utf-8 /bigobj /MP3
-        run: cmake --build build --config Release --target Plumora text_file_tests tab_tests preferences_tests --parallel 3
+        run: cmake --build build --config Release --target Plumora text_file_tests tab_tests preferences_tests navigation_tests --parallel 3
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
       - name: Stage app
@@ -97,8 +97,9 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" "platforms;android-36" "build-tools;35.0.0"
           ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/29.0.14206865" bash platform/android/build.sh
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify build-android/Plumora-android-arm64-debug.APK
       - uses: actions/upload-artifact@v4
         with:
           name: Android-debug
-          path: build-android/Plumora-android-arm64-debug.apk
+          path: build-android/Plumora-android-arm64-debug.APK
           if-no-files-found: error

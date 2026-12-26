@@ -35,10 +35,10 @@ struct TabBook {
 
   void Close(const Ptr& page) {
     const auto it = std::find(pages.begin(), pages.end(), page);
-    if (it == pages.end()) return;
+    // The window owns last-tab confirmation. Keep its document alive until the host closes.
+    if (it == pages.end() || pages.size() == 1) return;
     if (static_cast<std::size_t>(it - pages.begin()) < active) --active;
     pages.erase(it);
-    if (pages.empty()) Add();
     active = std::min(active, pages.size() - 1);
   }
 };

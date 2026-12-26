@@ -7,7 +7,10 @@
 Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](https://github.com/FarnaHerry/HuxerUI-Ink) theme pairs a paper background with brush strokes and a small vermilion seal.
 
 - Open multiple files from the file picker or desktop. Each tab keeps its own cursor, undo history and unsaved text.
-- A dot marks edited files. Plumora asks before discarding changes when you close a tab or quit.
+- File → Open recent lists up to eight documents. Clear list removes the history without deleting files. Temporary file grants last only for this session.
+- Find and replace floats over the editor. Expand it to replace one match or all matches and move the panel between the top and bottom. Click the line and column in the status bar to jump to a line.
+- View → Focus mode hides the tabs, toolbar and status bar. The title bar keeps an exit button for touch screens.
+- Closing the last tab asks whether to close Plumora or cancel. A dot marks edited files. Plumora asks before discarding changes when you close a tab or quit.
 - Desktop tabs share the title bar. Use the toolbar below for undo, redo, open, save and find. File, Edit and View appear in the system menu bar on macOS.
 - The status bar shows the cursor position, selection and character counts, zoom, line endings and encoding as space allows. Toggle it in View or Settings.
 - Zoom each tab independently. Changing the font size in Settings sets the base size for all tabs.
@@ -40,7 +43,7 @@ Install CMake 3.24+, Git and a C++20 toolchain. The first configure downloads pi
 git clone https://github.com/FarnaHerry/Plumora.git
 cd Plumora
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release --target Plumora text_file_tests tab_tests preferences_tests --parallel 4
+cmake --build build --config Release --target Plumora text_file_tests tab_tests preferences_tests navigation_tests --parallel 4
 ctest --test-dir build -C Release --output-on-failure
 cmake --install build --config Release --component Plumora --prefix dist
 ```
@@ -57,11 +60,13 @@ To reuse local HuxerUI 0.9.5 sources from mcpp, configure with `-DFETCHCONTENT_S
 | First eight tabs / last tab | Ctrl+1…8 / Ctrl+9 | ⌘1…8 / ⌘9 |
 | Open files | Ctrl+O | ⌘O |
 | Save / Save As | Ctrl+S / Ctrl+Shift+S | ⌘S / ⌘Shift+S |
-| Find and replace | Ctrl+F / Ctrl+H | ⌘F / ⌘H |
+| Find / replace | Ctrl+F / Ctrl+H | ⌘F / ⌘H |
+| Go to line | Ctrl+G | ⌘G |
+| Focus mode | F8 | F8 |
 | Undo / redo | Ctrl+Z / Ctrl+Y | ⌘Z / ⌘Shift+Z |
 | Full screen | F11 | F11 |
 | Toggle settings | Ctrl+, | ⌘, |
-| Return to editor or close search | Esc | Esc |
+| Dismiss panel, return to editor or exit focus mode | Esc | Esc |
 | Zoom in / out / reset current tab | Ctrl++ / Ctrl+− / Ctrl+0 | ⌘+ / ⌘− / ⌘0 |
 | Keyboard shortcuts | F1 | F1 |
 
@@ -93,7 +98,7 @@ cmake --build build --config Release --target PlumoraSetup --parallel 3
 
 Mobile builds use a compact toolbar and safe-area layout. Tap × on the active tab to close it. The gear opens the same Settings page as on desktop. The toolbar menu groups commands under File, Edit and View. These builds are for testing and have no store signing.
 
-- **Android ARM64** · On Linux, install JDK 17, Gradle 8.13, Ninja, Android SDK 36 and NDK 29.0.14206865. Set `ANDROID_HOME` and run `bash platform/android/build.sh` → `build-android/Plumora-android-arm64-debug.apk`.
+- **Android ARM64** · On Linux, install JDK 17, Gradle 8.13, Ninja, Android SDK 36 and NDK 29.0.14206865. Set `ANDROID_HOME` and run `bash platform/android/build.sh` → `build-android/Plumora-android-arm64-debug.APK`.
 - **iOS Simulator ARM64** · On Apple silicon with Xcode 26, run `bash platform/ios/build.sh` → `build-ios/Plumora.app`. `xcrun simctl install booted build-ios/Plumora.app` · `xcrun simctl launch booted dev.farna.plumora`.
 
 ## Development and releases
