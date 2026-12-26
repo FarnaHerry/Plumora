@@ -21,6 +21,18 @@ FetchContent_Declare(codeeditor
     PATCH_COMMAND "${GIT_EXECUTABLE}" apply --ignore-space-change "${CMAKE_CURRENT_SOURCE_DIR}/cmake/editor-focus.patch")
 FetchContent_MakeAvailable(huxerui ink codeeditor)
 
+# Existing build trees already have the focus patch and skip FetchContent's patch step.
+# Apply the history extension once, including on incremental upgrades.
+if(NOT FETCHCONTENT_SOURCE_DIR_CODEEDITOR)
+    set(history_patch "${CMAKE_CURRENT_SOURCE_DIR}/cmake/editor-history.patch")
+    execute_process(COMMAND "${GIT_EXECUTABLE}" apply --ignore-space-change --reverse --check "${history_patch}"
+        WORKING_DIRECTORY "${codeeditor_SOURCE_DIR}" RESULT_VARIABLE needs_patch ERROR_QUIET)
+    if(needs_patch)
+        execute_process(COMMAND "${GIT_EXECUTABLE}" apply --ignore-space-change "${history_patch}"
+            WORKING_DIRECTORY "${codeeditor_SOURCE_DIR}" COMMAND_ERROR_IS_FATAL ANY)
+    endif()
+endif()
+
 huxerui_add_app(Plumora
     SOURCES src/main.cpp src/app.cpp
     BUNDLE_NAME Plumora

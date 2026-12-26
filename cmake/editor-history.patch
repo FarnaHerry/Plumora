@@ -1,0 +1,75 @@
+diff --git a/include/huxerui/codeeditor.h b/include/huxerui/codeeditor.h
+index e1e3130..7e6b3e8 100644
+--- a/include/huxerui/codeeditor.h
++++ b/include/huxerui/codeeditor.h
+@@ -60,6 +60,10 @@ struct EditorOptions {
+   /// Bind a caller-owned handle directly to the editable canvas.
+   std::optional<ViewHandle> focus_handle;
+ 
++  /// Carry undo and redo across mounts of the same document.
++  std::shared_ptr<class UndoManager> undo_history;
++  static std::shared_ptr<UndoManager> CreateUndoHistory();
++
+  private:
+   static CoreOptions DefaultCoreOptions();
+ };
+diff --git a/src/codeeditor/codeeditor.cpp b/src/codeeditor/codeeditor.cpp
+index 1accd60..6dd7b2d 100644
+--- a/src/codeeditor/codeeditor.cpp
++++ b/src/codeeditor/codeeditor.cpp
+@@ -643,6 +643,7 @@ class EditorSession : public std::enable_shared_from_this<EditorSession> {
+   void Initialize(const EditorOptions& options) {
+     text_input_ = CreateTextInput();
+     Dispatch(core_->loadDocument(document_));
++    if (options.undo_history) core_->setUndoHistory(options.undo_history);
+     ApplySettings(options.settings, true);
+     ApplyTheme(*options.theme);
+     SetKeyMap(options.key_map ? *options.key_map : EditorKeyMap::DefaultKeyMap());
+@@ -3429,6 +3430,10 @@ struct EditorControllerAccess {
+ 
+ using detail::EditorSession;
+ 
++std::shared_ptr<UndoManager> EditorOptions::CreateUndoHistory() {
++  return std::make_shared<UndoManager>(DefaultCoreOptions().max_undo_stack_size);
++}
++
+ EditorController::EditorController() : state_(std::make_shared<detail::EditorControllerState>()) {}
+ 
+ EditorController UseCodeEditor(const std::source_location& location) {
+diff --git a/src/core/editor_core.cpp b/src/core/editor_core.cpp
+index 650fc89..d59a9f4 100644
+--- a/src/core/editor_core.cpp
++++ b/src/core/editor_core.cpp
+@@ -105,7 +105,7 @@ namespace huxerui::codeeditor {
+     m_interaction_ = makeUnique<EditorInteraction>(interaction_context);
+     m_render_model_composer_ =
+         makeUnique<RenderModelComposer>(*m_text_layout_, *m_measurer_, m_settings_, *m_interaction_);
+-    m_undo_manager_ = makeUnique<UndoManager>(options.max_undo_stack_size);
++    m_undo_manager_ = makeShared<UndoManager>(options.max_undo_stack_size);
+     m_key_resolver_.setKeyMap(KeyMap::createDefault());
+     loadDocument(makeShared<CoreDocument>(""));
+     LOGD("EditorCore::EditorCore(), options = %s", dumpCoreOptions(options).c_str());
+diff --git a/src/core/editor_core.h b/src/core/editor_core.h
+index 2e4018b..e3988d2 100644
+--- a/src/core/editor_core.h
++++ b/src/core/editor_core.h
+@@ -119,6 +119,10 @@ namespace huxerui::codeeditor {
+     /// Load text content
+     /// @param document Document instance
+     EditorActionResult loadDocument(const SharedPtr<CoreDocument>& document);
++    void setUndoHistory(SharedPtr<UndoManager> history) {
++      history->breakMergeChain();
++      m_undo_manager_ = std::move(history);
++    }
+     /// Set editor viewport size
+     /// @param viewport Viewport area
+     EditorActionResult setViewport(const Size& viewport);
+@@ -743,7 +747,7 @@ namespace huxerui::codeeditor {
+     UniquePtr<TextLayout> m_text_layout_;
+     UniquePtr<EditorInteraction> m_interaction_;
+     UniquePtr<RenderModelComposer> m_render_model_composer_;
+-    UniquePtr<UndoManager> m_undo_manager_;
++    SharedPtr<UndoManager> m_undo_manager_;
+     KeyResolver m_key_resolver_;
+ 
+     Size m_viewport_;

@@ -15,7 +15,8 @@ struct TabBook {
   using Ptr = std::shared_ptr<Page>;
   std::vector<Ptr> pages;
   std::size_t active = 0;
-  std::size_t next_id = 1;
+  // All books in a UI session share one identity space, including detached windows.
+  inline static std::size_t next_id = 1;
 
   Ptr Current() const { return pages.at(active); }
 
@@ -33,14 +34,42 @@ struct TabBook {
     if (!pages.empty()) active = (active + (backwards ? pages.size() - 1 : 1)) % pages.size();
   }
 
+  // slot is a gap in the original strip, before removing the source page.
+  bool MoveTo(Ptr page, TabBook& target, std::size_t slot) {
+    const auto it = std::find(pages.begin(), pages.end(), page);
+    if (it == pages.end() || slot > target.pages.size()) return false;
+    const auto from = static_cast<std::size_t>(it - pages.begin());
+    if (this == &target) {
+      if (slot > from) --slot;
+      if (from < slot) std::rotate(it, it + 1, pages.begin() + slot + 1);
+      if (from > slot) std::rotate(pages.begin() + slot, it, it + 1);
+    } else {
+      if (std::find(target.pages.begin(), target.pages.end(), page) != target.pages.end()) return false;
+      target.pages.insert(target.pages.begin() + slot, page);
+      Erase(from);
+    }
+    target.active = slot;
+    return true;
+  }
+
   void Close(const Ptr& page) {
     const auto it = std::find(pages.begin(), pages.end(), page);
     // The window owns last-tab confirmation. Keep its document alive until the host closes.
     if (it == pages.end() || pages.size() == 1) return;
-    if (static_cast<std::size_t>(it - pages.begin()) < active) --active;
-    pages.erase(it);
-    active = std::min(active, pages.size() - 1);
+    Erase(static_cast<std::size_t>(it - pages.begin()));
+  }
+
+ private:
+  void Erase(std::size_t index) {
+    if (index < active) --active;
+    pages.erase(pages.begin() + index);
+    if (active && active == pages.size()) --active;
   }
 };
+
+// Midpoints and scroll offset are in logical pixels, independent of display scale.
+inline std::size_t TabSlot(const std::vector<float>& centers, float x, float scroll) {
+  return std::upper_bound(centers.begin(), centers.end(), x + scroll) - centers.begin();
+}
 
 } // namespace plumora

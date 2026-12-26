@@ -31,4 +31,24 @@ int main() {
   if (tabs.pages.size() != 1 || tabs.Current() != last || last->text != "preserve") return 5;
   tabs.Close(middle);
   if (tabs.Current() != last) return 6;
+
+  tabs.Add();
+  auto second = tabs.Current();
+  tabs.Add();
+  auto third = tabs.Current();
+  if (!tabs.MoveTo(last, tabs, 3) || tabs.pages[2] != last || tabs.Current() != last) return 7;
+  if (!tabs.MoveTo(last, tabs, 0) || tabs.pages[1] != second || tabs.pages[2] != third) return 8;
+  if (!tabs.MoveTo(second, tabs, 2) || tabs.active != 1 || tabs.Current() != second) return 9;
+  plumora::TabBook<Page> other;
+  if (!tabs.MoveTo(last, other, 0) || tabs.Current() != second || other.Current() != last) return 10;
+  other.Add();
+  auto detached = other.Current();
+  if (detached->id == second->id || detached->id == third->id) return 11;
+  if (tabs.MoveTo(last, other, 0) || other.MoveTo(last, tabs, 99)) return 12;
+  if (!other.MoveTo(last, tabs, 1) || other.Current() != detached || tabs.Current() != last ||
+      tabs.active != 1 || last->text != "preserve") return 13;
+  if (!other.MoveTo(detached, tabs, 0) || !other.pages.empty() || other.active || tabs.Current() != detached) return 14;
+  if (!tabs.MoveTo(third, other, 0) || tabs.Current() != detached || other.Current() != third) return 15;
+  if (plumora::TabSlot({64, 232}, 63, 0) != 0 || plumora::TabSlot({64, 232}, 64, 0) != 1 ||
+      plumora::TabSlot({64, 232}, 160, 80) != 2 || plumora::TabSlot({}, 12, 0)) return 16;
 }
