@@ -10,5 +10,14 @@ int main() {
     if (Decode(invalid)) return 2;
   }
   if (Decode(std::string_view("a\0b", 3))) return 3;
+  using plumora::TextStats;
+  using E = TextStats::Endings;
+  TextStats stats("羽🪶\r\nhello");
+  if (stats.characters != 7 || stats.LineEndings(1) != E::CRLF) return 4;
+  if (!stats.Replace("羽", "abc\n") || stats.LineEndings(2) != E::Mixed) return 5;
+  if (stats != TextStats("abc\n🪶\r\nhello")) return 6;
+  if (!stats.Replace("\r", "") || stats.LineEndings(2) != E::LF) return 7;
+  if (stats.Replace("\r", "x")) return 8;
+  if (TextStats("a\rb").LineEndings(1) != E::CR || TextStats().LineEndings(0) != E::None) return 9;
   return 0;
 }

@@ -15,7 +15,7 @@ int main() {
   if (Preferences::Decode("font_size=12\r\nwrap=0").font_size != 12) return 11;
   for (const auto lang : {Language::System, Language::Chinese, Language::English}) {
     for (const auto mode : {Appearance::System, Appearance::Light, Appearance::Dark}) {
-      const Preferences prefs{lang, mode, false, 36};
+      const Preferences prefs{lang, mode, false, 36, false};
       if (Preferences::Decode(prefs.Encode()) != prefs) return 5;
       if (lang != Language::System && prefs.Chinese("en") != prefs.Chinese("zh")) return 6;
       if (mode != Appearance::System && prefs.Dark(false) != prefs.Dark(true)) return 7;

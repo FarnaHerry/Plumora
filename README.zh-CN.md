@@ -8,7 +8,9 @@ Plumora 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本
 
 - 从文件选择器或系统一次打开多个文件。每个标签页单独保留光标、撤销历史和未保存的文字。
 - 文件名旁的圆点表示有未保存的修改。关闭标签页或退出前，Plumora 会提示确认。
-- 支持查找、全部替换、自动换行和字号调节。
+- 桌面端的标签页位于标题栏内。下方的工具栏提供撤销、重做、打开、保存和查找。macOS 上的「文件」「编辑」「查看」位于系统菜单栏。
+- 状态栏按窗口宽度显示行列、选中字符数、总字符数、缩放比例、换行符和编码。可在「查看」或设置页中开关。
+- 每个标签页独立缩放。设置中的字号决定所有标签页的基础字号。
 - 点击最后一个标签后的加号新建文档。鼠标移到任意标签上会出现关闭按钮，点击叉号即可关闭该页。
 - 点击齿轮打开设置页，可调整语言、主题、字号和自动换行，也可查看快捷键。语言和主题默认独立跟随系统，支持简体中文、英文及浅色、深色。其他系统语言默认使用英文。更改在重启后保留。
 - 按原样保留换行符和 UTF-8 BOM。文件整体载入内存，含 NUL 或无效 UTF-8 的文件会被拒绝。
@@ -56,9 +58,11 @@ cmake --install build --config Release --component Plumora --prefix dist
 | 打开多个文件 | Ctrl+O | ⌘O |
 | 保存 / 另存为 | Ctrl+S / Ctrl+Shift+S | ⌘S / ⌘Shift+S |
 | 查找和替换 | Ctrl+F / Ctrl+H | ⌘F / ⌘H |
+| 撤销 / 重做 | Ctrl+Z / Ctrl+Y | ⌘Z / ⌘Shift+Z |
+| 全屏 | F11 | F11 |
 | 打开或关闭设置 | Ctrl+, | ⌘, |
 | 返回编辑器或收起查找 | Esc | Esc |
-| 放大 / 缩小 / 重置字号 | Ctrl++ / Ctrl+− / Ctrl+0 | ⌘+ / ⌘− / ⌘0 |
+| 放大 / 缩小 / 重置当前页缩放 | Ctrl++ / Ctrl+− / Ctrl+0 | ⌘+ / ⌘− / ⌘0 |
 | 快捷键帮助 | F1 | F1 |
 
 ## 桌面集成
@@ -87,7 +91,7 @@ cmake --build build --config Release --target PlumoraSetup --parallel 3
 
 ## 移动端预览
 
-移动端使用安全区布局和紧凑工具栏。点击当前标签的叉号关闭该页，点击齿轮打开与桌面端相同的设置页。文件菜单中有打开和另存为。以下产物用于测试，不包含商店签名。
+移动端使用安全区布局和紧凑工具栏。点击当前标签的叉号关闭该页，点击齿轮打开与桌面端相同的设置页。工具栏左侧菜单包含「文件」「编辑」「查看」三组命令。以下产物用于测试，不包含商店签名。
 
 - **Android ARM64** · 在 Linux 上准备 JDK 17、Gradle 8.13、Ninja、Android SDK 36 和 NDK 29.0.14206865。设置 `ANDROID_HOME` 后从仓库根目录运行 `bash platform/android/build.sh` → `build-android/Plumora-android-arm64-debug.apk`.
 - **iOS Simulator ARM64** · 在搭载 Apple 芯片的 Mac 上选择 Xcode 26，运行 `bash platform/ios/build.sh` → `build-ios/Plumora.app`. `xcrun simctl install booted build-ios/Plumora.app` · `xcrun simctl launch booted dev.farna.plumora`.

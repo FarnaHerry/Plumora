@@ -15,6 +15,7 @@ struct Preferences {
 
   bool wrap = true;
   int font_size = 18;
+  bool status_bar = true;
   static constexpr int min_size = 12, max_size = 36;
 
   bool operator==(const Preferences&) const = default;
@@ -33,7 +34,8 @@ struct Preferences {
     const auto lang = language == Language::Chinese ? "zh" : language == Language::English ? "en" : "system";
     const auto mode = theme == Appearance::Light ? "light" : theme == Appearance::Dark ? "dark" : "system";
     return std::string("language=") + lang + "\ntheme=" + mode +
-        "\nwrap=" + (wrap ? "1" : "0") + "\nfont_size=" + std::to_string(font_size) + "\n";
+        "\nwrap=" + (wrap ? "1" : "0") + "\nfont_size=" + std::to_string(font_size) +
+        "\nstatus_bar=" + (status_bar ? "1" : "0") + "\n";
   }
 
   static Preferences Decode(std::string_view data) {
@@ -45,6 +47,8 @@ struct Preferences {
       if (line == "language=en") prefs.language = Language::English;
       if (line == "theme=light") prefs.theme = Appearance::Light;
       if (line == "theme=dark") prefs.theme = Appearance::Dark;
+      if (line == "status_bar=0") prefs.status_bar = false;
+      if (line == "status_bar=1") prefs.status_bar = true;
       if (line == "wrap=0") prefs.wrap = false;
       if (line == "wrap=1") prefs.wrap = true;
       if (line.starts_with("font_size=")) {

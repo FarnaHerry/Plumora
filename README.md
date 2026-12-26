@@ -8,7 +8,9 @@ Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](ht
 
 - Open multiple files from the file picker or desktop. Each tab keeps its own cursor, undo history and unsaved text.
 - A dot marks edited files. Plumora asks before discarding changes when you close a tab or quit.
-- Find and replace all, wrap lines and adjust type size.
+- Desktop tabs share the title bar. Use the toolbar below for undo, redo, open, save and find. File, Edit and View appear in the system menu bar on macOS.
+- The status bar shows the cursor position, selection and character counts, zoom, line endings and encoding as space allows. Toggle it in View or Settings.
+- Zoom each tab independently. Changing the font size in Settings sets the base size for all tabs.
 - Click the plus after the last tab to create a document. Hover over any tab and click its × to close it.
 - Open Settings with the gear for language, theme, font size, word wrap and shortcuts. Language and theme follow the system independently. Choose Simplified Chinese or English and light or dark manually. Other system languages fall back to English. Choices persist across restarts.
 - Preserve line endings and the UTF-8 BOM. Files are read into memory. Invalid UTF-8 and files containing NUL are rejected.
@@ -56,9 +58,11 @@ To reuse local HuxerUI 0.9.5 sources from mcpp, configure with `-DFETCHCONTENT_S
 | Open files | Ctrl+O | ⌘O |
 | Save / Save As | Ctrl+S / Ctrl+Shift+S | ⌘S / ⌘Shift+S |
 | Find and replace | Ctrl+F / Ctrl+H | ⌘F / ⌘H |
+| Undo / redo | Ctrl+Z / Ctrl+Y | ⌘Z / ⌘Shift+Z |
+| Full screen | F11 | F11 |
 | Toggle settings | Ctrl+, | ⌘, |
 | Return to editor or close search | Esc | Esc |
-| Increase / decrease / reset font size | Ctrl++ / Ctrl+− / Ctrl+0 | ⌘+ / ⌘− / ⌘0 |
+| Zoom in / out / reset current tab | Ctrl++ / Ctrl+− / Ctrl+0 | ⌘+ / ⌘− / ⌘0 |
 | Keyboard shortcuts | F1 | F1 |
 
 ## Desktop integration
@@ -87,7 +91,7 @@ cmake --build build --config Release --target PlumoraSetup --parallel 3
 
 ## Mobile previews
 
-Mobile builds use a compact toolbar and safe-area layout. Tap × on the active tab to close it. The gear opens the same Settings page as on desktop. The File menu offers Open and Save As. These builds are for testing and have no store signing.
+Mobile builds use a compact toolbar and safe-area layout. Tap × on the active tab to close it. The gear opens the same Settings page as on desktop. The toolbar menu groups commands under File, Edit and View. These builds are for testing and have no store signing.
 
 - **Android ARM64** · On Linux, install JDK 17, Gradle 8.13, Ninja, Android SDK 36 and NDK 29.0.14206865. Set `ANDROID_HOME` and run `bash platform/android/build.sh` → `build-android/Plumora-android-arm64-debug.apk`.
 - **iOS Simulator ARM64** · On Apple silicon with Xcode 26, run `bash platform/ios/build.sh` → `build-ios/Plumora.app`. `xcrun simctl install booted build-ios/Plumora.app` · `xcrun simctl launch booted dev.farna.plumora`.
