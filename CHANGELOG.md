@@ -1,5 +1,19 @@
 # Plumora
 
+## v0.1.9
+
+### 中文
+
+- Windows、Linux 和 macOS 的标签栏更紧凑。切换标签时，文件名下方会在约 180 毫秒内从左向右画出一笔朱砂线。系统启用「减少动态效果」时直接显示完整笔触。
+- 标签宽度为选中时的字重预留空间，切换时相邻标签保持原位。鼠标悬停时显示圆角底色和关闭按钮，长文件名在按钮前渐隐。
+- Android 和 iOS 保持单文档布局，无标签动画。正式签名的 `Plumora-v0.1.9-android-arm64.apk` 可直接升级 v0.1.8 正式版。macOS 和 iOS 构建仍为可选检查。
+
+### English
+
+- Windows, Linux and macOS now use more compact tabs. Switching tabs draws a vermilion stroke under the file name from left to right in about 180 ms. With reduced motion enabled, the full stroke appears immediately.
+- Tabs reserve space for the selected font weight so adjacent tabs stay in place. Hovering reveals a rounded background and a close button. Long names fade before the button.
+- Android and iOS retain their single-document layout without tab animations. The signed `Plumora-v0.1.9-android-arm64.apk` upgrades the official v0.1.8 app in place. macOS and iOS checks remain optional.
+
 ## v0.1.8
 
 ### 中文
