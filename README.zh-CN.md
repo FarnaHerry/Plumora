@@ -7,6 +7,7 @@
 Plumora 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本。它采用 [Ink](https://github.com/FarnaHerry/HuxerUI-Ink) 的宣纸底色、墨色笔触和朱砂印。标签栏、工具栏、查找面板、最近文档和主题选项使用 Ink 的笔刷图标。
 
 - 桌面端可从文件选择器或系统一次打开多个文件。每个标签页单独保留光标、撤销历史和未保存的文字。
+- 加号跟随标签区末端，标签过多时固定在可见区域右侧。
 - 左右拖动标签页可实时排序，相邻标签会滑动让位。悬停时显示关闭按钮，长标题在按钮前渐隐。纯图标按钮采用圆形交互反馈。
 - 桌面端拖动唯一的标签页可移动整个窗口。有多个标签时，向下拖入编辑区或拖出窗口即可拆窗。新窗口中的标签保留原来的横向位置，松手后标签滑回左侧，窗口留在原地。Wayland 下由合成器决定窗口位置。
 - 按住标签移入另一窗口的标签栏即可合并，松开确定位置，按 Esc 取消。移走最后一个标签会收起空窗口，文档和撤销记录随标签移动。
@@ -57,7 +58,7 @@ curl -fsSL https://farnaherry.github.io/Plumora/setup-repo.sh | sudo bash
 git clone https://github.com/FarnaHerry/Plumora.git
 cd Plumora
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release --target Plumora text_file_tests tab_tests preferences_tests navigation_tests markdown_tests --parallel 4
+cmake --build build --config Release --target Plumora plumora_tests --parallel 4
 ctest --test-dir build -C Release --output-on-failure
 cmake --install build --config Release --component Plumora --prefix dist
 ```
@@ -89,6 +90,8 @@ cmake --install build --config Release --component Plumora --prefix dist
 ## 桌面集成
 
 **Windows 安装版** 使用 `Plumora-vX.Y.Z-windows-x64-Setup.exe`。安装向导支持选择安装位置和桌面快捷方式，自动添加开始菜单项和「打开方式」候选项。再次运行可修复或卸载。升级前请保存文档。安装版无需运行下方的便携版注册脚本。
+
+**Windows x64 更新** 打开「设置 → 关于 Plumora → 检查更新」。保存修改并关闭其他 Plumora 窗口后，点击「下载并安装」。程序校验 SHA-256 和 Ed25519 签名后关闭编辑器并打开 Ink 安装向导。升级沿用原安装目录。便携版也会启动安装向导，保留原便携目录。只有主动检查时才会联网查询版本。
 
 **Windows 便携版** 在 Visual Studio 构建后运行 `build/Release/Plumora.exe`，或从安装目录启动 `dist/Plumora.exe`。移动程序时请保留同级的 `Plumora.resources`。下面的命令将安装目录里的程序加入当前用户的「打开方式」，并保留现有默认应用。
 

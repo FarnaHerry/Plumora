@@ -16,7 +16,7 @@
 
 ```sh
 cmake -S . -B build -DBUILD_TESTING=ON
-cmake --build build --config Release --target Plumora preferences_tests navigation_tests markdown_tests tab_tests text_file_tests --parallel 3
+cmake --build build --config Release --target Plumora plumora_tests --parallel 3
 ctest --test-dir build -C Release --output-on-failure --no-tests=error
 python .github/scripts/release.py check
 ```
@@ -31,6 +31,12 @@ python .github/scripts/release.py check
 - 发布附件使用 `Plumora-vX.Y.Z-平台-架构[-类型].扩展名`，Android 正式包固定为 `Plumora-vX.Y.Z-android-arm64.apk`，使用小写扩展名，已发布的历史附件保持原名。DEB 和 RPM 使用发行版命名 `plumora_X.Y.Z-1_amd64.deb` 和 `plumora-X.Y.Z-1.x86_64.rpm`。签名清单为 `Plumora-vX.Y.Z-SHA256SUMS` 和同名 `.asc`。
 - 获得该版本发布授权并确认目标提交 CI 通过后，再推送标签。Release 工作流重新构建、检查版本、打包签名并创建草稿。核对附件、SHA-256、OpenPGP 签名和 APK 签名后再发布。
 - 正式发布触发 Pages 重建软件源。验证线上 APT InRelease、DNF repomd.xml 签名、软件包版本以及 DEB/RPM 与 Release 的校验值。维护对旧版签名清单的兼容。
+
+## Windows 更新
+
+- Windows x64 使用仓库锁定的 Lib-DesktopUpdater，只接受官方稳定版 Setup.exe。保留安装器升级 GUID，只在首次安装时选择路径。
+- Pages 先校验 OpenPGP 签名清单和安装包哈希，再在独立步骤使用 Secret `DESKTOP_UPDATE_SIGNING_KEY` 签署 `windows-x64.json`。私钥为 Base64 编码的 PKCS#8 DER，仅在签名步骤使用。客户端固定 `platform/windows/update-key.txt` 中的 Ed25519 公钥。不得跳过验签或为通过测试直接替换公钥。
+- 检查更新由用户触发。启动安装器前重新检查未保存内容、多窗口和会话备份，保留正常关闭流程。
 
 ## Android 签名
 

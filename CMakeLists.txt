@@ -54,6 +54,31 @@ if(ANDROID OR IOS)
 elseif(WIN32)
     enable_language(RC)
     target_link_libraries(Plumora PRIVATE dwrite)
+    if(CMAKE_SIZEOF_VOID_P EQUAL 8 AND (CMAKE_VS_PLATFORM_NAME STREQUAL "x64" OR
+       (NOT CMAKE_VS_PLATFORM_NAME AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|amd64|x86_64)$")))
+        FetchContent_Declare(desktopupdater
+            GIT_REPOSITORY https://github.com/HuxerUI/Lib-DesktopUpdater.git
+            GIT_TAG b2429cfa764e884f73271238ded863a60320bb0e
+            UPDATE_DISCONNECTED TRUE
+            SOURCE_SUBDIR src)
+        FetchContent_MakeAvailable(desktopupdater)
+        # Only ship the Burn handoff. The default library also builds libarchive
+        # for portable / macOS packages, which Plumora never unpacks.
+        set(updater "${desktopupdater_SOURCE_DIR}")
+        huxerui_add_library(plumora_updater
+            SOURCES "${updater}/src/crypto.cpp" "${updater}/src/desktop_updater.cpp"
+                "${updater}/src/json.cpp" "${updater}/src/manifest.cpp" "${updater}/src/semver.cpp"
+                "${updater}/platform/windows/src/updater_windows.cpp" platform/windows/setup_only.cpp
+            PUBLIC_INCLUDES "${updater}/include")
+        target_include_directories(plumora_updater PRIVATE "${updater}/src")
+        target_compile_definitions(plumora_updater PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+        target_link_libraries(plumora_updater PRIVATE wintrust crypt32)
+        huxerui_use_library(Plumora TARGET plumora_updater)
+        file(STRINGS platform/windows/update-key.txt updater_key)
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS platform/windows/update-key.txt)
+        target_compile_definitions(Plumora PRIVATE PLUMORA_WINDOWS_UPDATER=1 PLUMORA_UPDATE_KEY="${updater_key}")
+        install(FILES "${updater}/LICENSE" DESTINATION licenses RENAME DesktopUpdater.txt COMPONENT Plumora)
+    endif()
     option(PLUMORA_WINDOWS_SETUP "Build the x64 WiX Burn installer" OFF)
     target_sources(Plumora PRIVATE platform/windows/plumora.rc)
     target_compile_definitions(Plumora PRIVATE
@@ -96,6 +121,16 @@ install(FILES "${ink_SOURCE_DIR}/LICENSE" DESTINATION licenses RENAME Ink.txt CO
 
 include(CTest)
 if(BUILD_TESTING)
+    add_custom_target(plumora_tests)
+    if(TARGET plumora_updater)
+        add_executable(update_tests tests/windows_update.cpp)
+        target_compile_features(update_tests PRIVATE cxx_std_20)
+        target_include_directories(update_tests PRIVATE src "${updater}/src")
+        target_compile_definitions(update_tests PRIVATE PLUMORA_VERSION="0.1.5" PLUMORA_UPDATE_KEY="${updater_key}")
+        target_link_libraries(update_tests PRIVATE plumora_updater HuxerUI::huxerui_static)
+        add_test(NAME windows_update COMMAND update_tests)
+        add_dependencies(plumora_tests update_tests)
+    endif()
     add_executable(preferences_tests tests/preferences.cpp)
     target_compile_features(preferences_tests PRIVATE cxx_std_20)
     target_include_directories(preferences_tests PRIVATE src)
@@ -122,4 +157,5 @@ if(BUILD_TESTING)
         target_compile_options(text_file_tests PRIVATE /utf-8)
     endif()
     add_test(NAME text_file COMMAND text_file_tests)
+    add_dependencies(plumora_tests preferences_tests navigation_tests markdown_tests tab_tests text_file_tests)
 endif()

@@ -10,6 +10,9 @@
 #include "desktop.h"
 #include "brand.h"
 #include "preferences.h"
+#ifdef PLUMORA_WINDOWS_UPDATER
+#include "windows_update.h"
+#endif
 #include <plumora_ui_resources.h>
 
 #include <chrono>
@@ -1692,6 +1695,74 @@ View ShortcutsPage(Workspace w, Options options) {
       });
 }
 
+#ifdef PLUMORA_WINDOWS_UPDATER
+bool ReadyForSetup(const Workspace& w) {
+  return w.window.IsOpen() && w.settings && !w.busy && !w.confirming &&
+         !w.session->drag && !w.session->restoring && w.session->files.empty() &&
+         w.session->hosts.size() == 1 &&
+         std::ranges::none_of(w.book->pages, [](const auto& page) { return page->dirty.Get(); });
+}
+
+[[huxerui::composable]]
+View WindowsUpdate(Workspace w) {
+  const auto updater = UseService<desktopupdater::DesktopUpdater>();
+  if (!updater->Capabilities().can_install) return {};
+  auto candidate = UseState(std::optional<desktopupdater::ReleaseInfo>{});
+  auto running = UseState(false);
+  auto current = UseState(false);
+  const bool available = candidate.Get().has_value();
+  const auto action = [w, updater, candidate, running, current] {
+    if (running) return;
+    if (candidate.Get() && !ReadyForSetup(w)) {
+      w.toast.Show(msg::update_blocked);
+      return;
+    }
+    running = true;
+    current = false;
+    w.tasks.Launch([w, updater, candidate, running, current]() -> Task<void> {
+      if (!candidate.Get()) {
+        auto result = co_await updater->CheckForUpdateAsync();
+        running = false;
+        if (!result.Succeeded()) w.toast.Show(msg::update_failed);
+        else if (!result.Value().update_available) current = true;
+        else if (result.Value().release && plumora::IsPlumoraSetup(*result.Value().release))
+          candidate = result.Value().release;
+        else w.toast.Show(msg::update_failed);
+        co_return;
+      }
+      auto staged = co_await updater->DownloadAndVerifyAsync(*candidate.Get());
+      if (staged.Succeeded()) {
+        desktopupdater::InstallOptions options;
+        options.relaunch_after_install = false;
+        options.quit_application = false;
+        options.before_quit = [w]() -> Task<bool> {
+          co_return ReadyForSetup(w) && w.session->Flush();
+        };
+        auto result = co_await updater->InstallAndRestartAsync(staged.Value(), std::move(options));
+        if (result.Succeeded()) {
+          // Use the normal close handler, including any edits during handoff.
+          if (ReadyForSetup(w)) w.window.Close();
+          running = false;
+          co_return;
+        }
+      }
+      running = false;
+      candidate = std::optional<desktopupdater::ReleaseInfo>{};
+      w.toast.Show(ReadyForSetup(w) ? msg::update_failed : msg::update_blocked);
+    });
+  };
+  std::string status;
+  if (running) status = w.tr(available ? msg::update_downloading : msg::update_checking);
+  else if (available) status = w.tr(msg::update_available, candidate.Get()->version.ToString());
+  else if (current) status = w.tr(msg::update_current);
+  return Row {
+    Button(available ? msg::update_install : msg::update_check).OnClick(action)
+        .With(ink::Outlined{}, Enabled(!running)),
+    Text(status).Style({Font::System(14), UseTheme().colors.on_surface_variant}).With(Grow()),
+  }.With(Spacing(12), CrossAlign(CrossAxisAlignment::Center));
+}
+#endif
+
 [[huxerui::composable]]
 View SettingsPage(Workspace w, Options options, std::function<void()> help) {
 #ifdef PLUMORA_MOBILE
@@ -1780,6 +1851,9 @@ View SettingsPage(Workspace w, Options options, std::function<void()> help) {
       }.With(Grow(), Spacing(4)),
       Button("GitHub").OnClick(github).With(ink::Outlined{}, Tooltip(msg::project_link)),
     }.With(center, Spacing(12)),
+#ifdef PLUMORA_WINDOWS_UPDATER
+    WindowsUpdate(w),
+#endif
   }.With(CrossAlign(CrossAxisAlignment::Stretch), Spacing(10), Padding(EdgeInsets::Symmetric(inset, 20))))
       .On<ViewEvents::BackRequested>(back);
 }
@@ -2375,6 +2449,9 @@ View Notebook(State<Book> book) {
 }
 
 void InstallActivationHandler(ApplicationContext& context) {
+#ifdef PLUMORA_WINDOWS_UPDATER
+  desktopupdater::MakeInstallHook(plumora::WindowsUpdates())(context);
+#endif
   const auto inbox = std::make_shared<Session>();
   context.Provide(inbox);
   const auto app = UseApplication();
@@ -2415,6 +2492,13 @@ View WindowContent(State<Book> book) {
 
 View App() {
   const auto inbox = UseService<Session>();
+#ifdef PLUMORA_WINDOWS_UPDATER
+  Lifecycle([tasks = UseTaskScope(), updater = UseService<desktopupdater::DesktopUpdater>()] {
+    if (updater->LastUpdateReport().status == desktopupdater::PostUpdateStatus::Succeeded) {
+      tasks.Launch([updater]() -> Task<void> { co_await updater->ConfirmUpdateHealthAsync(); });
+    }
+  });
+#endif
 #ifndef PLUMORA_MOBILE
   Lifecycle([inbox] {
     // Closing the first desktop window should release its documents even if others stay open.

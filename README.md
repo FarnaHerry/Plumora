@@ -7,6 +7,7 @@
 Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](https://github.com/FarnaHerry/HuxerUI-Ink) theme pairs a paper background with brush strokes and a small vermilion seal. The tab strip, toolbar, search panel, recent documents and theme controls use Ink’s brush icons.
 
 - On desktop, open multiple files from the file picker or desktop. Each tab keeps its own cursor, undo history and unsaved text.
+- The + button follows the tabs until they fill the strip, then stays at the right edge while tabs scroll.
 - Drag sideways to reorder tabs. Other tabs slide into place as you move. Hover over a tab to reveal its close button. Long titles fade out just before the button. Icon buttons use circular feedback.
 - Drag the only tab to move its desktop window. With multiple tabs, drag into the editor or outside the window to detach. The tab keeps its horizontal position until release, then slides to the left without repositioning the window. On Wayland the compositor places the window.
 - Drag onto another tab strip to merge. Release to finish or press Esc to cancel. Moving the last tab closes the empty window and preserves the document and undo history.
@@ -57,7 +58,7 @@ Install CMake 3.24+, Git and a C++20 toolchain. The first configure downloads pi
 git clone https://github.com/FarnaHerry/Plumora.git
 cd Plumora
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release --target Plumora text_file_tests tab_tests preferences_tests navigation_tests markdown_tests --parallel 4
+cmake --build build --config Release --target Plumora plumora_tests --parallel 4
 ctest --test-dir build -C Release --output-on-failure
 cmake --install build --config Release --component Plumora --prefix dist
 ```
@@ -89,6 +90,8 @@ Press F1 or open Settings → Shortcuts. Select a command and press a new combin
 ## Desktop integration
 
 **Windows installer** Run `Plumora-vX.Y.Z-windows-x64-Setup.exe` to choose the destination and optionally create a desktop shortcut. Setup adds a Start menu entry and an Open With candidate. Run it again to repair or uninstall. Save your work before upgrading. The registration script below is for portable builds.
+
+**Windows x64 updates** Open Settings → About Plumora → Check for updates. Save your changes and close other Plumora windows, then choose Download and install. Plumora verifies the SHA-256 digest and Ed25519 signature, closes the editor and opens the Ink setup wizard. Upgrades reuse the registered location. The portable build also opens Setup and leaves the portable directory intact. Checks run only on request.
 
 **Windows portable** Run `build/Release/Plumora.exe` after a Visual Studio build, or launch `dist/Plumora.exe`. Keep `Plumora.resources` beside it. The following command adds the staged app to Open With for the current user and preserves existing defaults.
 
