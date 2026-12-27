@@ -319,6 +319,9 @@ View TabStrip(Workspace w) {
   const auto& tabs = w.book.Get();
   const auto font = Font::System(14);
   const auto active_font = font.WithWeight(FontWeight::SemiBold);
+  auto close_style = UseEnvironment<IconButtonStyle>();
+  close_style.state_layer_size = 24.0F;
+  close_style.normal.corner_radii = CornerRadii{close_style.state_layer_size * 0.5F};
   std::vector<View> items;
   float offset = 0, left = 0, right = 0;
   std::optional<View> moving;
@@ -376,8 +379,8 @@ View TabStrip(Workspace w) {
       native_move ? View(std::move(title).With(WindowDragRegion{})) :
           DraggableLabel(std::move(title).OnClick([w, i] { w.Select(i); }),
                          {w, tab, base - scroll.Offset()}),
-      show_close ? Tool(ink::icons::close, w.tr(msg::close_named, name),
-                        [w, tab] { w.Close(tab); })
+      show_close ? ProvideEnvironment(close_style,
+                      Tool(ink::icons::close, w.tr(msg::close_named, name), [w, tab] { w.Close(tab); }))
                  : View(Text(tab->dirty ? "●" : "").Style({Font::System(12), c.secondary})
                       .Align(TextAlign::Center).VerticalAlign(TextVerticalAlign::Center)
                       .With(Frame{.width = close_width, .height = 40.0F}, Indication{}).OnClick([w, i] { w.Select(i); })),
