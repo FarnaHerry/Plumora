@@ -1,5 +1,19 @@
 # Plumora
 
+## v0.1.10
+
+### 中文
+
+- Windows、Linux 和 macOS 的长标签标题统一在末尾渐隐。鼠标移入或移出标签时，文件名保持原位。关闭图标缩小至 16 × 16，悬停和点击范围均为 24 × 24 逻辑单位。
+- Windows 安装向导的标题栏与正文共用跟随系统主题的背景色，移除了两者之间的分隔线。
+- Android 和 iOS 保持单文档布局。正式签名的 `Plumora-v0.1.10-android-arm64.apk` 可直接升级 v0.1.9 正式版。macOS 和 iOS 构建仍为可选检查。
+
+### English
+
+- On Windows, Linux and macOS, long tab titles now fade at the end and stay in place when the pointer enters or leaves a tab. The smaller 16 × 16 close icon has matching hover and click areas of 24 × 24 logical units.
+- The Windows installer title bar and content now share one background that follows the system theme. The divider between them has been removed.
+- Android and iOS keep the single-document layout. The signed `Plumora-v0.1.10-android-arm64.apk` upgrades the official v0.1.9 app in place. macOS and iOS checks remain optional.
+
 ## v0.1.9
 
 ### 中文
