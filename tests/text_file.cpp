@@ -26,6 +26,16 @@ int main() {
                        {1, 1, 0, 100, true, "", "", "", "draft\n\n"}}};
   const auto encoded = session.Encode();
   if (Recovery::Parse(encoded) != session) return 10;
+  auto mobile = session;
+  auto drafts = mobile.TakeInactiveDrafts();
+  if (mobile.active != 0 || mobile.tabs.size() != 1 || mobile.tabs.front() != session.tabs[1] ||
+      drafts.size() != 1 || drafts.front() != session.tabs[2]) return 16;
+  mobile = session;
+  mobile.active = 0;
+  drafts = mobile.TakeInactiveDrafts();
+  if (drafts.size() != 2 || drafts[0].bytes != session.tabs[1].bytes || !drafts[0].dirty ||
+      !drafts[0].key.empty() || !drafts[0].path.empty() || !drafts[0].original.empty() ||
+      !mobile.TakeInactiveDrafts().empty()) return 17;
   for (std::size_t i = 0; i < encoded.size(); ++i)
     if (Recovery::Parse(std::string_view(encoded).substr(0, i))) return 11;
   if (Recovery::Parse(encoded + "junk") || Recovery::Parse("Plumora/1\n0\n18446744073709551616\n")) return 12;

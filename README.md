@@ -6,10 +6,10 @@
 
 Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](https://github.com/FarnaHerry/HuxerUI-Ink) theme pairs a paper background with brush strokes and a small vermilion seal. The tab strip, toolbar, search panel, recent documents and theme controls use Ink’s brush icons.
 
-- Open multiple files from the file picker or desktop. Each tab keeps its own cursor, undo history and unsaved text.
+- On desktop, open multiple files from the file picker or desktop. Each tab keeps its own cursor, undo history and unsaved text.
 - Drag sideways to reorder tabs. Other tabs slide into place as you move. Hover over a tab to reveal its close button. Long titles fade out just before the button. Icon buttons use circular feedback.
 - Drag the only tab to move its desktop window. With multiple tabs, drag into the editor or outside the window to detach. The tab keeps its horizontal position until release, then slides to the left without repositioning the window. On Wayland the compositor places the window.
-- Drag onto another tab strip to merge. Release to finish or press Esc to cancel. Moving the last tab closes the empty window and preserves the document and undo history. On mobile, press and hold to reorder.
+- Drag onto another tab strip to merge. Release to finish or press Esc to cancel. Moving the last tab closes the empty window and preserves the document and undo history.
 - File → Open recent lists up to eight documents. Clear list removes the history without deleting files. Temporary file grants last only for this session.
 - Find and replace floats over the editor. Expand it to replace one match or all matches and move the panel between the top and bottom. Click the line and column in the status bar to jump to a line.
 - View → Focus mode hides the tabs, toolbar and status bar. The title bar keeps an exit button for touch screens.
@@ -112,7 +112,9 @@ cmake --build build --config Release --target PlumoraSetup --parallel 3
 
 ## Mobile previews
 
-Mobile builds use a compact toolbar and safe-area layout. Tap × on the active tab to close it. The gear opens the same Settings page as on desktop. The toolbar menu groups commands under File, Edit and View. These builds are for testing and have no store signing.
+Android and iOS open one document at a time. The editor fills the space below a single toolbar. Tap the back arrow to return to the start page. The ••• menu contains File, Edit and View, including Settings. If the system sends several files at once, only the first opens.
+
+Before replacing or closing an edited document, choose Save, Discard or Keep editing. Cancelling the file picker or a failed read leaves the original in place. Choose **Restore last document** to resume on launch. Other unsaved drafts from older multi-tab sessions appear on the start page as recovered copies.
 
 - **Android ARM64** · On Linux, install JDK 17, Gradle 8.13, Ninja, Android SDK 36 and NDK 29.0.14206865. Set `ANDROID_HOME` and run `bash platform/android/build.sh` → `build-android/Plumora-android-arm64-debug.apk`.
 - **iOS Simulator ARM64** · On Apple silicon with Xcode 26, run `bash platform/ios/build.sh` → `build-ios/Plumora.app`. `xcrun simctl install booted build-ios/Plumora.app` · `xcrun simctl launch booted dev.farna.plumora`.

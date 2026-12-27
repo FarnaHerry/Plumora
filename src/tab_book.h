@@ -26,6 +26,14 @@ struct TabBook {
     active = pages.size() - 1;
   }
 
+  // Construct the new document before releasing the current one.
+  template<class... Args>
+  void Replace(Args&&... args) {
+    auto page = std::make_shared<Page>(next_id++, std::forward<Args>(args)...);
+    pages.assign(1, std::move(page));
+    active = 0;
+  }
+
   void Select(std::size_t index) {
     if (index < pages.size()) active = index;
   }

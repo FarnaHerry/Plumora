@@ -72,4 +72,13 @@ int main() {
       plumora::HeldTabLeft(64, 222, 350) != 64 ||
       plumora::HeldTabLeft(340, 222, 350) != 128 ||
       plumora::HeldTabLeft(20, 128, 128) != 0) return 23;
+  tabs.Replace();
+  auto single = tabs.Current();
+  if (!single || tabs.pages.size() != 1 || tabs.active != 0) return 24;
+  tabs.Replace();
+  if (tabs.pages.size() != 1 || tabs.Current() == single) return 25;
+  tabs.Close(tabs.Current());
+  if (tabs.Current()) return 26;
+  tabs.Replace();
+  if (!tabs.Current() || tabs.pages.size() != 1) return 27;
 }

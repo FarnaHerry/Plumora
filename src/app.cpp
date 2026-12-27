@@ -258,6 +258,10 @@ struct RecoveryFile {
 };
 
 struct Session {
+#ifdef PLUMORA_MOBILE
+  using Drafts = std::vector<SessionImage::Entry>;
+  State<Drafts> drafts{Drafts{}};
+#endif
   std::shared_ptr<LiveDrag> drag;
   std::shared_ptr<History> history;
   State<Preferences> preferences{Preferences{}};
@@ -294,6 +298,10 @@ struct Session {
             tab->document.CreateSnapshot(), tab->baseline, info.has_bom});
       }
     }
+#ifdef PLUMORA_MOBILE
+    // Never discard unvisited drafts migrated from a multi-tab version.
+    image.pages.insert(image.pages.end(), drafts->begin(), drafts->end());
+#endif
     return image;
   }
 
@@ -337,6 +345,11 @@ struct Session {
 };
 
 std::string CommandLabel(const Strings& tr, Cmd command) {
+#ifdef PLUMORA_MOBILE
+  if (command == Cmd::New) return tr(msg::start_new);
+  if (command == Cmd::NewAlt) return tr(msg::new_doc_alt);
+  if (command == Cmd::Close) return tr(msg::close_doc);
+#endif
   if (command >= Cmd::Tab1 && command < Cmd::Tab9)
     return tr(msg::numbered_tab, static_cast<int>(command) - static_cast<int>(Cmd::Tab1) + 1);
   static const StringResource labels[] = {
@@ -351,6 +364,27 @@ std::string CommandLabel(const Strings& tr, Cmd command) {
   static_assert(std::size(labels) == plumora::ShortcutMap::count);
   return tr(labels[static_cast<std::size_t>(command)]);
 }
+
+#ifdef PLUMORA_MOBILE
+[[huxerui::composable]]
+View SavePrompt(DialogContext context, std::string message, std::function<void()> save,
+                std::function<void()> discard, std::function<void()> cancel) {
+  const auto& c = UseTheme().colors;
+  const auto choose = [context](auto fn) {
+    return [context, fn] { if (context.Dismiss()) fn(); };
+  };
+  return ScrollView(Column {
+    Text(std::move(message)).Style({Font::System(17), c.on_surface}).LineLimit(3)
+        .Overflow(TextOverflow::MiddleEllipsis),
+    Button(msg::save).OnClick(choose(save)),
+    Button(msg::discard).OnClick(choose(discard)).With(ink::Outlined{}),
+    Button(msg::keep_editing).OnClick(choose(cancel)).With(ink::Outlined{}),
+  }.With(CrossAlign(CrossAxisAlignment::Stretch), Spacing(10), Padding(18)))
+      .With(Frame{.width = std::min(340.0F, UseWindow().ClientSize().width - 32.0F),
+                  .max_height = std::max(100.0F, UseWindow().ClientSize().height - 48.0F)},
+            Background(c.surface_container), CornerRadius(16));
+}
+#endif
 
 struct Workspace {
   State<Book> book;
@@ -479,11 +513,66 @@ struct Workspace {
     book.Update([backwards](Book& tabs) { tabs.Cycle(backwards); });
   }
 
+#ifdef PLUMORA_MOBILE
+  void BeforeReplace(std::function<void()> proceed) const {
+    if (busy || confirming || session->restoring) return;
+    const auto tab = Active();
+    if (!tab || !tab->dirty) return proceed();
+    confirming = true;
+    auto cancel = [w = *this] {
+      w.confirming = false;
+      if (auto active = w.Active()) active->Focus();
+    };
+    auto save = [w = *this, proceed] {
+      w.confirming = false;
+      w.Save(false, {}, proceed);
+    };
+    auto discard = [w = *this, proceed] {
+      w.confirming = false;
+      // Leave the draft intact until the picker and the read both succeed.
+      proceed();
+    };
+    auto id = std::make_shared<LayerId>();
+    *id = dialog.Show([message = tr(msg::unsaved_tab, tr.Name(*tab)), save, discard, cancel](DialogContext ctx) {
+          return SavePrompt(ctx, message, save, discard, cancel);
+        },
+        DialogOptions{.dismiss_on_outside_press = false, .on_dismiss_request = [dialog = dialog, id, cancel] {
+          if (dialog.Dismiss(*id)) cancel();
+        }});
+  }
+
+  void RecoverDraft(std::size_t id) const {
+    if (Active() || busy || confirming) return;
+    auto drafts = session->drafts.Get();
+    const auto found = std::ranges::find_if(drafts, [id](const auto& d) { return d.meta.id == id; });
+    if (found == drafts.end()) return;
+    auto tab = std::make_shared<Tab>(id, plumora::TextFile{found->text.GetText(), found->bom});
+    tab->file = DocumentState{{}, found->meta.name, found->bom};
+    tab->dirty = true;
+    tab->scale = found->meta.zoom / 100.0F;
+    const auto line = std::min(found->meta.line, tab->document.GetLineCount() - 1);
+    tab->caret = ce::TextPosition{line, std::min(found->meta.column, tab->document.GetLineColumns(line))};
+    drafts.erase(found);
+    session->drafts = std::move(drafts);
+    book = Book{{std::move(tab)}, 0};
+    if (!session->Flush()) toast.Show(msg::recovery_failed);
+  }
+#endif
+
   void New() const {
     if (confirming || session->restoring) return;
+#ifdef PLUMORA_MOBILE
+    BeforeReplace([w = *this] {
+      w.settings = false;
+      w.DismissPanel();
+      w.book.Update([](Book& tabs) { tabs.Replace(); });
+      if (!w.session->Flush()) w.toast.Show(msg::recovery_failed);
+    });
+#else
     settings = false;
     DismissPanel();
     book.Update([](Book& tabs) { tabs.Add(); });
+#endif
   }
 
   void Zoom(int delta) const {
@@ -521,11 +610,15 @@ struct Workspace {
       if (!w.Active()) w.focus_mode = false;
       else if (w.panel.Get() == Panel::None) w.Active()->Focus();
     };
+#ifdef PLUMORA_MOBILE
+    BeforeReplace(close);
+#else
     if (tab->dirty) Confirm(tr(msg::unsaved_tab, tr.Name(*tab)), close);
     else close();
+#endif
   }
 
-  Task<bool> Load(DocumentState info, std::string key = {}) const {
+  Task<bool> Load(DocumentState info, std::string key, std::size_t revision) const {
     const auto path = info.Path();
     const auto& pages = book->pages;
     auto existing = std::find_if(pages.begin(), pages.end(), [&](const auto& page) {
@@ -546,13 +639,25 @@ struct Workspace {
       toast.Show(msg::invalid_text);
       co_return true;
     }
+#ifdef PLUMORA_MOBILE
+    // Input may still arrive during a provider read. The earlier decision
+    // only applied to the revision that was visible when opening began.
+    if (auto current = Active(); current && current->revision.Get() != revision) {
+      toast.Show(msg::changed_during_open);
+      co_return true;
+    }
+#endif
     settings = false;
     DismissPanel();
     book.Update([&](Book& tabs) {
+#ifdef PLUMORA_MOBILE
+      tabs.Replace(std::move(*decoded), info.target);
+#else
       auto first = tabs.Current();
       if (tabs.pages.size() == 1 && first->id == 1 && first->file->name.empty() && !first->dirty && !first->revision)
         tabs.pages.clear();
       tabs.Add(std::move(*decoded), info.target);
+#endif
       auto tab = tabs.Current();
       if (info.local) {
         info.has_bom = tab->file->has_bom;
@@ -561,18 +666,39 @@ struct Workspace {
       tab->recent_key = key;
     });
     co_await history->Remember(Active());
+#ifdef PLUMORA_MOBILE
+    if (!session->Flush()) toast.Show(msg::recovery_failed);
+#endif
     co_return true;
   }
 
   void Open(std::vector<FileReference> requested = {}) const {
+#ifdef PLUMORA_MOBILE
+    BeforeReplace([w = *this, requested = std::move(requested)] { w.BeginOpen(requested); });
+#else
+    BeginOpen(std::move(requested));
+#endif
+  }
+
+  void BeginOpen(std::vector<FileReference> requested) const {
     if (busy || confirming) return;
     busy = true;
     tasks.Launch([w = *this, requested = std::move(requested)]() -> Task<void> {
+      const auto revision = w.Active() ? w.Active()->revision.Get() : 0;
       auto files = requested;
+#ifdef PLUMORA_MOBILE
+      if (files.empty()) {
+        if (auto file = co_await w.picker->OpenFileAsync()) files.push_back(*file);
+      } else if (files.size() > 1) {
+        w.toast.Show(msg::one_file);
+        files.erase(files.begin() + 1, files.end());
+      }
+#else
       if (files.empty()) files = co_await w.picker->OpenFilesAsync();
+#endif
       for (const auto& source : files) {
         DocumentState info{source, source.Name()};
-        co_await w.Load(std::move(info));
+        co_await w.Load(std::move(info), {}, revision);
       }
       w.busy = false;
       if (auto active = w.Active()) active->Focus();
@@ -580,9 +706,19 @@ struct Workspace {
   }
 
   void Recent(plumora::RecentFile entry) const {
+#ifdef PLUMORA_MOBILE
+    if (auto tab = Active(); tab && tab->recent_key == entry.key) return tab->Focus();
+    BeforeReplace([w = *this, entry] { w.BeginRecent(entry); });
+#else
+    BeginRecent(std::move(entry));
+#endif
+  }
+
+  void BeginRecent(plumora::RecentFile entry) const {
     if (busy || confirming) return;
     busy = true;
     tasks.Launch([w = *this, entry]() -> Task<void> {
+      const auto revision = w.Active() ? w.Active()->revision.Get() : 0;
       DocumentState info;
       const auto& pages = w.book->pages;
       auto open = std::find_if(pages.begin(), pages.end(),
@@ -611,7 +747,7 @@ struct Workspace {
 #endif
       }
       bool loaded = false;
-      if (info.local || info.target) loaded = co_await w.Load(std::move(info), entry.key);
+      if (info.local || info.target) loaded = co_await w.Load(std::move(info), entry.key, revision);
       if (!loaded) {
         auto next = w.history->list.Get();
         next.Remove(entry.key);
@@ -645,6 +781,17 @@ struct Workspace {
     Book restored;
     bool copy = false;
     if (state) {
+#ifdef PLUMORA_MOBILE
+      Session::Drafts drafts;
+      for (auto& item : state->TakeInactiveDrafts()) {
+        Book::next_id = std::max(Book::next_id, item.id + 1);
+        auto decoded = plumora::Decode(item.bytes);
+        item.bytes = {};
+        auto text = ce::Document(std::move(decoded->text)).CreateSnapshot();
+        drafts.push_back({std::move(item), 0, text, {}, decoded->has_bom});
+      }
+      session->drafts = std::move(drafts);
+#endif
       for (const auto& item : state->tabs) {
         DocumentState info{{}, item.name};
 #if defined(__APPLE__) || defined(PLUMORA_MOBILE)
@@ -712,12 +859,12 @@ struct Workspace {
     }
   }
 
-  void Save(bool save_as, Book::Ptr automatic = {}) const {
+  void Save(bool save_as, Book::Ptr automatic = {}, std::function<void()> after_save = {}) const {
     if (busy || confirming) return;
     auto tab = automatic ? automatic : Active();
     if (!tab) return;
     busy = true;
-    tasks.Launch([w = *this, save_as, tab, automatic, snapshot = tab->document.CreateSnapshot(),
+    tasks.Launch([w = *this, save_as, tab, automatic, after_save, snapshot = tab->document.CreateSnapshot(),
                   version = tab->revision.Get()]() -> Task<void> {
       auto info = tab->file.Get();
       if (automatic) {
@@ -776,6 +923,10 @@ struct Workspace {
         if (version == tab->revision) tab->dirty = false;
       } else if (automatic) tab->auto_paused = true;
       if (!automatic || !saved) w.toast.Show(saved ? msg::saved : msg::not_saved);
+      if (after_save && saved && !tab->dirty && w.Active() == tab) {
+        after_save();
+        co_return;
+      }
       if (!automatic && w.Active() == tab) tab->Focus();
     });
   }
@@ -1022,6 +1173,7 @@ struct Options {
   }
 };
 
+#ifndef PLUMORA_MOBILE
 View WindowContent(State<Book> book);
 
 // Keep the original drag source mounted until the platform ends its pointer
@@ -1117,7 +1269,7 @@ struct TabDrag {
     drag->original_inset = std::max(0.0F, inset);
     drag->original_position = source.window.Position();
     drag->maximized = source.window.IsMaximized();
-#if defined(_WIN32) || (defined(__APPLE__) && !defined(PLUMORA_MOBILE))
+#if defined(_WIN32) || defined(__APPLE__)
     if (drag->single && drag->maximized) source.window.Restore();
     // Native drag transports stop sending target events over the desktop.
     // The detached window passes pointer input through to underlying strips.
@@ -1148,7 +1300,6 @@ struct TabDrag {
 #endif
   }
 
-#ifndef PLUMORA_MOBILE
   void Detach(Point point) const {
     auto drag = Live();
     if (!drag || drag->failed || !source.app.SupportsMultipleWindows() ||
@@ -1188,7 +1339,7 @@ struct TabDrag {
   void Outside(const Workspace& host, Point point) const {
     auto drag = Live();
     if (!drag || drag->owner.window != host.window) return;
-#if defined(_WIN32) || (defined(__APPLE__) && !defined(PLUMORA_MOBILE))
+#if defined(_WIN32) || defined(__APPLE__)
     // Horizontal movement into the native caption buttons is not a split.
     // Native pointer tracking handles movement beyond actual window edges.
     if (point.y < 72) return;
@@ -1198,7 +1349,6 @@ struct TabDrag {
       if (self.Live() == drag && drag->motion == motion) self.Detach(point);
     });
   }
-#endif
 
   void Finish(bool canceled) const {
     auto drag = Live();
@@ -1231,31 +1381,23 @@ struct TabDrag {
   }
 };
 
-#ifdef PLUMORA_MOBILE
-constexpr auto drag_scope = DragDropScope::Window;
-#else
 constexpr auto drag_scope = DragDropScope::Application;
-#endif
 using TabDrop = DropEvents<TabDrag>;
 
 View DraggableLabel(View label, TabDrag drag) {
   if (drag.source.busy || drag.source.confirming) return label;
   auto scope = drag_scope;
-#if defined(__linux__) && !defined(PLUMORA_MOBILE)
+#if defined(__linux__)
   // With no merge target, keep Wayland's implicit pointer grab. A system
   // drag can be canceled by the compositor when it crosses the last surface.
   if (plumora::IsWayland() && drag.source.session->window_count.Get() == 1)
     scope = DragDropScope::Window;
 #endif
   DragGesture gesture;
-#ifdef PLUMORA_MOBILE
-  gesture.minimum_press_duration = std::chrono::milliseconds(350);
-#else
   gesture.minimum_distance = 6.0F;
-#endif
   return std::move(label).With(DragSource(drag, gesture).Scope(scope))
       .On<DragSourceEvents::Started>([drag](const DragEvent& event) { drag.Start(event); })
-#if defined(__linux__) && !defined(PLUMORA_MOBILE)
+#if defined(__linux__)
       .On<DragSourceEvents::Changed>([drag](const DragEvent& event) {
         const auto p = event.window_position;
         const auto size = drag.source.window.ClientSize();
@@ -1265,7 +1407,6 @@ View DraggableLabel(View label, TabDrag drag) {
 #endif
       .On<DragSourceEvents::Canceled>([drag](const DragEvent&) { drag.Finish(true); })
       .On<DragSourceEvents::Ended>([drag, scope](const DragDropResult& end) {
-#ifndef PLUMORA_MOBILE
         bool outside = end.released_outside_application;
 #ifdef __linux__
         // GTK delivers NO_TARGET as a normal end without an outside flag.
@@ -1276,7 +1417,6 @@ View DraggableLabel(View label, TabDrag drag) {
             p.x < 0 || p.y < 0 || p.x >= size.width || p.y >= size.height)) outside = true;
 #endif
         if (outside) drag.Detach(end.drag.window_position);
-#endif
         drag.Finish(false);
       });
 }
@@ -1310,17 +1450,9 @@ View TabStrip(Workspace w) {
     const bool selected = !hidden && i == tabs.active;
     const bool hot = hovered.Get() == tab->id;
     const auto name = w.tr.Name(*tab);
-#ifdef PLUMORA_MOBILE
-    const bool show_close = selected || hot;
-    const auto marked = "● " + name;
-    const auto& label = show_close && tab->dirty ? marked : name;
-    const auto& measured = marked;
-#else
     const bool show_close = hot;
     const auto& label = name;
-    const auto& measured = name;
-#endif
-    const float label_width = measure.MeasureText(measured, TextStyle{.font = font}).size.width;
+    const float label_width = measure.MeasureText(label, TextStyle{.font = font}).size.width;
     const auto width = std::clamp(label_width + 74, 128.0F, 222.0F);
     const float base = offset;
     const auto held = tab->held_x.Get();
@@ -1348,13 +1480,9 @@ View TabStrip(Workspace w) {
           Background(LinearGradient{.stops = {{0, clear}, {0.52F, middle}, {1, surface}}}))) : View{},
     }.With(Align(HorizontalAlignment::End, VerticalAlignment::Center), Grow(),
            Frame{.height = 40.0F}, ClipChildren(), Indication{});
-#ifndef PLUMORA_MOBILE
     // With no possible merge target, let the compositor move the actual
     // window, including native snap, restore and multi-display behavior.
     const bool native_move = tabs.pages.size() == 1 && w.session->window_count.Get() == 1 && !lifted;
-#else
-    constexpr bool native_move = false;
-#endif
     auto item = Row {
       native_move ? View(std::move(title).With(WindowDragRegion{})) :
           DraggableLabel(std::move(title).OnClick([w, i] { w.Select(i); }),
@@ -1400,13 +1528,8 @@ View TabStrip(Workspace w) {
         .Style({font, c.on_surface_variant}).LineLimit(1).Overflow(TextOverflow::MiddleEllipsis)
         .With(Grow());
     auto leave = Tool(plumora_ui::images::focus_exit, msg::leave_focus, [w] { w.FocusMode(); });
-#ifdef PLUMORA_MOBILE
-    return Row{std::move(title), std::move(leave)}.With(center, Frame{.height = 44.0F},
-        Padding(EdgeInsets::Symmetric(12, 0)));
-#else
     return WindowTitleBar{std::move(title), std::move(leave)}
         .With(Padding(EdgeInsets::Symmetric(18, 0)));
-#endif
   }
   // Animate absolute positions within a keyed stack so siblings slide into the
   // vacated gap while the pointer drives the held tab without tweening.
@@ -1427,35 +1550,29 @@ View TabStrip(Workspace w) {
   };
   auto target = Row {
     w.settings ? View{} : View(std::move(strip)),
-#ifndef PLUMORA_MOBILE
     // A DropTarget claims pointer hits on its entire row. A child drag region
     // wins the native hit test while letting tab drops reach the parent.
     Row{}.With(Grow(), Frame{.height = 44.0F}, WindowDragRegion{}),
-#endif
   }
       .With(DropTarget::Accepts<TabDrag>([w](const TabDrag& drag) {
         return drag.Ready() && !w.settings && !w.confirming && !w.busy;
       }).Scope(drag_scope))
       .On<TabDrop::Entered>(mark).On<TabDrop::Moved>(mark)
       .On<TabDrop::Exited>([w](const TabDrag& drag, const DropEvent& event) {
-#ifndef PLUMORA_MOBILE
         drag.Outside(w, event.window_position);
-#endif
       })
       .On<TabDrop::Dropped>([slot, w, scroll](const TabDrag& drag, const DropEvent& event) {
         drag.Over(w, slot(event), event.position.x + scroll.Offset());
       });
-#ifdef PLUMORA_MOBILE
-  return std::move(target).With(center, Frame{.height = 44.0F}, Background(bar_color));
-#else
   // Native controls reserve their own insets, including the left-hand macOS controls.
   return WindowTitleBar {
     plumora::Brand(theme),
     std::move(target).With(Grow()),
     Row{}.With(Frame{.width = 64.0F, .height = 44.0F}, WindowDragRegion{}),
   }.With(Spacing(10), Padding(EdgeInsets::Symmetric(12, 0)), Background(bar_color));
-#endif
 }
+
+#endif
 
 [[huxerui::composable]]
 View FontSetting(Workspace w, Options options) {
@@ -1537,7 +1654,7 @@ View ShortcutsPage(Workspace w, Options options) {
   for (std::size_t i = 0; i < map.count; ++i) {
     const auto cmd = static_cast<Cmd>(i);
 #ifdef PLUMORA_MOBILE
-    if (cmd == Cmd::Fullscreen) continue;
+    if (cmd == Cmd::Fullscreen || cmd >= Cmd::Next) continue;
 #endif
     const auto label = CommandLabel(w.tr, cmd);
     const bool editing = current == cmd;
@@ -1573,6 +1690,13 @@ View ShortcutsPage(Workspace w, Options options) {
 
 [[huxerui::composable]]
 View SettingsPage(Workspace w, Options options, std::function<void()> help) {
+#ifdef PLUMORA_MOBILE
+  const auto restore_label = msg::restore_doc;
+  const auto recovery_label = msg::mobile_recovery;
+#else
+  const auto restore_label = msg::start_restore;
+  const auto recovery_label = msg::recovery_help;
+#endif
   const auto& c = UseTheme().colors;
   const auto inset = std::max(16.0F, (UseWindow().ClientSize().width - 600.0F) / 2);
   const auto selected = options.values.Get();
@@ -1618,7 +1742,7 @@ View SettingsPage(Workspace w, Options options, std::function<void()> help) {
         .OnChanged([options](std::size_t index) {
           options.Set(&Preferences::theme, static_cast<Appearance>(index));
         }).With(Tooltip(w.tr(msg::theme_label, w.tr(mode))))),
-    row(msg::startup, Select(std::vector<StringVariant>{msg::start_home, msg::start_blank, msg::start_restore},
+    row(msg::startup, Select(std::vector<StringVariant>{msg::start_home, msg::start_blank, restore_label},
             static_cast<std::size_t>(selected.startup), [](const StringVariant& label) { return Text(label).LineLimit(1); })
         .OnChanged([options](std::size_t index) {
           options.Set(&Preferences::startup, static_cast<plumora::Startup>(index));
@@ -1626,7 +1750,7 @@ View SettingsPage(Workspace w, Options options, std::function<void()> help) {
     ink::BrushSwitch(msg::auto_save, selected.auto_save).OnChanged([options](bool value) {
       options.Set(&Preferences::auto_save, value);
     }),
-    Text(msg::recovery_help).Style({Font::System(13), c.on_surface_variant})
+    Text(recovery_label).Style({Font::System(13), c.on_surface_variant})
         .With(Padding(EdgeInsets::Symmetric(0, 6))),
     Divider(), section(msg::editing),
     row(msg::font_family, FontSetting(w, options)),
@@ -1845,12 +1969,22 @@ View Toolbar(Workspace w, Options options) {
   auto menu_style = UseEnvironment<MenuStyle>();
   menu_style.separator_mode = MenuSeparatorMode::BetweenSections;
   std::vector<View> items;
+  const auto width = window.ClientSize().width;
 #ifdef PLUMORA_MOBILE
   const auto menu = UseMenu();
   const auto anchor = UseViewHandle();
-  items.push_back(Tool(ink::icons::more, msg::more_tools, [menu, anchor, file, editing, view] {
-    menu.Show(anchor, {file, editing, view});
-  }).With(anchor));
+  if (tab) {
+    const bool focus = w.focus_mode.Get();
+    items.push_back(Tool(focus ? plumora_ui::images::focus_exit : ink::icons::back,
+        focus ? msg::leave_focus : msg::start_home, run(focus ? Cmd::Focus : Cmd::Close))
+        .With(Enabled(!w.busy)));
+    const auto name = (tab->dirty ? "● " : "") + w.tr.Name(*tab);
+    items.push_back(Text(name).Style({Font::System(16), c.on_surface})
+        .LineLimit(1).Overflow(TextOverflow::MiddleEllipsis).With(Grow()));
+  } else {
+    items.push_back(Spacer().With(Grow()));
+    items.push_back(Tool(ink::icons::settings, msg::settings, settings));
+  }
 #else
   items.push_back(MenuBar({std::move(file), std::move(editing), std::move(view)}));
 #ifndef __APPLE__
@@ -1860,15 +1994,34 @@ View Toolbar(Workspace w, Options options) {
   const auto action = [&](ImageVariant icon, StringResource label, std::function<void()> click, bool enabled) {
     items.push_back(Tool(icon, label, std::move(click)).With(Enabled(enabled)));
   };
-  const auto width = window.ClientSize().width;
+#ifdef PLUMORA_MOBILE
+  if (tab && !w.focus_mode) {
+    if (width >= 460) {
+      action(ink::icons::undo, msg::undo, undo, tab->can_undo);
+      action(ink::icons::redo, msg::redo, redo, tab->can_redo);
+    }
+    if (width >= 560) action(ink::icons::folder, msg::open_file, open, !w.busy);
+    action(ink::icons::save, msg::save, save, !w.busy);
+    if (width >= 300) action(ink::icons::search, w.Searching() ? msg::hide : msg::find_replace, [w] {
+      if (w.Searching()) w.DismissPanel();
+      else w.Show(Panel::Replace);
+    }, true);
+    if (width >= 260) items.push_back(MarkdownTools(w, width < 820));
+    items.push_back(Tool(ink::icons::more, msg::more_tools, [menu, anchor, file, editing, view] {
+      menu.Show(anchor, {file, editing, view});
+    }).With(anchor));
+  }
+  menu_style.maximum_height = std::max(120.0F, window.ClientSize().height - 64.0F);
+  return Theme(ThemeDefinition{}.Set(std::move(menu_style)).Set(std::move(buttons)),
+      Row(std::move(items)).With(CrossAlign(CrossAxisAlignment::Center), Frame{.height = 48.0F},
+          Padding(EdgeInsets::Symmetric(6, 0)), Background(c.background)));
+#else
   if (tab) {
     if (width >= 360) {
       action(ink::icons::undo, msg::undo, undo, tab->can_undo);
       action(ink::icons::redo, msg::redo, redo, tab->can_redo);
     }
-#ifndef PLUMORA_MOBILE
     items.push_back(Row{Rule(c.outline, 18)}.With(Padding(EdgeInsets::Symmetric(6, 0))));
-#endif
     if (width >= 280) {
       action(ink::icons::folder, msg::open_file, open, !w.busy);
       action(ink::icons::save, msg::save, save, !w.busy);
@@ -1877,12 +2030,8 @@ View Toolbar(Workspace w, Options options) {
       if (w.Searching()) w.DismissPanel();
       else w.Show(Panel::Replace);
     }, true);
-#ifdef PLUMORA_MOBILE
-    const bool compact = width < 680;
-#else
     items.push_back(Row{Rule(c.outline, 18)}.With(Padding(EdgeInsets::Symmetric(6, 0))));
     const bool compact = width < 840;
-#endif
     auto formatting = menu_style;
     formatting.maximum_height = std::max(120.0F, window.ClientSize().height - 104.0F);
     items.push_back(Theme(ThemeDefinition{}.Set(std::move(formatting)), MarkdownTools(w, compact)));
@@ -1893,6 +2042,7 @@ View Toolbar(Workspace w, Options options) {
       Row(std::move(items)).With(CrossAlign(CrossAxisAlignment::Center),
           Padding(EdgeInsets::Symmetric(window.ClientSize().width < 400 ? 4 : 12, 0))));
   return IndexedPages({std::move(tools), Row{}}, w.focus_mode ? 1 : 0);
+#endif
 }
 
 [[huxerui::composable]]
@@ -1977,6 +2127,20 @@ View StartPage(Workspace w) {
   auto browse = action(ink::icons::folder, msg::start_open, open, [w] { w.Open(); });
   const auto& recent = w.history->list->entries;
   std::vector<View> files;
+#ifdef PLUMORA_MOBILE
+  std::vector<View> drafts;
+  if (!w.session->drafts->empty()) {
+    drafts.push_back(Text(msg::older_drafts).Style({Font::System(17), c.primary}));
+    for (const auto& draft : w.session->drafts.Get()) {
+      const auto name = draft.meta.name.empty() ? w.tr(msg::untitled, draft.meta.id) : draft.meta.name;
+      drafts.push_back(button(Row {
+        icon(ink::icons::document, c.secondary, 21),
+        Text(name).LineLimit(1).Overflow(TextOverflow::MiddleEllipsis).With(Grow()),
+      }.With(center, Spacing(12), Frame{.min_height = 48.0F}, Padding(EdgeInsets::Symmetric(12, 6))),
+          name, [w, id = draft.meta.id] { w.RecoverDraft(id); }));
+    }
+  }
+#endif
   if (recent.empty()) {
     files.push_back(Text(msg::start_empty).Style({Font::System(14), c.on_surface_variant})
         .With(Padding(EdgeInsets::Symmetric(0, 12))));
@@ -1997,6 +2161,9 @@ View StartPage(Workspace w) {
     Text("Plumora").Style({Font::System(30), c.primary}),
     narrow ? View(Column{std::move(create), std::move(browse)}.With(stretch, Spacing(8))) :
         Row{std::move(create).With(Grow()), std::move(browse).With(Grow())}.With(Spacing(12)),
+#ifdef PLUMORA_MOBILE
+    drafts.empty() ? View{} : View(Column(std::move(drafts)).With(stretch)),
+#endif
     Row {
       Text(msg::start_recent).Style({Font::System(17), c.on_surface}).With(Grow()),
       recent.empty() ? View{} : button(Text(msg::clear_recent).Style({Font::System(14), c.secondary})
@@ -2081,9 +2248,13 @@ View Notebook(State<Book> book) {
       return false;
     };
     if (!count || resume) return !prepare(!resume);
+#ifdef PLUMORA_MOBILE
+    w.BeforeReplace([w, prepare] { if (prepare(true)) w.Exit(); });
+#else
     w.Confirm(count == 1 ? w.tr(msg::unsaved_one) : w.tr(msg::unsaved_many, count), [w, prepare] {
       if (prepare(true)) w.Exit();
     });
+#endif
     return true;
   }, tr.locale);
   const auto& keys = options.values->shortcuts;
@@ -2094,7 +2265,7 @@ View Notebook(State<Book> book) {
 #ifndef PLUMORA_MOBILE
     if (cmd < Cmd::Next && cmd != Cmd::NewAlt && cmd != Cmd::ZoomPlus) continue;
 #else
-    if (cmd == Cmd::Fullscreen) continue;
+    if (cmd == Cmd::Fullscreen || cmd >= Cmd::Next) continue;
 #endif
     const auto chord = keys[cmd];
     window.OnShortcut(chord.key, chord.modifiers, [w, cmd] {
@@ -2109,6 +2280,9 @@ View Notebook(State<Book> book) {
     const plumora::Chord chord{event.key, event.modifiers};
     const auto& current = options.values->shortcuts;
     const auto cmd = current.Find(chord);
+#ifdef PLUMORA_MOBILE
+    if (cmd == Cmd::Fullscreen || (cmd >= Cmd::Next && cmd != Cmd::Count)) return false;
+#endif
     // Intercept overrides before the editor consumes a built-in editing chord.
     if (cmd != Cmd::Count) {
       if (!event.repeat) w.Run(cmd);
@@ -2124,31 +2298,38 @@ View Notebook(State<Book> book) {
     else if (w.settings) w.SetSettings(w.shortcuts_page.Get());
     else if (w.panel.Get() != Panel::None) w.DismissPanel();
     else if (w.focus_mode) w.FocusMode();
+#ifdef PLUMORA_MOBILE
+    else if (auto tab = w.Active()) w.Close(tab);
+#endif
     else return false;
     return true;
   };
   window.OnShortcut(Key::Escape, {}, back);
-  const bool compact = window.ClientSize().width < 720;
   const auto stretch = CrossAlign(CrossAxisAlignment::Stretch);
   const auto prefs = options.values.Get();
+#ifdef PLUMORA_MOBILE
+  auto page = active ? EditorPage(active, !w.settings, w.panel.Get() != Panel::None, prefs.wrap,
+      static_cast<float>(prefs.font_size), prefs.font_family).Key(active->id)
+      .With(Padding(EdgeInsets::Symmetric(12, 0))) : StartPage(w);
+#else
+  const bool compact = window.ClientSize().width < 720;
   std::vector<View> pages;
   for (const auto& tab : book->pages) {
     pages.push_back(EditorPage(tab, tab == active && !w.settings, w.panel.Get() != Panel::None, prefs.wrap,
                                static_cast<float>(prefs.font_size), prefs.font_family).Key(tab->id));
   }
-  const bool overlay = w.panel.Get() != Panel::None;
   const auto inset = w.focus_mode ? std::max(12.0F, (window.ClientSize().width - 860) / 2)
                                   : compact ? 10.0F : 24.0F;
+  auto page = active ? IndexedPages(std::move(pages), book->active).With(Padding(EdgeInsets::Symmetric(inset, 0)))
+                     : StartPage(w);
+#endif
+  const bool overlay = w.panel.Get() != Panel::None;
   // Only the second layer changes. Keep the editor and its controller mounted.
   auto editor = Stack {
-    active ? IndexedPages(std::move(pages), book->active).With(Padding(EdgeInsets::Symmetric(inset, 0)))
-           : StartPage(w),
+    std::move(page),
     overlay ? FloatingPanel(w) : View{},
   }.With(Grow(), Align(HorizontalAlignment::Stretch, VerticalAlignment::Stretch));
   auto body = Column {
-#ifdef PLUMORA_MOBILE
-    TabStrip(w),
-#endif
     Toolbar(w, options), w.focus_mode ? View(Row{}) : View(Divider()),
     std::move(editor),
     active && prefs.status_bar && !w.focus_mode ? StatusBar(w) : View{},
@@ -2173,8 +2354,10 @@ View Notebook(State<Book> book) {
       const auto live = drag.Live();
       if (live && live->owner.window == w.window && e.window_position.y >= 72) drag.Detach(e.window_position);
     });
-#endif
   if (overlay || w.focus_mode) body = std::move(body).On<ViewEvents::BackRequested>([back] { back(); });
+#else
+  if (active) body = std::move(body).On<ViewEvents::BackRequested>([back] { back(); });
+#endif
   // IconButton derives its hover and press clip from the theme's normal surface.
   auto buttons = UseEnvironment<IconButtonStyle>();
   buttons.normal.corner_radii = CornerRadii{buttons.state_layer_size * 0.5F};

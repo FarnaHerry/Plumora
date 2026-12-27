@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <limits>
 #include <set>
+#include <utility>
 #include <vector>
 
 namespace plumora {
@@ -23,6 +24,26 @@ struct Recovery {
   std::size_t active = 0;
   std::vector<RecoveryTab> tabs;
   bool operator==(const Recovery&) const = default;
+
+  // Older mobile sessions may have several unsaved documents. Only mount the
+  // active one. Keep the others as recoverable copies without write access.
+  std::vector<RecoveryTab> TakeInactiveDrafts() {
+    std::vector<RecoveryTab> drafts;
+    if (tabs.size() < 2) return drafts;
+    auto current = std::move(tabs.at(active));
+    for (std::size_t i = 0; i < tabs.size(); ++i) {
+      auto& tab = tabs[i];
+      if (i == active || !tab.dirty) continue;
+      tab.path.clear();
+      tab.key.clear();
+      tab.original.clear();
+      drafts.push_back(std::move(tab));
+    }
+    tabs.clear();
+    tabs.push_back(std::move(current));
+    active = 0;
+    return drafts;
+  }
 
   // Length-prefix each field so paths, empty drafts, CRLF and multiline text
   // round-trip without escaping. Never allocate from an unchecked length.
