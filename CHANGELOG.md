@@ -1,5 +1,23 @@
 # Plumora
 
+## v0.1.8
+
+### 中文
+
+- 浅色和深色主题下，标题栏、工具栏、正文和状态栏共用同一背景色。当前标签用浅底色和短下划线标记。窄窗口下收起部分工具，查找替换面板随窗口调整宽度。
+- 所有文档默认开启 Markdown 所见即所得编辑。可在「查看」菜单切回源码，保留原文、选区和撤销历史。
+- Windows x64 默认在启动时检查更新，发现新版后提示。可在设置中关闭，下载和安装仍需手动确认。
+- Android 和 iOS 默认自动保存可写且未被外部修改的文件，保留已有开关选择。未命名文档留在本地草稿，切到后台时先备份再尝试写回。正式签名的 `Plumora-v0.1.8-android-arm64.apk` 可直接升级 v0.1.7 正式版。
+- 桌面正式版保留多标签和 600 × 360 的最小窗口限制。拖动窗口预览手机布局仅在桌面 Debug 构建中提供。macOS 和 iOS 构建仍为可选检查，本次未在 Apple 设备上验证。
+
+### English
+
+- The title bar, toolbar, editor and status bar share one background in both themes. A subtle fill and short underline mark the active tab. Narrow windows group formatting tools and resize the find and replace panel.
+- Live Markdown editing is on by default for all documents. Switch to source in the View menu without losing text, selection or undo history.
+- Windows x64 checks for updates at startup and shows a notice when a newer version is available. You can turn this off in Settings. Downloads and installation still require confirmation.
+- Android and iOS now default to auto-saving writable files that have not changed externally. Existing preferences are preserved. Untitled drafts stay local, and Plumora backs up edits before writing files when the app goes into the background. The signed `Plumora-v0.1.8-android-arm64.apk` upgrades the official v0.1.7 app in place.
+- Desktop releases retain tabs and a minimum window size of 600 × 360 logical units. Resize to preview phone layouts in desktop Debug builds only. macOS and iOS builds remain optional. This version has not been tested on Apple devices.
+
 ## v0.1.7
 
 ### 中文
