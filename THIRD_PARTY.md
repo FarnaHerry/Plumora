@@ -10,6 +10,9 @@ Plumora's MIT license covers original contributions to this repository. The foll
 | [HuxerUI-Ink](https://github.com/FarnaHerry/HuxerUI-Ink) | v0.1.1 | [MIT](https://github.com/FarnaHerry/HuxerUI-Ink/blob/be495ad435e2278a257c6c93f529d2ad6755610b/LICENSE) |
 | [Lib-DesktopUpdater](https://github.com/HuxerUI/Lib-DesktopUpdater) | b2429cf | [MIT](https://github.com/HuxerUI/Lib-DesktopUpdater/blob/b2429cfa764e884f73271238ded863a60320bb0e/LICENSE) |
 | [Lib-CodeEditor](https://github.com/HuxerUI/Lib-CodeEditor) | c387116 | [Component license pending](https://github.com/HuxerUI/Lib-CodeEditor/blob/c387116929b67cdef6a0b8ceecbbc006ff6169de/README.md#license) |
+| [MD4C](https://github.com/mity/md4c) | v0.6.0 | [MIT](https://github.com/mity/md4c/blob/v0.6.0/LICENSE.md) · Copyright © 2016–2026 Martin Mitáš |
+
+The [MD4C patch](cmake/md4c-offsets.patch) reports the source ranges of parsed Markdown delimiters. The [editor patch](cmake/editor-markdown.patch) keeps glyph measurement and painting in sync when displaying Markdown.
 
 The desktop drag patches in `cmake/drag-*.patch` apply to build-local copies of HuxerUI’s native adapters. They set move feedback for internal drags and allow a moving window to expose the tab strip underneath on Windows and macOS.
 

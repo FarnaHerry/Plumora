@@ -21,6 +21,7 @@ struct Preferences {
   bool status_bar = true;
   Startup startup = Startup::Home;
   bool auto_save = false;
+  bool wysiwyg = true;
   bool check_updates_on_startup = true;
   std::string font_family;
   ShortcutMap shortcuts;
@@ -46,6 +47,7 @@ struct Preferences {
         "\nstatus_bar=" + (status_bar ? "1" : "0") +
         "\nstartup=" + (startup == Startup::Restore ? "restore" : startup == Startup::Blank ? "blank" : "home") +
         "\nauto_save=" + (auto_save ? "1" : "0") +
+        "\nwysiwyg=" + (wysiwyg ? "1" : "0") +
         "\ncheck_updates_on_startup=" + (check_updates_on_startup ? "1" : "0") +
         "\nfont_family=" + font_family + "\n" + shortcuts.Encode();
   }
@@ -61,6 +63,8 @@ struct Preferences {
       if (line == "theme=dark") prefs.theme = Appearance::Dark;
       if (line == "auto_save=1") prefs.auto_save = true;
       if (line == "auto_save=0") prefs.auto_save = false;
+      if (line == "wysiwyg=1") prefs.wysiwyg = true;
+      if (line == "wysiwyg=0") prefs.wysiwyg = false;
       if (line == "check_updates_on_startup=1") prefs.check_updates_on_startup = true;
       if (line == "check_updates_on_startup=0") prefs.check_updates_on_startup = false;
       if (line == "startup=restore") prefs.startup = Startup::Restore;

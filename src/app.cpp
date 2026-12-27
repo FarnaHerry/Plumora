@@ -6,6 +6,7 @@
 #include "recovery.h"
 #include "navigation.h"
 #include "markdown.h"
+#include "markdown_view.h"
 #include "tab_book.h"
 #include "desktop.h"
 #include "brand.h"
@@ -1070,7 +1071,8 @@ FontFamily EditorFont(const std::string& name) {
 }
 
 [[huxerui::composable]]
-View EditorPage(Book::Ptr tab, bool selected, bool searching, bool wrap, float font_size, std::string family) {
+View EditorPage(Book::Ptr tab, bool selected, bool searching, bool wrap, bool wysiwyg,
+                float font_size, std::string family) {
   const auto& theme = UseTheme();
   const auto& c = theme.colors;
   auto focus = UseViewHandle();
@@ -1138,6 +1140,11 @@ View EditorPage(Book::Ptr tab, bool selected, bool searching, bool wrap, float f
   options.theme->text_color = c.on_surface;
   options.theme->cursor_color = c.secondary;
   options.theme->search_current_border_color = c.secondary;
+  const auto markdown = UseState(std::make_shared<md::LiveMarkdown>());
+  if (wysiwyg) {
+    md::RegisterStyles(*options.theme, c.on_surface, c.on_surface_variant, c.secondary, c.surface_container_high);
+    options.decoration_providers.push_back(markdown.Get());
+  }
   return ce::CodeEditor(controller, std::move(options))
       .On<ce::EditorEvents::TextChanged>([tab](const ce::TextChangedEvent& event) {
         tab->Changed(event);
@@ -1861,6 +1868,9 @@ View SettingsPage(Workspace w, Options options, std::function<void()> help) {
     Text(recovery_label).Style({Font::System(13), c.on_surface_variant})
         .With(Padding(EdgeInsets::Symmetric(0, 6))),
     Divider(), section(msg::editing),
+    ink::BrushSwitch(msg::wysiwyg, selected.wysiwyg).OnChanged([options](bool value) {
+      options.Set(&Preferences::wysiwyg, value);
+    }),
     row(msg::font_family, FontSetting(w, options)),
     Text(msg::font_sample).LineLimit(1).Overflow(TextOverflow::MiddleEllipsis)
         .Style({Font::FromFamily(EditorFont(selected.font_family), static_cast<float>(selected.font_size)), c.on_surface})
@@ -2064,6 +2074,10 @@ View Toolbar(Workspace w, Options options) {
     MenuSection{},
     CheckColumnItem(msg::wrap, [options] { options.Set(&Preferences::wrap, !options.values->wrap); },
                     options.values->wrap),
+    CheckColumnItem(msg::wysiwyg, [options, w] {
+      options.Set(&Preferences::wysiwyg, !options.values->wysiwyg);
+      if (auto tab = w.Active(); tab && !w.settings && w.panel.Get() == Panel::None) tab->Focus();
+    }, options.values->wysiwyg),
     item(Cmd::Focus, tab != nullptr, true, w.focus_mode.Get()),
     CheckColumnItem(msg::status_bar, [options] { options.Set(&Preferences::status_bar, !options.values->status_bar); },
                     options.values->status_bar),
@@ -2161,7 +2175,7 @@ View Toolbar(Workspace w, Options options) {
 }
 
 [[huxerui::composable]]
-View StatusBar(Workspace w) {
+View StatusBar(Workspace w, Options options) {
   const auto& c = UseTheme().colors;
   const auto width = UseWindow().ClientSize().width;
   const auto tab = w.Active();
@@ -2186,7 +2200,12 @@ View StatusBar(Workspace w) {
       : count == 1 ? w.tr(msg::one_character) : w.tr(msg::characters, count), c.on_surface_variant).With(Grow()));
   if (w.busy || (tab->dirty && width >= 360))
     items.push_back(label(w.tr(w.busy ? msg::busy : msg::unsaved), c.secondary));
-  if (width >= 740) info(w.tr(msg::plain_text));
+  if (width >= 740) {
+    items.push_back(Rule(c.outline, 13));
+    items.push_back(label(w.tr(options.values->wysiwyg ? msg::md_live : msg::md_source), c.on_surface_variant)
+        .With(Tooltip(msg::md_toggle), PointerCursor(PointerCursorKind::Hand), PreventFocusChange{})
+        .OnClick([options] { options.Set(&Preferences::wysiwyg, !options.values->wysiwyg); }));
+  }
   if (width >= 420) info(std::to_string(std::lround(tab->scale.Get() * 100)) + "%");
   if (width >= 520) {
     using E = plumora::TextStats::Endings;
@@ -2434,14 +2453,14 @@ View Notebook(State<Book> book) {
   const auto stretch = CrossAlign(CrossAxisAlignment::Stretch);
   const auto prefs = options.values.Get();
 #ifdef PLUMORA_MOBILE
-  auto page = active ? EditorPage(active, !w.settings, w.panel.Get() != Panel::None, prefs.wrap,
+  auto page = active ? EditorPage(active, !w.settings, w.panel.Get() != Panel::None, prefs.wrap, prefs.wysiwyg,
       static_cast<float>(prefs.font_size), prefs.font_family).Key(active->id)
       .With(Padding(EdgeInsets::Symmetric(12, 0))) : StartPage(w);
 #else
   const bool compact = window.ClientSize().width < 720;
   std::vector<View> pages;
   for (const auto& tab : book->pages) {
-    pages.push_back(EditorPage(tab, tab == active && !w.settings, w.panel.Get() != Panel::None, prefs.wrap,
+    pages.push_back(EditorPage(tab, tab == active && !w.settings, w.panel.Get() != Panel::None, prefs.wrap, prefs.wysiwyg,
                                static_cast<float>(prefs.font_size), prefs.font_family).Key(tab->id));
   }
   const auto inset = w.focus_mode ? std::max(12.0F, (window.ClientSize().width - 860) / 2)
@@ -2462,7 +2481,7 @@ View Notebook(State<Book> book) {
         ? WindowsUpdate(w, true) : View{},
 #endif
     std::move(editor),
-    active && prefs.status_bar && !w.focus_mode ? StatusBar(w) : View{},
+    active && prefs.status_bar && !w.focus_mode ? StatusBar(w, options) : View{},
   }.With(stretch);
 #ifndef PLUMORA_MOBILE
   // Crossing from the tab strip to the toolbar generates an exit and an

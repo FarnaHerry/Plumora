@@ -1,0 +1,60 @@
+--- a/include/huxerui/codeeditor/types.h
++++ b/include/huxerui/codeeditor/types.h
+@@ -80,6 +80,13 @@
+   FONT_STYLE_BOLD = 1 << 0,
+   FONT_STYLE_ITALIC = 1 << 1,
+   FONT_STYLE_STRIKETHROUGH = 1 << 2,
++  FONT_STYLE_CONCEALED = 1 << 3,
++  FONT_STYLE_BULLET = 1 << 4,
++  FONT_STYLE_QUOTE_BAR = 1 << 5,
++  FONT_STYLE_MONOSPACE = 1 << 6,
++  FONT_STYLE_TASK = 1 << 7,
++  FONT_STYLE_CHECKED = 1 << 8,
++  FONT_STYLE_HEADING_UNIT = 1 << 9,
+ };
+ 
+ /// Packs font attribute flags into a FontStyle bitmask.
+--- a/src/codeeditor/codeeditor.cpp
++++ b/src/codeeditor/codeeditor.cpp
+@@ -97,7 +97,19 @@
+   return Color::Rgb(r, g, b, static_cast<float>(a) / 255.0F);
+ }
+ 
++// Keep painting, wrapping, caret placement and hit testing on the same advances.
++std::string_view DisplayGlyphs(std::string_view text, int32_t style) {
++  if (style & FONT_STYLE_BULLET) return "\u2022";
++  if (style & FONT_STYLE_QUOTE_BAR) return "\u258e";
++  if (style & FONT_STYLE_CHECKED) return "\u2611";
++  if (style & FONT_STYLE_TASK) return "\u2610";
++  return text;
++}
++
+ TextStyle MakeTextStyle(int32_t font_style, int32_t argb_color, Font font) {
++  if (font_style & FONT_STYLE_MONOSPACE) font = Font::Monospace(font.Size());
++  const int heading = (font_style / FONT_STYLE_HEADING_UNIT) & 7;
++  if (heading > 0) font = font.WithSize(font.Size() * (1.42F - 0.065F * heading));
+   if ((font_style & FONT_STYLE_BOLD) != 0) {
+     font = font.WithWeight(FontWeight::Bold);
+   }
+@@ -151,7 +163,8 @@
+     if (!measurer_) {
+       return 0.0F;
+     }
+-    return measurer_->MeasureRun(utf8_text, MakeTextStyle(font_style, 0, ContentFont())).advance;
++    if ((font_style & FONT_STYLE_CONCEALED) || utf8_text.empty()) return 0.0F;
++    return measurer_->MeasureRun(DisplayGlyphs(utf8_text, font_style), MakeTextStyle(font_style, 0, ContentFont())).advance;
+   }
+ 
+   float measureInlayHintWidth(std::string_view utf8_text) override {
+@@ -2925,8 +2938,10 @@
+       return;
+     }
+ 
++    if (run.style.font_style & FONT_STYLE_CONCEALED) return;
+     const auto style = MakeTextStyle(run.style.font_style, run.style.color, ContentFont());
+-    paint.DrawTextRun(Rect{run.x, top, run.width, height}, Point{run.x, run.y}, text, style);
++    const auto shown = DisplayGlyphs(text, run.style.font_style);
++    paint.DrawTextRun(Rect{run.x, top, run.width, height}, Point{run.x, run.y}, std::string(shown), style);
+     if (run.active && (run.type == VisualRunType::CODELENS || run.type == VisualRunType::LINK)) {
+       const float underline_y = run.y + 1.0F;
+       paint.DrawLine({run.x, underline_y}, {run.x + run.width, underline_y}, Argb(run.style.color), StrokeStyle{1.0F});

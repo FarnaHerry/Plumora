@@ -5,6 +5,10 @@ int main() {
   const Preferences defaults;
   auto custom = defaults;
   if (defaults.auto_save) return 19;
+  if (!defaults.wysiwyg || !Preferences::Decode("startup=restore").wysiwyg ||
+      !Preferences::Decode("wysiwyg=invalid").wysiwyg) return 22;
+  custom.wysiwyg = false;
+  if (!Preferences::Decode(custom.Encode() + "wysiwyg=1\r\n").wysiwyg) return 23;
   if (!defaults.check_updates_on_startup ||
       !Preferences::Decode("startup=blank\nauto_save=1").check_updates_on_startup ||
       !Preferences::Decode("check_updates_on_startup=invalid").check_updates_on_startup) return 20;

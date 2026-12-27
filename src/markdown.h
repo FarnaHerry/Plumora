@@ -27,8 +27,8 @@ struct Prefix {
 
 // Only ASCII markers are edited. Their byte lengths equal their UTF-16 column
 // counts. Inspect a bounded prefix even on very long, unwrapped lines.
-inline Prefix ReadPrefix(const Document& doc, std::size_t line) {
-  const auto text = doc.GetLineSlice(line, 0, 16);
+inline Prefix ReadPrefix(std::string_view text) {
+  text = text.substr(0, 16);
   Prefix prefix;
   while (prefix.indent < text.size() && text[prefix.indent] == ' ') ++prefix.indent;
   const auto i = prefix.indent;
@@ -54,6 +54,10 @@ inline Prefix ReadPrefix(const Document& doc, std::size_t line) {
   } else return prefix;
   prefix.length = end - i + (end < text.size() && separated(end));
   return prefix;
+}
+
+inline Prefix ReadPrefix(const Document& doc, std::size_t line) {
+  return ReadPrefix(doc.GetLineSlice(line, 0, 16));
 }
 
 struct Format {

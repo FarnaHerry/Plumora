@@ -1,0 +1,23 @@
+--- a/src/md4c.h
++++ b/src/md4c.h
+@@ -468,6 +468,9 @@
+     /* Reserved. Set to NULL.
+      */
+     void (*syntax)(void);
++
++    /* Plumora: UTF-8 source interval of an actual parsed delimiter. */
++    void (*delimiter)(MD_CHAR ch, MD_OFFSET beg, MD_OFFSET end, void* userdata);
+ } MD_PARSER;
+ 
+ 
+--- a/src/md4c.c
++++ b/src/md4c.c
+@@ -4887,6 +4887,8 @@
+ 
+         /* If reached the mark, process it and move to next one. */
+         if(off >= mark->beg) {
++            if(ctx->parser.delimiter && (mark->flags & (MD_MARK_OPENER | MD_MARK_CLOSER)))
++                ctx->parser.delimiter(mark->ch, mark->beg, mark->end, ctx->userdata);
+             switch(mark->ch) {
+                 case '\\':      /* Backslash escape. */
+                     if(ISNEWLINE(mark->beg+1))

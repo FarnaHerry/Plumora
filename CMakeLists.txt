@@ -19,19 +19,30 @@ FetchContent_Declare(codeeditor
     GIT_TAG c387116929b67cdef6a0b8ceecbbc006ff6169de
     UPDATE_DISCONNECTED TRUE
     PATCH_COMMAND "${GIT_EXECUTABLE}" apply --ignore-space-change "${CMAKE_CURRENT_SOURCE_DIR}/cmake/editor-focus.patch")
-FetchContent_MakeAvailable(huxerui ink codeeditor)
+FetchContent_Declare(md4c
+    URL https://github.com/mity/md4c/archive/refs/tags/v0.6.0.tar.gz
+    URL_HASH SHA256=4d151298125a81da3b2efa2e0eed8bdb7a9318569804e4fa4d7a2375ab83ef70
+    SOURCE_SUBDIR parser-only
+    PATCH_COMMAND "${GIT_EXECUTABLE}" apply --ignore-space-change "${CMAKE_CURRENT_SOURCE_DIR}/cmake/md4c-offsets.patch")
+FetchContent_MakeAvailable(huxerui ink codeeditor md4c)
+add_library(plumora_markdown STATIC "${md4c_SOURCE_DIR}/src/md4c.c")
+set_target_properties(plumora_markdown PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_include_directories(plumora_markdown PUBLIC "${md4c_SOURCE_DIR}/src")
 include(cmake/drag-cursor.cmake)
 
 # Existing build trees already have the focus patch and skip FetchContent's patch step.
-# Apply the history extension once, including on incremental upgrades.
-if(NOT FETCHCONTENT_SOURCE_DIR_CODEEDITOR)
-    set(history_patch "${CMAKE_CURRENT_SOURCE_DIR}/cmake/editor-history.patch")
-    execute_process(COMMAND "${GIT_EXECUTABLE}" apply --ignore-space-change --reverse --check "${history_patch}"
+# Apply extensions once, including on incremental upgrades.
+function(plumora_patch_editor patch)
+    execute_process(COMMAND "${GIT_EXECUTABLE}" apply --ignore-space-change --reverse --check "${patch}"
         WORKING_DIRECTORY "${codeeditor_SOURCE_DIR}" RESULT_VARIABLE needs_patch ERROR_QUIET)
     if(needs_patch)
-        execute_process(COMMAND "${GIT_EXECUTABLE}" apply --ignore-space-change "${history_patch}"
+        execute_process(COMMAND "${GIT_EXECUTABLE}" apply --ignore-space-change "${patch}"
             WORKING_DIRECTORY "${codeeditor_SOURCE_DIR}" COMMAND_ERROR_IS_FATAL ANY)
     endif()
+endfunction()
+if(NOT FETCHCONTENT_SOURCE_DIR_CODEEDITOR)
+    plumora_patch_editor("${CMAKE_CURRENT_SOURCE_DIR}/cmake/editor-history.patch")
+    plumora_patch_editor("${CMAKE_CURRENT_SOURCE_DIR}/cmake/editor-markdown.patch")
 endif()
 
 huxerui_add_app(Plumora
@@ -39,6 +50,7 @@ huxerui_add_app(Plumora
     BUNDLE_NAME Plumora
     BUNDLE_IDENTIFIER dev.farna.plumora)
 target_compile_features(Plumora PRIVATE cxx_std_20)
+target_link_libraries(Plumora PRIVATE plumora_markdown)
 target_compile_definitions(Plumora PRIVATE PLUMORA_VERSION="${PROJECT_VERSION}")
 if(APPLE)
     target_link_libraries(Plumora PRIVATE "-framework CoreText" "-framework CoreGraphics")
@@ -118,6 +130,7 @@ endif()
 install(FILES LICENSE THIRD_PARTY.md DESTINATION licenses COMPONENT Plumora)
 install(FILES "${huxerui_SOURCE_DIR}/LICENSE" DESTINATION licenses RENAME HuxerUI.txt COMPONENT Plumora)
 install(FILES "${ink_SOURCE_DIR}/LICENSE" DESTINATION licenses RENAME Ink.txt COMPONENT Plumora)
+install(FILES "${md4c_SOURCE_DIR}/LICENSE.md" DESTINATION licenses RENAME MD4C.txt COMPONENT Plumora)
 
 include(CTest)
 if(BUILD_TESTING)
@@ -143,7 +156,7 @@ if(BUILD_TESTING)
     add_executable(markdown_tests tests/markdown.cpp)
     target_compile_features(markdown_tests PRIVATE cxx_std_20)
     target_include_directories(markdown_tests PRIVATE src)
-    target_link_libraries(markdown_tests PRIVATE HuxerUI::CodeEditor HuxerUI::huxerui_static)
+    target_link_libraries(markdown_tests PRIVATE HuxerUI::CodeEditor HuxerUI::huxerui_static plumora_markdown)
     add_test(NAME markdown COMMAND markdown_tests)
     add_executable(tab_tests tests/tab_book.cpp)
     target_compile_features(tab_tests PRIVATE cxx_std_20)
