@@ -46,10 +46,18 @@ if(NOT FETCHCONTENT_SOURCE_DIR_CODEEDITOR)
 endif()
 
 huxerui_add_app(Plumora
-    SOURCES src/main.cpp src/app.cpp
+    SOURCES src/main.cpp src/app.cpp src/session.cpp src/workspace.cpp
+        src/ui/components.cpp src/ui/editor_page.cpp src/ui/floating_panel.cpp
+        src/ui/preview.cpp src/ui/settings_page.cpp src/ui/start_page.cpp
+        src/ui/status_bar.cpp src/ui/tab_strip.cpp src/ui/title_bar.cpp
+        src/ui/toolbar.cpp src/ui/windows_update.cpp
     BUNDLE_NAME Plumora
     BUNDLE_IDENTIFIER dev.farna.plumora)
 target_compile_features(Plumora PRIVATE cxx_std_20)
+if(MSVC)
+    target_precompile_headers(Plumora PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:<huxerui/huxerui.h$<ANGLE-R>>")
+    target_compile_options(Plumora PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:/MP3>")
+endif()
 target_link_libraries(Plumora PRIVATE plumora_markdown)
 target_compile_definitions(Plumora PRIVATE PLUMORA_VERSION="${PROJECT_VERSION}")
 if(APPLE)
@@ -60,6 +68,16 @@ target_include_directories(Plumora PRIVATE src)
 huxerui_add_resources(Plumora ROOT "${CMAKE_CURRENT_SOURCE_DIR}/resources" NAMESPACE plumora_ui)
 huxerui_use_library(Plumora TARGET Ink::Ink)
 huxerui_use_library(Plumora TARGET HuxerUI::CodeEditor)
+
+if(NOT ANDROID AND NOT IOS)
+    option(PLUMORA_SIMULATE_MOBILE "Run single-document mobile behavior in desktop Debug builds" OFF)
+    if(PLUMORA_SIMULATE_MOBILE)
+        target_compile_definitions(Plumora PRIVATE
+            $<$<CONFIG:Debug>:PLUMORA_MOBILE=1> $<$<CONFIG:Debug>:PLUMORA_SIMULATE_MOBILE=1>)
+    else()
+        target_compile_definitions(Plumora PRIVATE $<$<CONFIG:Debug>:PLUMORA_DEBUG_PREVIEW=1>)
+    endif()
+endif()
 
 if(ANDROID OR IOS)
     target_compile_definitions(Plumora PRIVATE PLUMORA_MOBILE=1)

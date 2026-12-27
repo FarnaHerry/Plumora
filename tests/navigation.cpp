@@ -1,4 +1,28 @@
 #include "navigation.h"
+#include "ui/layout.h"
+
+namespace {
+using namespace plumora::ui;
+
+// All desktop builds retain the tab model, even when previewing a phone.
+static_assert(ResolveLayout(599.9F, false, true).Phone());
+static_assert(ResolveLayout(600, false, true).mode == LayoutMode::Compact);
+static_assert(ResolveLayout(839, false, false).CompactTools());
+static_assert(ResolveLayout(840, false, false).mode == LayoutMode::Desktop);
+static_assert(!ResolveLayout(320, false, false, Preview::Mobile).Phone());
+static_assert(!ResolveLayout(390, false, true, Preview::Desktop).Phone());
+static_assert(ResolveLayout(768, false, true, Preview::Mobile).Phone());
+static_assert(ResolveLayout(1024, true, false, Preview::Desktop).Phone());
+static_assert(ResolveLayout(320, true, true).StackedSettings());
+static_assert(!ResolveLayout(390, true, false).ShowZoom());
+static_assert(!ResolveLayout(390, false, true).ShowHistoryTools());
+static_assert(ResolveLayout(460, false, true).ShowHistoryTools());
+static_assert(!ResolveLayout(559, true, false).ShowOpen());
+static_assert(ResolveLayout(560, true, false).ShowOpen());
+static_assert(ResolveLayout(768, true, false).CompactTools());
+static_assert(!ResolveLayout(820, true, false).CompactTools());
+static_assert(Layout::desktop_min == 600 && Layout::phone_min == 320 && Layout::min_height == 360);
+} // namespace
 
 int main() {
   using namespace plumora;

@@ -66,6 +66,19 @@ cmake --install build --config Release --component Plumora --prefix dist
 
 To reuse local HuxerUI 0.9.7 sources from mcpp, configure with `-DFETCHCONTENT_SOURCE_DIR_HUXERUI=/path/to/HuxerUI`.
 
+### Desktop layout preview
+
+The title bar, toolbar, editor and status bar use the same theme background. Desktop Release windows have a minimum client size of 600 × 360 logical units. Below 840 the toolbar groups Markdown actions into a menu. Tabs remain available.
+
+```sh
+cmake -S . -B build-debug -DCMAKE_BUILD_TYPE=Debug
+cmake --build build-debug --config Debug --target Plumora --parallel 3
+```
+
+In desktop Debug, drag the window below 600 wide for the phone layout, down to 320 × 360. Widen it again to reveal the same tabs. The preview keeps desktop document handling, undo history and auto-save preferences. The **Develop** menu in the title bar can force a layout or resize the window. Ctrl+Shift+1 restores the desktop, Ctrl+Shift+2 selects a phone size, and Ctrl+Shift+3 previews a tablet. Use Command instead of Ctrl on macOS. Custom bindings take priority.
+
+For a separate single-document simulation, configure a desktop Debug build with `-DPLUMORA_SIMULATE_MOBILE=ON`. It uses separate preferences and recovery data. Auto-save defaults to on and can write to real files. Use a device to verify permissions, soft keyboards and lifecycle events.
+
 ## Keyboard shortcuts
 
 Press F1 or open Settings → Shortcuts. Select a command and press a new combination. Plumora identifies conflicts and keeps the previous binding. Press Esc to cancel recording or choose Restore defaults to reset all bindings. Recording on mobile requires a hardware keyboard. The table lists the defaults.

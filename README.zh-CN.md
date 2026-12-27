@@ -66,6 +66,19 @@ cmake --install build --config Release --component Plumora --prefix dist
 
 若已通过 mcpp 获取 HuxerUI 0.9.7，可在配置时追加 `-DFETCHCONTENT_SOURCE_DIR_HUXERUI=/path/to/HuxerUI`。
 
+### 桌面布局预览
+
+标题栏、工具栏、正文和状态栏统一使用主题背景色。桌面 Release 的窗口内容区最小为 600 × 360 逻辑单位，宽度低于 840 时 Markdown 工具收进菜单，保留多标签栏。
+
+```sh
+cmake -S . -B build-debug -DCMAKE_BUILD_TYPE=Debug
+cmake --build build-debug --config Debug --target Plumora --parallel 3
+```
+
+桌面 Debug 窗口拖到宽度小于 600 时自动预览手机布局，最小可到 320 × 360。拉宽后显示原有标签页。预览沿用桌面端的文档管理、撤销历史和自动保存设置。标题栏的「开发」菜单可强制指定布局或切换尺寸。Ctrl+Shift+1 恢复桌面，Ctrl+Shift+2 切到手机尺寸，Ctrl+Shift+3 预览平板。macOS 使用 Command 代替 Ctrl。用户自定义快捷键优先。
+
+需要单独测试移动端单文档逻辑时，可在桌面 Debug 配置时加上 `-DPLUMORA_SIMULATE_MOBILE=ON`。模拟构建使用独立的设置和恢复数据，默认开启自动保存，会写回实际文件。文件授权、软键盘和系统生命周期需在真机验证。
+
 ## 快捷键
 
 按 F1 或进入「设置 → 快捷键」，点击命令后按下新组合键。冲突时会提示已占用该组合键的命令。Esc 取消录入，「恢复默认」重置全部快捷键。移动端录入组合键需外接键盘。下表列出默认值。
