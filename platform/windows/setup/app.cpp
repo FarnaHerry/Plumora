@@ -323,8 +323,8 @@ View InstallerContent() {
     Text("Plumora").Style({Font::System(15).WithWeight(FontWeight::SemiBold), c.on_surface}),
     Text(installer_strings::setup).Style({Font::System(13), c.on_surface_variant}),
     Text("v" PLUMORA_SETUP_VERSION).Style({Font::System(13), c.on_surface_variant}),
-    Row{}.With(Grow(), Frame{.height = 44.0F}, WindowDragRegion{}),
-  }.With(Spacing(10), Padding(EdgeInsets::Symmetric(12, 0)), Background(c.surface_container));
+    Spacer().With(Grow()),
+  }.With(Spacing(10), Padding(EdgeInsets::Symmetric(12, 0)));
 
   auto header = Row {
     Column {
@@ -355,7 +355,6 @@ View InstallerContent() {
 
   return Column {
     std::move(title),
-    Divider(),
     Column {
       std::move(header),
       Column(std::move(details)).With(Spacing(16), stretch, Grow()),
