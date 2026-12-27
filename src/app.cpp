@@ -1459,7 +1459,7 @@ View TabStrip(Workspace w) {
     const auto held = tab->held_x.Get();
     if (selected) {
       left = offset;
-      right = left + width + (i + 1 == tabs.pages.size() ? 40 : 0);
+      right = left + width;
     }
     if (!hidden) {
       centers.push_back(offset + width / 2);
@@ -1510,7 +1510,6 @@ View TabStrip(Workspace w) {
       items.push_back(std::move(item).With(slide(base, hidden)));
     }
   }
-  items.push_back(Tool(ink::icons::add, msg::new_tab, [w] { w.New(); }).With(slide(offset, false)).Key(0));
   if (moving) {
     const float x = plumora::HeldTabLeft(moving_x, moving_width, offset);
     items.push_back(std::move(*moving).With(slide(x, true)));
@@ -1535,10 +1534,14 @@ View TabStrip(Workspace w) {
   // Animate absolute positions within a keyed stack so siblings slide into the
   // vacated gap while the pointer drives the held tab without tweening.
   const auto shift = tabs.pages.size() == 1 ? tabs.pages.front()->floating_inset.Get() : 0.0F;
-  auto strip = ScrollView(Stack(std::move(items)).With(
+  // Reserve the button outside the scrolling, animated tab content.
+  auto strip = Row {
+    ScrollView(Stack(std::move(items)).With(
       Align(HorizontalAlignment::Start, VerticalAlignment::Center),
-      Frame{.width = offset + 40.0F, .height = 44.0F})).ScrollAxis(Axis::Horizontal)
-      .Controller(scroll).With(Frame{.height = 44.0F, .max_width = offset + 40.0F}, slide(shift, shift > 0));
+      Frame{.width = offset, .height = 44.0F})).ScrollAxis(Axis::Horizontal)
+      .Controller(scroll).With(Grow(), Frame{.height = 44.0F}),
+    Tool(ink::icons::add, msg::new_tab, [w] { w.New(); }).With(Frame{.width = 40.0F, .height = 40.0F}),
+  }.With(center, Frame{.width = offset + 40.0F, .height = 44.0F}, slide(shift, shift > 0));
   auto slot = [scroll, centers = std::move(centers)](const DropEvent& event) {
     return plumora::TabSlot(centers, event.position.x, scroll.Offset());
   };
