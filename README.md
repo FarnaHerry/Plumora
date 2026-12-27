@@ -28,7 +28,7 @@ Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](ht
 
 ## Download and install
 
-[Download Android ARM64](https://github.com/FarnaHerry/Plumora/releases/latest) · Starting with v0.1.4, `Plumora-vX.Y.Z-android-arm64.APK` uses a persistent release signing key. To switch from v0.1.3 or any debug build, back up documents outside the app, uninstall the old build and install the release APK. Later releases with the same signature can update it in place.
+[Download Android ARM64](https://github.com/FarnaHerry/Plumora/releases/latest) · Official builds use a persistent signing key since v0.1.4. New packages use `Plumora-vX.Y.Z-android-arm64.apk`. Older releases keep their original filenames. To switch from v0.1.3 or any debug build, back up documents outside the app, uninstall the old build and install the release APK. Later releases with the same signature can update it in place.
 
 Download archives from [Releases](https://github.com/FarnaHerry/Plumora/releases). The Linux repositories target x86-64 and require GTK 4.14+ and the runtime libraries checked by your package manager. Starting with v0.1.1, the package and command are `plumora`. Installing this package replaces the original `pluma-ink` v0.1.0. If you used the old repository, disable its `/Pluma/` entry before importing the new configuration.
 
@@ -114,7 +114,7 @@ cmake --build build --config Release --target PlumoraSetup --parallel 3
 
 Mobile builds use a compact toolbar and safe-area layout. Tap × on the active tab to close it. The gear opens the same Settings page as on desktop. The toolbar menu groups commands under File, Edit and View. These builds are for testing and have no store signing.
 
-- **Android ARM64** · On Linux, install JDK 17, Gradle 8.13, Ninja, Android SDK 36 and NDK 29.0.14206865. Set `ANDROID_HOME` and run `bash platform/android/build.sh` → `build-android/Plumora-android-arm64-debug.APK`.
+- **Android ARM64** · On Linux, install JDK 17, Gradle 8.13, Ninja, Android SDK 36 and NDK 29.0.14206865. Set `ANDROID_HOME` and run `bash platform/android/build.sh` → `build-android/Plumora-android-arm64-debug.apk`.
 - **iOS Simulator ARM64** · On Apple silicon with Xcode 26, run `bash platform/ios/build.sh` → `build-ios/Plumora.app`. `xcrun simctl install booted build-ios/Plumora.app` · `xcrun simctl launch booted dev.farna.plumora`.
 
 ## Development and releases
@@ -131,7 +131,7 @@ Pushing `vX.Y.Z` runs [Release](.github/workflows/release.yml) to draft the Wind
 
 - Regular CI and local `bash platform/android/build.sh` builds use the debug key. Run `bash platform/android/build.sh release` to produce the unsigned release input for signing.
 - Release signs with `apksigner` on a separate runner. Maintainers configure four GitHub repository secrets, `ANDROID_KEYSTORE_BASE64` (Base64-encoded JKS), `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Run Release manually on `main` with both fields blank to test signing without publishing.
-- Verify a release download with the Android SDK command `apksigner verify --verbose --print-certs filename.APK`. The signing certificate SHA-256 fingerprint must be `5cb47b9082fae1b43fc811223f10f371ca559a8aa4076358bec710d4e3afb82a`.
+- Verify a release download with the Android SDK command `apksigner verify --verbose --print-certs filename.apk`. The signing certificate SHA-256 fingerprint must be `5cb47b9082fae1b43fc811223f10f371ca559a8aa4076358bec710d4e3afb82a`.
 
 ## Website and license
 

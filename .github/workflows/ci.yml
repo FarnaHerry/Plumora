@@ -109,17 +109,17 @@ jobs:
       - name: Verify debug signature
         if: ${{ !inputs.release_android }}
         run: |
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify build-android/Plumora-android-arm64-debug.APK
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify build-android/Plumora-android-arm64-debug.apk
       - uses: actions/upload-artifact@v4
         if: ${{ !inputs.release_android }}
         with:
           name: Plumora-android-arm64-debug
-          path: build-android/Plumora-android-arm64-debug.APK
+          path: build-android/Plumora-android-arm64-debug.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: inputs.release_android
         with:
           name: Android-unsigned
-          path: build-android/Plumora-android-arm64-unsigned.APK
+          path: build-android/Plumora-android-arm64-unsigned.apk
           retention-days: 1
           if-no-files-found: error

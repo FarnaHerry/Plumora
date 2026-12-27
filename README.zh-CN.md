@@ -28,7 +28,7 @@ Plumora 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本
 
 ## 下载与安装
 
-[Android ARM64 下载](https://github.com/FarnaHerry/Plumora/releases/latest) · 从 v0.1.4 起，正式包使用固定的发布签名，文件名为 `Plumora-vX.Y.Z-android-arm64.APK`。首次从 v0.1.3 或其他调试版切换时，请将文档备份到应用外，再卸载旧版并安装正式包。之后可直接安装使用同一正式签名的更新。
+[Android ARM64 下载](https://github.com/FarnaHerry/Plumora/releases/latest) · 从 v0.1.4 起，正式包使用固定的发布签名。新包命名为 `Plumora-vX.Y.Z-android-arm64.apk`，历史附件保留原名。首次从 v0.1.3 或其他调试版切换时，请将文档备份到应用外，再卸载旧版并安装正式包。之后可直接安装使用同一正式签名的更新。
 
 从 [Releases](https://github.com/FarnaHerry/Plumora/releases) 获取发布包。Linux 软件源面向 x86-64，要求 GTK 4.14+，具体依赖由包管理器检查。从 v0.1.1 开始，包名和命令都是 `plumora`，安装时会替换原来的 `pluma-ink` v0.1.0。旧软件源用户请先停用指向 `/Pluma/` 的源，再导入新配置。
 
@@ -114,7 +114,7 @@ cmake --build build --config Release --target PlumoraSetup --parallel 3
 
 移动端使用安全区布局和紧凑工具栏。点击当前标签的叉号关闭该页，点击齿轮打开与桌面端相同的设置页。工具栏左侧菜单包含「文件」「编辑」「查看」三组命令。以下产物用于测试，不包含商店签名。
 
-- **Android ARM64** · 在 Linux 上准备 JDK 17、Gradle 8.13、Ninja、Android SDK 36 和 NDK 29.0.14206865。设置 `ANDROID_HOME` 后从仓库根目录运行 `bash platform/android/build.sh` → `build-android/Plumora-android-arm64-debug.APK`.
+- **Android ARM64** · 在 Linux 上准备 JDK 17、Gradle 8.13、Ninja、Android SDK 36 和 NDK 29.0.14206865。设置 `ANDROID_HOME` 后从仓库根目录运行 `bash platform/android/build.sh` → `build-android/Plumora-android-arm64-debug.apk`.
 - **iOS Simulator ARM64** · 在搭载 Apple 芯片的 Mac 上选择 Xcode 26，运行 `bash platform/ios/build.sh` → `build-ios/Plumora.app`. `xcrun simctl install booted build-ios/Plumora.app` · `xcrun simctl launch booted dev.farna.plumora`.
 
 ## 开发与发布
@@ -131,7 +131,7 @@ cmake --build build --config Release --target PlumoraSetup --parallel 3
 
 - 日常 CI 和本地 `bash platform/android/build.sh` 使用 Debug 签名。运行 `bash platform/android/build.sh release` 仅生成未签名的 Release 构建，供签名步骤使用。
 - Release 在独立运行器上用 `apksigner` 签名。维护者在 GitHub 仓库 Secrets 中配置 `ANDROID_KEYSTORE_BASE64`（Base64 编码的 JKS）、`ANDROID_STORE_PASSWORD`、`ANDROID_KEY_ALIAS` 和 `ANDROID_KEY_PASSWORD`。在 `main` 手动运行 Release 并留空两个输入，可测试签名而不发布。
-- 用 Android SDK 的 `apksigner verify --verbose --print-certs 文件名.APK` 检查正式包。签名证书的 SHA-256 指纹应为 `5cb47b9082fae1b43fc811223f10f371ca559a8aa4076358bec710d4e3afb82a`。
+- 用 Android SDK 的 `apksigner verify --verbose --print-certs 文件名.apk` 检查正式包。签名证书的 SHA-256 指纹应为 `5cb47b9082fae1b43fc811223f10f371ca559a8aa4076358bec710d4e3afb82a`。
 
 ## 网站与许可证
 

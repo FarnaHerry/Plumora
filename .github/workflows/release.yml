@@ -52,7 +52,7 @@ jobs:
         if: github.event_name == 'push'
         with:
           name: Plumora-android-arm64
-          path: Plumora-android-arm64.APK
+          path: Plumora-android-arm64.apk
           if-no-files-found: error
   release:
     needs: [packages, sign_android]
@@ -93,7 +93,7 @@ jobs:
           test -s packages/Plumora-windows-x64.zip
           test -s packages/Plumora-windows-x64-Setup.exe
           test -s packages/Plumora-linux-x64.tar.gz
-          test -s packages/Plumora-android-arm64.APK
+          test -s packages/Plumora-android-arm64.apk
           sudo apt-get update
           sudo apt-get install -y rpm dpkg-dev desktop-file-utils libgtk-4-1 libsoup-3.0-0
           bash .github/scripts/package-linux.sh "$TAG"

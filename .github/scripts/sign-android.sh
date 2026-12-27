@@ -4,8 +4,8 @@ set -euo pipefail
 umask 077
 : "${ANDROID_KEYSTORE_BASE64:?}" "${ANDROID_STORE_PASSWORD:?}" "${ANDROID_KEY_ALIAS:?}" "${ANDROID_KEY_PASSWORD:?}"
 tools="$ANDROID_HOME/build-tools/35.0.0"
-unsigned=unsigned/Plumora-android-arm64-unsigned.APK
-signed=Plumora-android-arm64.APK
+unsigned=unsigned/Plumora-android-arm64-unsigned.apk
+signed=Plumora-android-arm64.apk
 # SHA-256 of the public signing certificate. Keep this stable across Android updates.
 expected=5cb47b9082fae1b43fc811223f10f371ca559a8aa4076358bec710d4e3afb82a
 
