@@ -23,7 +23,10 @@ while IFS= read -r tag; do
   # The original signed v0.1.0 assets predate the rename.
   name=plumora
   if [[ $tag == v0.1.0 ]]; then name=pluma-ink; fi
-  deb=${name}_${v}-1_amd64.deb
+  # Only the asset suffix changed. The Debian architecture remains amd64.
+  deb_arch=x86_64
+  if dpkg --compare-versions "$v" lt 0.1.7; then deb_arch=amd64; fi
+  deb=${name}_${v}-1_${deb_arch}.deb
   pkg=$name-$v-1.x86_64.rpm
   sums="Plumora-$tag-SHA256SUMS"
   case "$tag" in v0.1.0|v0.1.1|v0.1.2) sums=SHA256SUMS ;; esac

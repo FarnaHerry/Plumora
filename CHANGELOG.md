@@ -1,5 +1,23 @@
 # Plumora
 
+## v0.1.7
+
+### 中文
+
+- Linux 的 DEB 附件改名为 `plumora_0.1.7-1_x86_64.deb`。包内架构和 APT 索引仍使用 `amd64`，旧版附件和软件源地址不变。
+- Windows x64 新增「设置 → 关于 Plumora → 检查更新」。下载后验证 Ed25519 签名和 SHA-256，再打开 Ink 安装向导。升级沿用原安装位置，修复完成后单独提示，「打开方式」显示名改为 Plumora。
+- 旧版还没有更新入口，请手动安装 v0.1.7。便携版的更新入口也会启动安装向导，保留原便携目录。
+- 桌面端标签栏滚动时，加号固定在可见区域右侧。Android 和 iOS 使用铺满窗口的单文档视图，新建或打开另一份文档前提示处理未保存修改。
+- 正式签名的 `Plumora-v0.1.7-android-arm64.apk` 恢复小写扩展名，可直接升级 v0.1.6 正式版。macOS 和 iOS 构建仍为可选检查。
+
+### English
+
+- The Linux DEB download is now `plumora_0.1.7-1_x86_64.deb`. The package and APT index keep the Debian architecture `amd64`. Older downloads and repository URLs are unchanged.
+- On Windows x64, use Settings → About Plumora → Check for updates. Plumora verifies the Ed25519 signature and SHA-256 digest before opening Ink Setup. Upgrades reuse the installed location, repairs have a dedicated completion message, and Open With registers the name Plumora.
+- Install v0.1.7 manually to get the new updater. In portable builds it also opens Setup and leaves the portable folder intact.
+- The new-tab button stays at the right edge of the visible desktop tab strip while tabs scroll. Android and iOS show one full-width document and prompt about unsaved edits before switching documents.
+- The release-signed `Plumora-v0.1.7-android-arm64.apk` uses a lowercase extension and updates the official v0.1.6 build in place. macOS and iOS checks remain optional.
+
 ## v0.1.6
 
 ### 中文

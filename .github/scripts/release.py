@@ -33,7 +33,7 @@ def stage(tag, notes):
     binaries = ["windows-x64-Setup.exe", "windows-x64.zip",
                 "linux-x64.tar.gz", "android-arm64.apk"]
     version = tag[1:]
-    packages = [f"plumora_{version}-1_amd64.deb", f"plumora-{version}-1.x86_64.rpm"]
+    packages = [f"plumora_{version}-1_x86_64.deb", f"plumora-{version}-1.x86_64.rpm"]
     expected = set(packages + ["Plumora-" + name for name in binaries])
     if {p.name for p in directory.iterdir()} != expected or any(
             not (directory / name).is_file() or not (directory / name).stat().st_size for name in expected):

@@ -41,6 +41,8 @@ curl -fsSL https://farnaherry.github.io/Plumora/setup-repo.sh | sudo bash
 
 仅添加软件源时，将末尾的 `sudo bash` 换成 `sudo bash -s -- --repo-only`。也可以跳过脚本，按发行版手动配置以下软件源。
 
+从 v0.1.7 起，DEB 附件使用 `plumora_X.Y.Z-1_x86_64.deb`。包内架构和 APT 索引仍为 `amd64`，已添加的软件源无需修改。
+
 - [APT 2.4+](https://farnaherry.github.io/Plumora/apt/plumora.sources) → `/etc/apt/sources.list.d/plumora.sources` → `sudo apt update && sudo apt install plumora`
 - [DNF](https://farnaherry.github.io/Plumora/rpm/plumora.repo) → `/etc/yum.repos.d/plumora.repo` → `sudo dnf install plumora`
 

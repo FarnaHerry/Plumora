@@ -41,6 +41,8 @@ curl -fsSL https://farnaherry.github.io/Plumora/setup-repo.sh | sudo bash
 
 To add the repository only, replace `sudo bash` with `sudo bash -s -- --repo-only`. For manual setup, skip the script and use the matching configuration below.
 
+Starting with v0.1.7, DEB downloads use `plumora_X.Y.Z-1_x86_64.deb`. The package and APT index keep Debian’s `amd64` architecture. Existing APT installations need no changes.
+
 - [APT 2.4+](https://farnaherry.github.io/Plumora/apt/plumora.sources) → `/etc/apt/sources.list.d/plumora.sources` → `sudo apt update && sudo apt install plumora`
 - [DNF](https://farnaherry.github.io/Plumora/rpm/plumora.repo) → `/etc/yum.repos.d/plumora.repo` → `sudo dnf install plumora`
 

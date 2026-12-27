@@ -35,7 +35,7 @@ Conflicts: pluma-ink (<= 0.1.0-1)
 Depends: $deps, libgtk-4-1 (>= 4.14)
 Description: Plumora, a tabbed UTF-8 text editor
 EOF
-dpkg-deb --root-owner-group --build "$root" "$out/plumora_${version}-1_amd64.deb"
+dpkg-deb --root-owner-group --build "$root" "$out/plumora_${version}-1_x86_64.deb"
 cat > plumora.spec <<EOF
 Name: plumora
 Version: $version
