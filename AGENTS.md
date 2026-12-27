@@ -28,7 +28,7 @@ python .github/scripts/release.py check
 
 - 使用语义化版本 `X.Y.Z`，根 CMake 项目版本为准。每版同步 Android versionName、iOS CFBundleShortVersionString，并递增 versionCode 与 CFBundleVersion。Windows 程序、安装器和 macOS 包使用项目版本。
 - 在 `CHANGELOG.md` 用 `## vX.Y.Z` 分节，逐版写明中英文变化、适用平台及已知限制。Git 标签固定为 `vX.Y.Z`，Release 标题固定为 `Plumora vX.Y.Z`，正文带版本。已发布的标签、文件和签名保持不变。
-- 发布附件使用 `Plumora-vX.Y.Z-平台-架构[-类型].扩展名`，Android 正式包固定为 `Plumora-vX.Y.Z-android-arm64.apk`，使用小写扩展名，已发布的历史附件保持原名。从 v0.1.7 起 DEB 和 RPM 使用 `plumora_X.Y.Z-1_x86_64.deb` 和 `plumora-X.Y.Z-1.x86_64.rpm`。旧版 DEB 保留 `_amd64.deb`，包内架构和 APT 索引一直使用 `amd64`。签名清单为 `Plumora-vX.Y.Z-SHA256SUMS` 和同名 `.asc`。
+- 发布附件使用 `Plumora-vX.Y.Z-平台-架构[-类型].扩展名`，Android 正式包固定为 `Plumora-vX.Y.Z-android-arm64.apk`，使用小写扩展名，已发布的历史附件保持原名。DEB 和 RPM 使用发行版命名 `plumora_X.Y.Z-1_amd64.deb` 和 `plumora-X.Y.Z-1.x86_64.rpm`。签名清单为 `Plumora-vX.Y.Z-SHA256SUMS` 和同名 `.asc`。
 - 获得该版本发布授权并确认目标提交 CI 通过后，再推送标签。Release 工作流重新构建、检查版本、打包签名并创建草稿。核对附件、SHA-256、OpenPGP 签名和 APK 签名后再发布。
 - 正式发布触发 Pages 重建软件源。验证线上 APT InRelease、DNF repomd.xml 签名、软件包版本以及 DEB/RPM 与 Release 的校验值。维护对旧版签名清单的兼容。
 
