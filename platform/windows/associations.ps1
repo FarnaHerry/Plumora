@@ -50,6 +50,8 @@ function Update-PlumoraValue([string]$Path, [string]$Name, [string]$Value) {
 
 Update-PlumoraValue $prog '' 'Plumora Text Document'
 Update-PlumoraValue $prog 'FriendlyAppName' 'Plumora'
+Update-PlumoraValue "$prog\Application" 'ApplicationName' 'Plumora'
+Update-PlumoraValue "$prog\Application" 'ApplicationIcon' $icon
 Update-PlumoraValue $app 'FriendlyAppName' 'Plumora'
 foreach ($path in @($app, $prog)) {
     Update-PlumoraValue "$path\DefaultIcon" '' $icon
@@ -68,7 +70,7 @@ Update-PlumoraValue 'Software\RegisteredApplications' $id $cap
 if ($Unregister) {
     # Only prune empty, app-owned keys. Leave shared extension keys intact.
     foreach ($path in @($app, $prog)) {
-        foreach ($suffix in @('\shell\open\command', '\shell\open', '\shell', '\DefaultIcon', '\SupportedTypes', '')) {
+        foreach ($suffix in @('\shell\open\command', '\shell\open', '\shell', '\Application', '\DefaultIcon', '\SupportedTypes', '')) {
             $key = $hkcu.OpenSubKey("$path$suffix")
             if (-not $key) { continue }
             $empty = $key.SubKeyCount -eq 0 -and $key.ValueCount -eq 0

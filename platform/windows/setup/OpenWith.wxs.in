@@ -4,6 +4,18 @@
       <RegistryKey Root="HKLM" Key="Software">
         <RegistryValue Key="Classes\dev.farna.Plumora.Installed.Text"
                        Type="string" Value="Plumora Text Document" KeyPath="yes" />
+        <RegistryValue Key="Classes\dev.farna.Plumora.Installed.Text" Name="FriendlyAppName"
+                       Type="string" Value="Plumora" />
+        <RegistryValue Key="Classes\dev.farna.Plumora.Installed.Text\Application" Name="ApplicationName"
+                       Type="string" Value="Plumora" />
+        <RegistryValue Key="Classes\dev.farna.Plumora.Installed.Text\Application" Name="ApplicationIcon"
+                       Type="string" Value="&quot;[INSTALLFOLDER]Plumora.exe&quot;,0" />
+        <RegistryValue Key="Classes\Applications\Plumora.exe" Name="FriendlyAppName"
+                       Type="string" Value="Plumora" />
+        <RegistryValue Key="Classes\Applications\Plumora.exe\DefaultIcon"
+                       Type="string" Value="&quot;[INSTALLFOLDER]Plumora.exe&quot;,0" />
+        <RegistryValue Key="Classes\Applications\Plumora.exe\shell\open\command"
+                       Type="string" Value="&quot;[INSTALLFOLDER]Plumora.exe&quot; &quot;%1&quot;" />
         <RegistryValue Key="Classes\dev.farna.Plumora.Installed.Text\DefaultIcon"
                        Type="string" Value="&quot;[INSTALLFOLDER]Plumora.exe&quot;,0" />
         <RegistryValue Key="Classes\dev.farna.Plumora.Installed.Text\shell\open\command"
@@ -12,6 +24,8 @@
                        Type="string" Value="Software\dev.farna.Plumora\Capabilities" />
         <RegistryValue Key="dev.farna.Plumora\Capabilities" Name="ApplicationName"
                        Type="string" Value="Plumora" />
+        <RegistryValue Key="dev.farna.Plumora\Capabilities" Name="ApplicationIcon"
+                       Type="string" Value="&quot;[INSTALLFOLDER]Plumora.exe&quot;,0" />
         <RegistryValue Key="dev.farna.Plumora\Capabilities" Name="ApplicationDescription"
                        Type="string" Value="Plumora UTF-8 text editor" />
 @extensions@

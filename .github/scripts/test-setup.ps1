@@ -13,6 +13,8 @@ if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$version") {
 }
 $root = Join-Path $env:ProgramFiles 'Plumora'
 $command = 'HKLM:\SOFTWARE\Classes\dev.farna.Plumora.Installed.Text\shell\open\command'
+$application = 'HKLM:\SOFTWARE\Classes\Applications\Plumora.exe'
+$metadata = 'HKLM:\SOFTWARE\Classes\dev.farna.Plumora.Installed.Text\Application'
 if ((Test-Path $root) -or (Test-Path $command)) { throw 'Expected a clean runner' }
 function Invoke-PlumoraSetup([string]$Action) {
     $process = Start-Process -FilePath $setup -WindowStyle Hidden -PassThru -Wait -ArgumentList @(
@@ -25,6 +27,8 @@ function Invoke-PlumoraSetup([string]$Action) {
 }
 Invoke-PlumoraSetup install
 try {
+    # Exercise actual file recovery and the registered destination on repair.
+    Remove-Item -LiteralPath (Join-Path $root 'Plumora.resources\huxerui\ink\images\save.huxv')
     Invoke-PlumoraSetup repair
     foreach ($file in 'Plumora.exe', 'Plumora.resources\huxerui\resources.bin',
                       'Plumora.resources\huxerui\ink\images\settings.huxv',
@@ -36,7 +40,14 @@ try {
     if ((Get-Item $command).GetValue('') -ne ('"{0}\Plumora.exe" "%1"' -f $root)) {
         throw 'Missing Open With command'
     }
+    if ((Get-Item $application).GetValue('FriendlyAppName') -cne 'Plumora' -or
+        (Get-Item $metadata).GetValue('ApplicationName') -cne 'Plumora' -or
+        (Get-Item "$application\shell\open\command").GetValue('') -ne (Get-Item $command).GetValue('') -or
+        (Get-Item "$application\SupportedTypes").GetValueNames() -notcontains '.txt') {
+        throw 'Incorrect Open With metadata'
+    }
 } finally {
     Invoke-PlumoraSetup uninstall
 }
 if ((Test-Path "$root\Plumora.exe") -or (Test-Path $command)) { throw 'Incomplete uninstall' }
+if ((Test-Path $metadata) -or (Test-Path $application)) { throw 'Stale Open With registration' }

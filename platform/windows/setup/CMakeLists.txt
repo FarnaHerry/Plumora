@@ -8,12 +8,20 @@ set(out "${CMAKE_CURRENT_BINARY_DIR}")
 set(shell "${huxerui_SOURCE_DIR}/tools/huxerui_cli/templates/platform/windows/app")
 configure_file("${PROJECT_SOURCE_DIR}/assets/plumora.ico" app.ico COPYONLY)
 configure_file("${shell}/app.manifest" setup.manifest @ONLY)
-foreach(file IN ITEMS resources/strings/common.properties resources/strings-zh/common.properties)
-    configure_file("${shell}/package/${file}" "${file}" @ONLY)
+foreach(locale IN ITEMS strings strings-zh)
+    set(dir "resources/${locale}")
+    configure_file("${shell}/package/${dir}/common.properties" "${dir}/common.properties" @ONLY)
+    configure_file("${dir}/maintenance.properties" "${dir}/maintenance.properties" COPYONLY)
 endforeach()
 configure_file("${shell}/package/Bundle.wxs.in" Bundle.wxs @ONLY)
 # Register an Open With candidate through MSI, with no changes to user defaults.
-file(READ "${shell}/package/Package.wxs.in" msi_template)
+set(package_template "${shell}/package/Package.wxs.in")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${package_template}")
+file(READ "${package_template}" msi_template)
+if(NOT msi_template MATCHES "<ComponentGroupRef Id=\"ApplicationFiles\" />" OR
+   NOT msi_template MATCHES "ARPINSTALLLOCATION")
+    message(FATAL_ERROR "Review HuxerUI's MSI template before packaging Plumora")
+endif()
 string(REPLACE "<ComponentGroupRef Id=\"ApplicationFiles\" />"
     "<ComponentGroupRef Id=\"ApplicationFiles\" /><ComponentRef Id=\"OpenWith\" />"
     msi_template "${msi_template}")
@@ -22,6 +30,7 @@ file(CONFIGURE OUTPUT Package.wxs CONTENT "${msi}" @ONLY)
 set(extensions "")
 foreach(ext IN ITEMS txt md markdown log ini cfg json yaml yml csv)
     string(APPEND extensions
+        "      <RegistryValue Key=\"Classes\\Applications\\Plumora.exe\\SupportedTypes\" Name=\".${ext}\" Type=\"string\" Value=\"\" />\n"
         "      <RegistryValue Key=\"Classes\\.${ext}\\OpenWithProgids\" Name=\"dev.farna.Plumora.Installed.Text\" Type=\"string\" Value=\"\" />\n"
         "      <RegistryValue Key=\"dev.farna.Plumora\\Capabilities\\FileAssociations\" Name=\".${ext}\" Type=\"string\" Value=\"dev.farna.Plumora.Installed.Text\" />\n")
 endforeach()

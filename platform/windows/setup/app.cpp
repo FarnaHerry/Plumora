@@ -1,4 +1,4 @@
-// Adapted from HuxerUI's Windows installer template (39ae74e).
+// Adapted from HuxerUI's Windows installer template (v0.9.7).
 // Copyright (c) 2026 HuxerUI. MIT license, see THIRD_PARTY.md.
 #include <algorithm>
 #include <filesystem>
@@ -188,32 +188,38 @@ View InstallerContent() {
         Text(is_update ? installer_strings::update_options : installer_strings::installation_options)
             .With(Foreground(theme.colors.on_surface_variant))
     );
-    details.push_back(Row {
-      TextField(destination_value)
-          .Label(installer_strings::installation_folder)
-          .LeadingIcon(ink::icons::folder)
-          .Variant(TextFieldVariant::Outlined)
-          .Validation(
-              destination_path ? ValidationResult::None()
-                               : ValidationResult::Invalid(installer_strings::invalid_installation_folder)
-          )
-          .OnChanged([destination](const TextEditingValue& value) { destination = value; })
-          .With(Grow()),
-      SecondaryAction(
-          Button(installer_strings::browse).OnClick([installer, destination, browse_initial, tasks] {
-            tasks.Launch([installer, destination, browse_initial]() -> Task<void> {
-              const std::optional<std::filesystem::path> selected =
-                  co_await installer.ChooseDestinationAsync(browse_initial);
-              if (selected) {
-                destination = TextEditingValue::FromText(InstallPathText(*selected));
-              }
-            });
-          })
-      ),
-    }.With(
-        Spacing(10.0F),
-        CrossAlign(destination_path ? CrossAxisAlignment::End : CrossAxisAlignment::Center)
-    ));
+    if (is_update) {
+      // Burn resolves the registered MSI location during detection. Don't
+      // redirect an in-place upgrade or change the preflight process scope.
+      details.push_back(Text(destination_value.text));
+    } else {
+      details.push_back(Row {
+        TextField(destination_value)
+            .Label(installer_strings::installation_folder)
+            .LeadingIcon(ink::icons::folder)
+            .Variant(TextFieldVariant::Outlined)
+            .Validation(
+                destination_path ? ValidationResult::None()
+                                 : ValidationResult::Invalid(installer_strings::invalid_installation_folder)
+            )
+            .OnChanged([destination](const TextEditingValue& value) { destination = value; })
+            .With(Grow()),
+        SecondaryAction(
+            Button(installer_strings::browse).OnClick([installer, destination, browse_initial, tasks] {
+              tasks.Launch([installer, destination, browse_initial]() -> Task<void> {
+                const std::optional<std::filesystem::path> selected =
+                    co_await installer.ChooseDestinationAsync(browse_initial);
+                if (selected) {
+                  destination = TextEditingValue::FromText(InstallPathText(*selected));
+                }
+              });
+            })
+        ),
+      }.With(
+          Spacing(10.0F),
+          CrossAlign(destination_path ? CrossAxisAlignment::End : CrossAxisAlignment::Center)
+      ));
+    }
     details.push_back(Row {
       ink::BrushCheckbox(installer_strings::create_desktop_shortcut, create_desktop_shortcut)
           .OnChanged([desktop_shortcut](bool enabled) { desktop_shortcut = enabled; }),
@@ -223,10 +229,10 @@ View InstallerContent() {
     );
     actions.push_back(
         Button(is_update ? installer_strings::update : installer_strings::install)
-            .OnClick([installer, destination_path, create_desktop_shortcut] {
+            .OnClick([installer, is_update, destination_path, create_desktop_shortcut] {
               if (destination_path) {
                 installer.Install({
-                    .destination = *destination_path,
+                    .destination = is_update ? std::nullopt : destination_path,
                     .create_desktop_shortcut = create_desktop_shortcut,
                 });
               }
@@ -267,14 +273,18 @@ View InstallerContent() {
     );
   } else if (status.phase == InstallerPhase::Completed) {
     eyebrow = installer_strings::complete;
-    heading = status.action == InstallerAction::Uninstall ? installer_strings::application_removed
-                                                          : installer_strings::installation_complete;
     is_completed = true;
     StringVariant message;
     if (status.action == InstallerAction::Uninstall) {
+      heading = installer_strings::application_removed;
       message = status.restart == InstallerRestart::Required ? installer_strings::application_removed_restart_message
                                                               : installer_strings::application_removed_message;
+    } else if (status.action == InstallerAction::Repair) {
+      heading = installer_strings::repair_complete;
+      message = status.restart == InstallerRestart::Required ? installer_strings::repair_complete_restart_message
+                                                             : installer_strings::repair_complete_message;
     } else {
+      heading = installer_strings::installation_complete;
       message = status.restart == InstallerRestart::Required
                     ? installer_strings::installation_complete_restart_message
                     : installer_strings::installation_complete_message;
