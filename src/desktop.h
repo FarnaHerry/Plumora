@@ -6,6 +6,9 @@
 namespace huxerui { class WindowHandle; struct Point; }
 
 namespace plumora {
+#ifndef PLUMORA_MOBILE
+bool ReduceMotion();
+#endif
 #if defined(__linux__) && !defined(__ANDROID__)
 bool IsWayland();
 #endif

@@ -68,7 +68,7 @@ To reuse local HuxerUI 0.9.7 sources from mcpp, configure with `-DFETCHCONTENT_S
 
 ### Desktop layout preview
 
-The title bar, toolbar, editor and status bar use the same theme background. Desktop Release windows have a minimum client size of 600 × 360 logical units. Below 840 the toolbar groups Markdown actions into a menu. Tabs remain available.
+The title bar, toolbar, editor and status bar use the same theme background. Switching desktop tabs draws a vermilion stroke beneath the file name from left to right. With reduced motion enabled, the full stroke appears immediately. Desktop Release windows have a minimum client size of 600 × 360 logical units. Below 840 the toolbar groups Markdown actions into a menu. Tabs remain available.
 
 ```sh
 cmake -S . -B build-debug -DCMAKE_BUILD_TYPE=Debug

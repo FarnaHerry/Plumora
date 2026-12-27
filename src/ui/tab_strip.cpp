@@ -3,6 +3,65 @@
 #ifndef PLUMORA_MOBILE
 namespace plumora::ui {
 
+namespace {
+constexpr float label_inset = 12;
+constexpr float close_width = 40;
+
+struct TabUnderline {
+  class Extension;
+  float length;
+  Color color;
+  bool selected;
+
+  bool operator==(const TabUnderline&) const = default;
+};
+
+class TabUnderline::Extension final : public NodeExtension {
+public:
+  Extension(ViewNode& node, const TabUnderline& value) { Update(node, value); }
+
+  void Update(ViewNode&, const TabUnderline& value) {
+    // Keep the clock on the keyed tab, independent of hover, text and drag offsets.
+    if (value == style_) return;
+    if (value.selected && !style_.selected) {
+      if (plumora::ReduceMotion()) motion_.Set(1);
+      else motion_.AnimateTo(1.0F, TweenSpec{0.18, Easing::EaseInOut});
+    } else if (!value.selected && style_.selected) {
+      motion_.Set(0);
+    }
+    style_ = value;
+    InvalidatePaint();
+  }
+
+  FrameResult OnFrame(ViewNode&, const FrameInfo& frame) override {
+    if (!motion_.IsRunning()) return {};
+    const auto result = motion_.Advance(frame);
+    if (result.changed) InvalidatePaint();
+    return {result.needs_frame, result.wake_after};
+  }
+
+  void PaintAboveContent(const ViewNode& node, PaintContext& paint) const override {
+    const float length = style_.length * motion_.Value();
+    if (length < 0.5F) return;
+    const float x = label_inset;
+    const float y = node.Bounds().height - 8;
+    const float end = x + length;
+    const float tip = std::min(9.0F, length * 0.22F);
+    Path stroke;
+    stroke.MoveTo({x, y + 0.6F})
+        .CubicTo({x + length * 0.25F, y + 0.4F}, {end - tip, y - 0.4F}, {end, y + 0.6F})
+        .LineTo({end - tip * 0.6F, y + 1.3F}).LineTo({end, y + 1.6F})
+        .QuadraticTo({end - tip, y + 2.6F}, {x + std::min(3.0F, length * 0.3F), y + 2.8F})
+        .QuadraticTo({x, y + 2.7F}, {x, y + 0.6F}).Close();
+    paint.FillPath(std::move(stroke), style_.color);
+  }
+
+private:
+  TabUnderline style_{};
+  MotionController motion_;
+};
+} // namespace
+
 // Keep the original drag source mounted until the platform ends its pointer
 // sequence. The document itself has exactly one owner, even before mouse-up.
 struct LiveDrag {
@@ -259,6 +318,7 @@ View TabStrip(Workspace w) {
   const auto center = CrossAlign(CrossAxisAlignment::Center);
   const auto& tabs = w.book.Get();
   const auto font = Font::System(14);
+  const auto active_font = font.WithWeight(FontWeight::SemiBold);
   std::vector<View> items;
   float offset = 0, left = 0, right = 0;
   std::optional<View> moving;
@@ -279,8 +339,10 @@ View TabStrip(Workspace w) {
     const auto name = w.tr.Name(*tab);
     const bool show_close = hot;
     const auto& label = name;
-    const float label_width = measure.MeasureText(label, TextStyle{.font = font}).size.width;
-    const auto width = std::clamp(label_width + 74, 128.0F, 222.0F);
+    // Reserve the selected weight for every label so changing tabs never moves its neighbours.
+    const float label_width = measure.MeasureText(label, TextStyle{.font = active_font}).size.width;
+    const auto width = std::clamp(label_width + label_inset + close_width + 6, 100.0F, 212.0F);
+    const auto available = width - label_inset - close_width;
     const float base = offset;
     const auto held = tab->held_x.Get();
     if (selected) {
@@ -292,21 +354,21 @@ View TabStrip(Workspace w) {
       offset += width;
     }
     // Keep the drag source and close hit area stable while the text fades.
-    const auto surface = TabFill(theme, selected, hot);
-    const bool fade = show_close && label_width > width - 52;
+    const auto surface = hot ? c.surface_container_high : held ? c.background : Color::Transparent();
+    const bool fade = show_close && label_width > available;
     auto clear = surface;
     clear.alpha = 0;
     auto middle = surface;
     middle.alpha *= 0.45F;
     auto title = Stack {
-      Text(label).Style({selected ? font.WithWeight(FontWeight::SemiBold) : font, selected ? c.on_surface : c.on_surface_variant})
+      Text(label).Style({selected ? active_font : font, selected ? c.on_surface : c.on_surface_variant})
           .VerticalAlign(TextVerticalAlign::Center)
           .LineLimit(1).Overflow(fade ? TextOverflow::Clip : TextOverflow::MiddleEllipsis)
-          .With(Frame{.width = width - 40, .height = 40.0F}, Padding(EdgeInsets{.left = 12})),
-      fade ? View(Row{}.With(Frame{.width = 32.0F, .height = 40.0F},
+          .With(Frame{.width = width - close_width, .height = 44.0F}, Padding(EdgeInsets{.left = label_inset})),
+      fade ? View(Row{}.With(Frame{.width = 32.0F, .height = 32.0F},
           Background(LinearGradient{.stops = {{0, clear}, {0.52F, middle}, {1, surface}}}))) : View{},
     }.With(Align(HorizontalAlignment::End, VerticalAlignment::Center), Grow(),
-           Frame{.height = 40.0F}, ClipChildren(), Indication{});
+           Frame{.height = 44.0F}, ClipChildren(), Indication{});
     // With no possible merge target, let the compositor move the actual
     // window, including native snap, restore and multi-display behavior.
     const bool native_move = tabs.pages.size() == 1 && w.session->window_count.Get() == 1 && !lifted;
@@ -318,15 +380,14 @@ View TabStrip(Workspace w) {
                         [w, tab] { w.Close(tab); })
                  : View(Text(tab->dirty ? "●" : "").Style({Font::System(12), c.secondary})
                       .Align(TextAlign::Center).VerticalAlign(TextVerticalAlign::Center)
-                      .With(Frame{.width = 40.0F, .height = 40.0F}, Indication{}).OnClick([w, i] { w.Select(i); })),
+                      .With(Frame{.width = close_width, .height = 40.0F}, Indication{}).OnClick([w, i] { w.Select(i); })),
     }.With(center);
     auto item = Stack {
+      Row{}.With(Frame{.width = width, .height = 32.0F}, Background(surface), CornerRadius(tab_radius)),
       std::move(content).With(Align(HorizontalAlignment::Stretch, VerticalAlignment::Center)),
-      selected ? View(Row{}.With(Frame{.width = width * 0.5F, .height = 2.0F},
-          Background(c.secondary), CornerRadius(1))) : View{},
-    }.With(Align(HorizontalAlignment::Center, VerticalAlignment::End), Frame{.width = hidden ? 0.0F : width, .height = 42.0F}, Opacity(hidden ? 0.0F : 1.0F),
-           CornerRadius(tab_radius),
-           Background(surface),
+    }.With(Align(HorizontalAlignment::Start, VerticalAlignment::Center),
+           Frame{.width = hidden ? 0.0F : width, .height = 44.0F}, Opacity(hidden ? 0.0F : 1.0F),
+           TabUnderline{std::min(label_width, available), c.secondary, selected},
            PointerCursor(held ? PointerCursorKind::Grabbing : PointerCursorKind::Grab))
       .On<ViewEvents::Hover>([hovered, id = tab->id](const HoverEvent& event) {
         if (event.type == HoverEventType::Enter) hovered = id;

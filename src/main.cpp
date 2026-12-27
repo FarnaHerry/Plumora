@@ -29,6 +29,22 @@ bool plumora::IsWayland() {
 #endif
 #endif
 
+#if !defined(PLUMORA_MOBILE) && !defined(__APPLE__)
+bool plumora::ReduceMotion() {
+#ifdef _WIN32
+  BOOL enabled = TRUE;
+  return SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &enabled, 0) && !enabled;
+#elif defined(__linux__)
+  gboolean enabled = TRUE;
+  if (auto* settings = gtk_settings_get_default())
+    g_object_get(settings, "gtk-enable-animations", &enabled, nullptr);
+  return !enabled;
+#else
+  return false;
+#endif
+}
+#endif
+
 #ifdef _WIN32
 bool plumora::DragPointer(const huxerui::WindowHandle& window, huxerui::Point& point) {
   const auto hwnd = huxerui::windows::GetPlatformWindow(window);

@@ -68,7 +68,7 @@ cmake --install build --config Release --component Plumora --prefix dist
 
 ### 桌面布局预览
 
-标题栏、工具栏、正文和状态栏统一使用主题背景色。桌面 Release 的窗口内容区最小为 600 × 360 逻辑单位，宽度低于 840 时 Markdown 工具收进菜单，保留多标签栏。
+标题栏、工具栏、正文和状态栏统一使用主题背景色。切换桌面标签时，文件名下方会从左向右画出一笔朱砂线。开启「减少动态效果」后直接显示完整笔触。桌面 Release 的窗口内容区最小为 600 × 360 逻辑单位，宽度低于 840 时 Markdown 工具收进菜单，保留多标签栏。
 
 ```sh
 cmake -S . -B build-debug -DCMAKE_BUILD_TYPE=Debug
