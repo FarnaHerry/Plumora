@@ -52,8 +52,12 @@ struct Preferences {
         "\nfont_family=" + font_family + "\n" + shortcuts.Encode();
   }
 
-  static Preferences Decode(std::string_view data) {
+  enum class Device { Desktop, Mobile };
+
+  static Preferences Decode(std::string_view data, Device device = Device::Desktop) {
     Preferences prefs;
+    // Apply platform defaults before parsing so stored opt-outs always win.
+    prefs.auto_save = device == Device::Mobile;
     while (!data.empty()) {
       const auto end = data.find_first_of("\r\n");
       const auto line = data.substr(0, end);

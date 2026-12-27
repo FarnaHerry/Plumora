@@ -5,6 +5,12 @@ int main() {
   const Preferences defaults;
   auto custom = defaults;
   if (defaults.auto_save) return 19;
+  constexpr auto mobile = Preferences::Device::Mobile;
+  if (!Preferences::Decode({}, mobile).auto_save || !Preferences::Decode("language=zh", mobile).auto_save ||
+      Preferences::Decode("language=zh").auto_save) return 24;
+  if (Preferences::Decode("auto_save=0\r\n", mobile).auto_save ||
+      !Preferences::Decode("auto_save=1\n", mobile).auto_save ||
+      Preferences::Decode(defaults.Encode(), mobile).auto_save) return 25;
   if (!defaults.wysiwyg || !Preferences::Decode("startup=restore").wysiwyg ||
       !Preferences::Decode("wysiwyg=invalid").wysiwyg) return 22;
   custom.wysiwyg = false;

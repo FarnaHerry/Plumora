@@ -858,12 +858,12 @@ struct Workspace {
     busy = false;
   }
 
-  void AutoSave() const {
+  void AutoSave(bool background = false) const {
     if (busy || confirming || session->drag || !session->preferences->auto_save) return;
     for (const auto& tab : book->pages) {
       const auto& info = tab->file.Get();
-      if (!tab->dirty || tab->auto_paused || (!info.local && (!info.target || !info.target->CanWrite())) ||
-          std::chrono::steady_clock::now() - tab->edited < std::chrono::seconds(2)) continue;
+      if (!tab->dirty || tab->auto_paused || (!info.local && (!info.target || !info.target->CanWrite()))) continue;
+      if (!background && std::chrono::steady_clock::now() - tab->edited < std::chrono::seconds(2)) continue;
       Save(false, tab);
       break;
     }
@@ -2364,6 +2364,11 @@ View Notebook(State<Book> book) {
   window.OnLifecycleChanged([window, inbox, w](WindowLifecycleState state) {
     if (state != WindowLifecycleState::Active && !inbox->restoring && !inbox->drag &&
         !inbox->closing && !inbox->Flush()) w.toast.Show(msg::recovery_failed);
+#ifdef PLUMORA_MOBILE
+    // The OS can suspend an asynchronous write. Keep the local snapshot first.
+    if (state == WindowLifecycleState::Background && !inbox->restoring && !inbox->closing)
+      w.AutoSave(true);
+#endif
     if (state == WindowLifecycleState::Active) {
       std::erase(inbox->windows, window);
       inbox->windows.push_back(window);
@@ -2544,8 +2549,12 @@ void InstallActivationHandler(ApplicationContext& context) {
 #endif
     }
   }
-#endif
   if (saved.Succeeded()) inbox->preferences = Preferences::Decode(saved.Value());
+#else
+  if (saved.Succeeded()) inbox->preferences = Preferences::Decode(saved.Value(), Preferences::Device::Mobile);
+  else if (!data.Child("preferences.ini").Exists())
+    inbox->preferences = Preferences::Decode({}, Preferences::Device::Mobile);
+#endif
   if (const auto& startup = app.StartupActivation()) inbox->Receive(*startup);
   if (!inbox->restoring && inbox->files.empty() && inbox->preferences->startup == plumora::Startup::Blank)
     inbox->book.Update([](Book& tabs) { tabs.Add(); });
