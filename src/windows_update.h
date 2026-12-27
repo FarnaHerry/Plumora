@@ -30,4 +30,21 @@ inline bool IsPlumoraSetup(const du::ReleaseInfo& release) {
          a.url == "https://github.com/FarnaHerry/Plumora/releases/download/" + tag +
                   "/Plumora-" + tag + "-windows-x64-Setup.exe";
 }
+
+struct UpdateStatus {
+  enum class Phase { Idle, Checking, Current, Available, Downloading };
+  Phase phase = Phase::Idle;
+  std::optional<du::ReleaseInfo> release;
+  bool notify = false;
+
+  bool operator==(const UpdateStatus&) const = default;
+  bool Running() const { return phase == Phase::Checking || phase == Phase::Downloading; }
+
+  // The updater has already verified the signature and compared versions.
+  static UpdateStatus Checked(const du::CheckResult& result, bool automatic) {
+    if (!result.update_available) return {Phase::Current};
+    if (!result.release || !IsPlumoraSetup(*result.release)) return {};
+    return {Phase::Available, result.release, automatic};
+  }
+};
 } // namespace plumora

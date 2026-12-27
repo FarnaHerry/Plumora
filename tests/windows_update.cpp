@@ -27,8 +27,16 @@ int main() {
     std::cerr << "Signed Plumora release did not validate\n";
     return 2;
   }
+  using Status = plumora::UpdateStatus;
+  const auto startup = Status::Checked({true, release}, true);
+  if (!startup.notify || startup.phase != Status::Phase::Available || startup.release != release) return 8;
+  const auto manual = Status::Checked({true, release}, false);
+  if (manual.notify || manual.release != release) return 9;
+  const auto current = Status::Checked({}, true);
+  if (current.notify || current.release || current.phase != Status::Phase::Current) return 10;
+  if (Status::Checked({true, std::nullopt}, true) != Status{}) return 11;
   release.asset.url += ".zip";
-  if (valid()) return 3;
+  if (valid() || Status::Checked({true, release}, true) != Status{}) return 3;
   release = *result.Value();
   release.asset.sha256_hex[0] = '0';
   if (valid()) return 4;

@@ -91,7 +91,9 @@ Press F1 or open Settings → Shortcuts. Select a command and press a new combin
 
 **Windows installer** Run `Plumora-vX.Y.Z-windows-x64-Setup.exe` to choose the destination and optionally create a desktop shortcut. Setup adds a Start menu entry and an Open With candidate. Run it again to repair or uninstall. Save your work before upgrading. The registration script below is for portable builds.
 
-**Windows x64 updates** Open Settings → About Plumora → Check for updates. Save your changes and close other Plumora windows, then choose Download and install. Plumora verifies the SHA-256 digest and Ed25519 signature, closes the editor and opens the Ink setup wizard. Upgrades reuse the registered location. The portable build also opens Setup and leaves the portable directory intact. Checks run only on request.
+**Windows x64 updates** Plumora checks for a new stable version once at startup by default. If one is available, a banner offers Download and install or Later. You can turn off Check for updates on startup under Settings → About Plumora and still check manually there. Startup checks are silent when offline or up to date.
+
+Save your changes and close other Plumora windows before choosing Download and install. Only then does Plumora download the installer, verify its SHA-256 digest and Ed25519 signature, close the editor and open Ink Setup. Upgrades reuse the registered location. The portable build also opens Setup and leaves the portable directory intact.
 
 **Windows portable** Run `build/Release/Plumora.exe` after a Visual Studio build, or launch `dist/Plumora.exe`. Keep `Plumora.resources` beside it. The following command adds the staged app to Open With for the current user and preserves existing defaults.
 

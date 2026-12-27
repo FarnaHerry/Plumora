@@ -261,6 +261,11 @@ struct RecoveryFile {
 };
 
 struct Session {
+#ifdef PLUMORA_WINDOWS_UPDATER
+  State<plumora::UpdateStatus> update{plumora::UpdateStatus{}};
+  std::optional<WindowHandle> update_owner;
+  bool startup_check_done = false;
+#endif
 #ifdef PLUMORA_MOBILE
   using Drafts = std::vector<SessionImage::Entry>;
   State<Drafts> drafts{Drafts{}};
@@ -1696,41 +1701,55 @@ View ShortcutsPage(Workspace w, Options options) {
 }
 
 #ifdef PLUMORA_WINDOWS_UPDATER
+using plumora::UpdateStatus;
+using UpdatePhase = UpdateStatus::Phase;
+
+void CheckUpdates(Workspace w, std::shared_ptr<desktopupdater::DesktopUpdater> updater, bool automatic) {
+  auto state = w.session->update;
+  if (state->Running() || !updater->Capabilities().can_install ||
+      (automatic && !w.session->preferences->check_updates_on_startup)) return;
+  w.session->update_owner = w.window;
+  state = UpdateStatus{UpdatePhase::Checking};
+  w.tasks.Launch([w, updater, state, automatic]() -> Task<void> {
+    auto result = co_await updater->CheckForUpdateAsync();
+    if (w.session->update_owner != w.window) co_return;
+    w.session->update_owner.reset();
+    if (automatic && !w.session->preferences->check_updates_on_startup) {
+      state = UpdateStatus{};
+      co_return;
+    }
+    state = result.Succeeded() ? UpdateStatus::Checked(result.Value(), automatic) : UpdateStatus{};
+    if (!automatic && state->phase == UpdatePhase::Idle) w.toast.Show(msg::update_failed);
+  });
+}
+
 bool ReadyForSetup(const Workspace& w) {
-  return w.window.IsOpen() && w.settings && !w.busy && !w.confirming &&
+  return w.window.IsOpen() && (w.settings || w.session->update->notify) && !w.busy && !w.confirming &&
          !w.session->drag && !w.session->restoring && w.session->files.empty() &&
          w.session->hosts.size() == 1 &&
          std::ranges::none_of(w.book->pages, [](const auto& page) { return page->dirty.Get(); });
 }
 
 [[huxerui::composable]]
-View WindowsUpdate(Workspace w) {
+View WindowsUpdate(Workspace w, bool banner = false) {
   const auto updater = UseService<desktopupdater::DesktopUpdater>();
   if (!updater->Capabilities().can_install) return {};
-  auto candidate = UseState(std::optional<desktopupdater::ReleaseInfo>{});
-  auto running = UseState(false);
-  auto current = UseState(false);
-  const bool available = candidate.Get().has_value();
-  const auto action = [w, updater, candidate, running, current] {
-    if (running) return;
-    if (candidate.Get() && !ReadyForSetup(w)) {
+  const auto state = w.session->update;
+  const bool available = state->release.has_value();
+  const auto action = [w, updater, state] {
+    if (state->Running()) return;
+    if (!state->release) {
+      CheckUpdates(w, updater, false);
+      return;
+    }
+    if (!ReadyForSetup(w)) {
       w.toast.Show(msg::update_blocked);
       return;
     }
-    running = true;
-    current = false;
-    w.tasks.Launch([w, updater, candidate, running, current]() -> Task<void> {
-      if (!candidate.Get()) {
-        auto result = co_await updater->CheckForUpdateAsync();
-        running = false;
-        if (!result.Succeeded()) w.toast.Show(msg::update_failed);
-        else if (!result.Value().update_available) current = true;
-        else if (result.Value().release && plumora::IsPlumoraSetup(*result.Value().release))
-          candidate = result.Value().release;
-        else w.toast.Show(msg::update_failed);
-        co_return;
-      }
-      auto staged = co_await updater->DownloadAndVerifyAsync(*candidate.Get());
+    w.session->update_owner = w.window;
+    state.Update([](auto& update) { update.phase = UpdatePhase::Downloading; });
+    w.tasks.Launch([w, updater, state]() -> Task<void> {
+      auto staged = co_await updater->DownloadAndVerifyAsync(*state->release);
       if (staged.Succeeded()) {
         desktopupdater::InstallOptions options;
         options.relaunch_after_install = false;
@@ -1741,24 +1760,38 @@ View WindowsUpdate(Workspace w) {
         auto result = co_await updater->InstallAndRestartAsync(staged.Value(), std::move(options));
         if (result.Succeeded()) {
           // Use the normal close handler, including any edits during handoff.
-          if (ReadyForSetup(w)) w.window.Close();
-          running = false;
+          w.session->update_owner.reset();
+          const bool close = ReadyForSetup(w);
+          state = UpdateStatus{};
+          if (close) w.window.Close();
           co_return;
         }
       }
-      running = false;
-      candidate = std::optional<desktopupdater::ReleaseInfo>{};
       w.toast.Show(ReadyForSetup(w) ? msg::update_failed : msg::update_blocked);
+      w.session->update_owner.reset();
+      state = UpdateStatus{};
     });
   };
   std::string status;
-  if (running) status = w.tr(available ? msg::update_downloading : msg::update_checking);
-  else if (available) status = w.tr(msg::update_available, candidate.Get()->version.ToString());
-  else if (current) status = w.tr(msg::update_current);
+  if (state->Running()) status = w.tr(available ? msg::update_downloading : msg::update_checking);
+  else if (available) status = w.tr(msg::update_available, state->release->version.ToString());
+  else if (state->phase == UpdatePhase::Current) status = w.tr(msg::update_current);
+  const auto& c = UseTheme().colors;
+  auto button = Button(available ? msg::update_install : msg::update_check).OnClick(action)
+      .With(ink::Outlined{}, Enabled(!state->Running()));
+  if (banner) {
+    return Row {
+      Text(status).Style({Font::System(14), c.on_surface}).With(Grow()),
+      std::move(button),
+      Button(msg::update_later).OnClick([state] {
+        state.Update([](auto& update) { update.notify = false; });
+      }).With(ink::Outlined{}, Enabled(!state->Running())),
+    }.With(Spacing(12), CrossAlign(CrossAxisAlignment::Center), Padding(EdgeInsets::Symmetric(16, 6)),
+           Background(c.surface_container_high));
+  }
   return Row {
-    Button(available ? msg::update_install : msg::update_check).OnClick(action)
-        .With(ink::Outlined{}, Enabled(!running)),
-    Text(status).Style({Font::System(14), UseTheme().colors.on_surface_variant}).With(Grow()),
+    std::move(button),
+    Text(status).Style({Font::System(14), c.on_surface_variant}).With(Grow()),
   }.With(Spacing(12), CrossAlign(CrossAxisAlignment::Center));
 }
 #endif
@@ -1852,6 +1885,10 @@ View SettingsPage(Workspace w, Options options, std::function<void()> help) {
       Button("GitHub").OnClick(github).With(ink::Outlined{}, Tooltip(msg::project_link)),
     }.With(center, Spacing(12)),
 #ifdef PLUMORA_WINDOWS_UPDATER
+    ink::BrushSwitch(msg::update_on_startup, selected.check_updates_on_startup).OnChanged([options, w](bool value) {
+      options.Set(&Preferences::check_updates_on_startup, value);
+      if (!value) w.session->update.Update([](auto& update) { update.notify = false; });
+    }),
     WindowsUpdate(w),
 #endif
   }.With(CrossAlign(CrossAxisAlignment::Stretch), Spacing(10), Padding(EdgeInsets::Symmetric(inset, 20))))
@@ -2275,12 +2312,23 @@ View Notebook(State<Book> book) {
     inbox->windows.push_back(window);
     inbox->window_count = inbox->windows.size();
     return [window, inbox] {
+#ifdef PLUMORA_WINDOWS_UPDATER
+      if (inbox->update_owner == window) {
+        inbox->update_owner.reset();
+        inbox->update = UpdateStatus{};
+      }
+#endif
       std::erase_if(inbox->hosts, [window](const auto& host) { return host.window == window; });
       if (inbox->closing == window) inbox->closing.reset();
       std::erase(inbox->windows, window);
       inbox->window_count = inbox->windows.size();
     };
   });
+#ifdef PLUMORA_WINDOWS_UPDATER
+  Lifecycle([w, updater = UseService<desktopupdater::DesktopUpdater>()] {
+    if (!std::exchange(w.session->startup_check_done, true)) CheckUpdates(w, updater, true);
+  });
+#endif
   Lifecycle([w, inbox] {
     if (inbox->restoring) w.busy = true;
     w.tasks.Launch([w, inbox]() -> Task<void> {
@@ -2409,6 +2457,10 @@ View Notebook(State<Book> book) {
   }.With(Grow(), Align(HorizontalAlignment::Stretch, VerticalAlignment::Stretch));
   auto body = Column {
     Toolbar(w, options), w.focus_mode ? View(Row{}) : View(Divider()),
+#ifdef PLUMORA_WINDOWS_UPDATER
+    inbox->update->notify && !w.focus_mode && !w.settings && !w.confirming && !w.busy
+        ? WindowsUpdate(w, true) : View{},
+#endif
     std::move(editor),
     active && prefs.status_bar && !w.focus_mode ? StatusBar(w) : View{},
   }.With(stretch);

@@ -36,7 +36,7 @@ python .github/scripts/release.py check
 
 - Windows x64 使用仓库锁定的 Lib-DesktopUpdater，只接受官方稳定版 Setup.exe。保留安装器升级 GUID，只在首次安装时选择路径。
 - Pages 先校验 OpenPGP 签名清单和安装包哈希，再在独立步骤使用 Secret `DESKTOP_UPDATE_SIGNING_KEY` 签署 `windows-x64.json`。私钥为 Base64 编码的 PKCS#8 DER，仅在签名步骤使用。客户端固定 `platform/windows/update-key.txt` 中的 Ed25519 公钥。不得跳过验签或为通过测试直接替换公钥。
-- 检查更新由用户触发。启动安装器前重新检查未保存内容、多窗口和会话备份，保留正常关闭流程。
+- Windows x64 默认启动时后台检查一次更新，可在设置中关闭。拆窗不重复检查，离线或无新版时静默，手动检查始终可用。仅在用户选择「下载并安装」后下载，启动安装器前重新检查未保存内容、多窗口和会话备份，保留正常关闭流程。
 
 ## Android 签名
 

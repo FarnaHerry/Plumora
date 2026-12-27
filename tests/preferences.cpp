@@ -5,6 +5,12 @@ int main() {
   const Preferences defaults;
   auto custom = defaults;
   if (defaults.auto_save) return 19;
+  if (!defaults.check_updates_on_startup ||
+      !Preferences::Decode("startup=blank\nauto_save=1").check_updates_on_startup ||
+      !Preferences::Decode("check_updates_on_startup=invalid").check_updates_on_startup) return 20;
+  custom.check_updates_on_startup = false;
+  if (!Preferences::Decode(custom.Encode() + "check_updates_on_startup=1\r\n").check_updates_on_startup)
+    return 21;
   custom.startup = Startup::Restore;
   custom.auto_save = true;
   custom.font_family = "Cascadia Mono";
