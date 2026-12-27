@@ -367,14 +367,15 @@ std::string CommandLabel(const Strings& tr, Cmd command) {
 
 #ifdef PLUMORA_MOBILE
 [[huxerui::composable]]
-View SavePrompt(DialogContext context, std::string message, std::function<void()> save,
+View SavePrompt(DialogContext context, std::string name, std::function<void()> save,
                 std::function<void()> discard, std::function<void()> cancel) {
   const auto& c = UseTheme().colors;
   const auto choose = [context](auto fn) {
     return [context, fn] { if (context.Dismiss()) fn(); };
   };
   return ScrollView(Column {
-    Text(std::move(message)).Style({Font::System(17), c.on_surface}).LineLimit(3)
+    Text(msg::save_changes).Style({Font::System(19), c.on_surface}),
+    Text(name).Style({Font::System(15), c.on_surface_variant}).LineLimit(1)
         .Overflow(TextOverflow::MiddleEllipsis),
     Button(msg::save).OnClick(choose(save)),
     Button(msg::discard).OnClick(choose(discard)).With(ink::Outlined{}),
@@ -533,8 +534,8 @@ struct Workspace {
       proceed();
     };
     auto id = std::make_shared<LayerId>();
-    *id = dialog.Show([message = tr(msg::unsaved_tab, tr.Name(*tab)), save, discard, cancel](DialogContext ctx) {
-          return SavePrompt(ctx, message, save, discard, cancel);
+    *id = dialog.Show([name = tr.Name(*tab), save, discard, cancel](DialogContext ctx) {
+          return SavePrompt(ctx, name, save, discard, cancel);
         },
         DialogOptions{.dismiss_on_outside_press = false, .on_dismiss_request = [dialog = dialog, id, cancel] {
           if (dialog.Dismiss(*id)) cancel();
