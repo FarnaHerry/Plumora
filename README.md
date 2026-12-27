@@ -8,7 +8,7 @@ Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](ht
 
 - On desktop, open multiple files from the file picker or desktop. Each tab keeps its own cursor, undo history and unsaved text.
 - The + button follows the tabs until they fill the strip, then stays at the right edge while tabs scroll.
-- Drag sideways to reorder tabs. Other tabs slide into place as you move. Hover over a tab to reveal its close button. Long titles fade out just before the button. Icon buttons use circular feedback.
+- Drag sideways to reorder tabs. Other tabs slide into place as you move. Long titles fade at the end and stay in place when the close button appears. The close button uses the same 24 × 24 logical units for hover and clicks.
 - Drag the only tab to move its desktop window. With multiple tabs, drag into the editor or outside the window to detach. The tab keeps its horizontal position until release, then slides to the left without repositioning the window. On Wayland the compositor places the window.
 - Drag onto another tab strip to merge. Release to finish or press Esc to cancel. Moving the last tab closes the empty window and preserves the document and undo history.
 - File → Open recent lists up to eight documents. Clear list removes the history without deleting files. Temporary file grants last only for this session.

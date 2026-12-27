@@ -5,7 +5,9 @@ namespace plumora::ui {
 
 namespace {
 constexpr float label_inset = 12;
-constexpr float close_width = 40;
+constexpr float close_size = 24;
+constexpr float close_margin = 8;
+constexpr float close_slot = close_size + close_margin;
 
 struct TabUnderline {
   class Extension;
@@ -320,8 +322,10 @@ View TabStrip(Workspace w) {
   const auto font = Font::System(14);
   const auto active_font = font.WithWeight(FontWeight::SemiBold);
   auto close_style = UseEnvironment<IconButtonStyle>();
-  close_style.state_layer_size = 24.0F;
-  close_style.normal.corner_radii = CornerRadii{close_style.state_layer_size * 0.5F};
+  close_style.icon_size = 16.0F;
+  close_style.minimum_interactive_size = close_size;
+  close_style.state_layer_size = close_size;
+  close_style.normal.corner_radii = CornerRadii{close_size * 0.5F};
   std::vector<View> items;
   float offset = 0, left = 0, right = 0;
   std::optional<View> moving;
@@ -344,8 +348,8 @@ View TabStrip(Workspace w) {
     const auto& label = name;
     // Reserve the selected weight for every label so changing tabs never moves its neighbours.
     const float label_width = measure.MeasureText(label, TextStyle{.font = active_font}).size.width;
-    const auto width = std::clamp(label_width + label_inset + close_width + 6, 100.0F, 212.0F);
-    const auto available = width - label_inset - close_width;
+    const auto width = std::clamp(label_width + label_inset + close_slot + 6, 100.0F, 212.0F);
+    const auto available = width - label_inset - close_slot;
     const float base = offset;
     const auto held = tab->held_x.Get();
     if (selected) {
@@ -356,20 +360,20 @@ View TabStrip(Workspace w) {
       centers.push_back(offset + width / 2);
       offset += width;
     }
-    // Keep the drag source and close hit area stable while the text fades.
-    const auto surface = hot ? c.surface_container_high : held ? c.background : Color::Transparent();
-    const bool fade = show_close && label_width > available;
-    auto clear = surface;
+    // Blend the trailing edge into the visible background even when the tab is transparent.
+    const auto backdrop = hot ? c.surface_container_high : c.background;
+    const bool fade = label_width > available;
+    auto clear = backdrop;
     clear.alpha = 0;
-    auto middle = surface;
+    auto middle = backdrop;
     middle.alpha *= 0.45F;
     auto title = Stack {
       Text(label).Style({selected ? active_font : font, selected ? c.on_surface : c.on_surface_variant})
           .VerticalAlign(TextVerticalAlign::Center)
-          .LineLimit(1).Overflow(fade ? TextOverflow::Clip : TextOverflow::MiddleEllipsis)
-          .With(Frame{.width = width - close_width, .height = 44.0F}, Padding(EdgeInsets{.left = label_inset})),
+          .LineLimit(1).Overflow(TextOverflow::Clip)
+          .With(Frame{.width = width - close_slot, .height = 44.0F}, Padding(EdgeInsets{.left = label_inset})),
       fade ? View(Row{}.With(Frame{.width = 32.0F, .height = 32.0F},
-          Background(LinearGradient{.stops = {{0, clear}, {0.52F, middle}, {1, surface}}}))) : View{},
+          Background(LinearGradient{.stops = {{0, clear}, {0.52F, middle}, {1, backdrop}}}))) : View{},
     }.With(Align(HorizontalAlignment::End, VerticalAlignment::Center), Grow(),
            Frame{.height = 44.0F}, ClipChildren(), Indication{});
     // With no possible merge target, let the compositor move the actual
@@ -383,10 +387,11 @@ View TabStrip(Workspace w) {
                       Tool(ink::icons::close, w.tr(msg::close_named, name), [w, tab] { w.Close(tab); }))
                  : View(Text(tab->dirty ? "●" : "").Style({Font::System(12), c.secondary})
                       .Align(TextAlign::Center).VerticalAlign(TextVerticalAlign::Center)
-                      .With(Frame{.width = close_width, .height = 40.0F}, Indication{}).OnClick([w, i] { w.Select(i); })),
-    }.With(center);
+                      .With(Frame{.width = close_size, .height = close_size}, Indication{}).OnClick([w, i] { w.Select(i); })),
+    }.With(center, Padding(EdgeInsets{.right = close_margin}));
     auto item = Stack {
-      Row{}.With(Frame{.width = width, .height = 32.0F}, Background(surface), CornerRadius(tab_radius)),
+      Row{}.With(Frame{.width = width, .height = 32.0F},
+                 Background(hot || held ? backdrop : Color::Transparent()), CornerRadius(tab_radius)),
       std::move(content).With(Align(HorizontalAlignment::Stretch, VerticalAlignment::Center)),
     }.With(Align(HorizontalAlignment::Start, VerticalAlignment::Center),
            Frame{.width = hidden ? 0.0F : width, .height = 44.0F}, Opacity(hidden ? 0.0F : 1.0F),
