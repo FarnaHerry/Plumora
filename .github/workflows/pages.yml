@@ -2,7 +2,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: ['docs/**', 'assets/plumora.svg', 'platform/linux/plumora.asc', '.github/workflows/pages.yml', '.github/scripts/repositories.sh', '.github/scripts/signing.sh']
+    paths: ['docs/**', 'assets/plumora.svg', 'platform/linux/plumora.asc', 'platform/windows/update-key.txt', '.github/workflows/pages.yml', '.github/scripts/repositories.sh', '.github/scripts/signing.sh', '.github/scripts/update-feed.mjs']
   release:
     types: [published, edited, deleted]
   workflow_dispatch:
@@ -64,6 +64,10 @@ jobs:
           PRIVATE_KEY: ${{ secrets.REPOSITORY_GPG_PRIVATE_KEY }}
           PASSPHRASE: ${{ secrets.REPOSITORY_GPG_PASSPHRASE }}
         run: bash .github/scripts/repositories.sh
+      - name: Sign the verified Windows installer for DesktopUpdater
+        env:
+          DESKTOP_UPDATE_SIGNING_KEY: ${{ secrets.DESKTOP_UPDATE_SIGNING_KEY }}
+        run: node .github/scripts/update-feed.mjs < "$RUNNER_TEMP/plumora-setup.txt" > docs/dist/windows-x64.json
       - uses: actions/upload-pages-artifact@v4
         with:
           path: docs/dist

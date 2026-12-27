@@ -13,6 +13,8 @@ cp platform/linux/plumora.asc "$apt/"
 cp platform/linux/plumora.asc "$site/rpm/"
 rpm --dbpath "$GNUPGHOME/rpmdb" --import platform/linux/plumora.asc
 work=$(mktemp -d)
+latest=$(gh release view --json tagName --jq .tagName)
+[[ $latest =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
 gh api --paginate "repos/$GH_REPO/releases?per_page=100" \
   --jq '.[] | select(.draft==false and .prerelease==false) | .tag_name' > "$work/tags"
 while IFS= read -r tag; do
@@ -29,6 +31,13 @@ while IFS= read -r tag; do
   (
     cd "$work/$tag"
     gpg --batch --verify "$sums.asc" "$sums"
+    if [[ $tag == "$latest" ]]; then
+      setup="Plumora-$tag-windows-x64-Setup.exe"
+      gh release download "$tag" -p "$setup"
+      hash=$(sha256sum "$setup" | cut -d' ' -f1)
+      grep -Fx "$hash  $setup" "$sums"
+      printf '%s\n' "$v" "$hash" "$(stat -c%s "$setup")" > "$RUNNER_TEMP/plumora-setup.txt"
+    fi
     sha256sum "$deb" "$pkg" | while read -r hash file; do
       grep -Fx "$hash  $file" "$sums"
     done
