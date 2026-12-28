@@ -102,7 +102,7 @@ View EditorPage(Book::Ptr tab, bool selected, bool searching, bool wrap, bool wy
       .On<ce::EditorEvents::CursorChanged>([tab](const ce::CursorChangedEvent& event) {
         tab->caret = event.cursor_position;
       })
-      .With(Padding(EdgeInsets::Symmetric(0, 16)));
+      .With(Padding(EdgeInsets{.top = 16}));
 }
 
 } // namespace plumora::ui
