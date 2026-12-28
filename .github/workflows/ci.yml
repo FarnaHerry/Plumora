@@ -44,7 +44,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y g++-14 libgtk-4-dev libepoxy-dev libsoup-3.0-dev pkg-config desktop-file-utils
+          sudo apt-get install -y g++-14 libgtk-4-dev libepoxy-dev libsoup-3.0-dev pkg-config desktop-file-utils xvfb xauth xdotool
           echo "CC=gcc-14" >> "$GITHUB_ENV"
           echo "CXX=g++-14" >> "$GITHUB_ENV"
           desktop-file-validate platform/linux/dev.farna.Plumora.desktop
@@ -63,6 +63,9 @@ jobs:
         run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
       - name: Stage app
         run: cmake --install build --config Release --component Plumora --prefix dist
+      - name: Verify Linux relaunch and file activation
+        if: runner.os == 'Linux'
+        run: xvfb-run -a dbus-run-session -- bash .github/scripts/test-relaunch.sh dist/bin/Plumora
       - name: Build and test Windows setup
         if: runner.os == 'Windows'
         env:

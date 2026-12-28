@@ -27,6 +27,7 @@ endfunction()
 if(WIN32)
     plumora_drag_host(windows win32_file_drop.cpp win32_adapter.cpp)
 elseif(APPLE AND NOT IOS)
+    # The AppKit adapter also forwards Dock/Finder reopen events to Plumora.
     plumora_drag_host(macos appkit_adapter.mm)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     plumora_drag_host(linux linux_adapter.cpp)

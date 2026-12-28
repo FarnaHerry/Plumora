@@ -47,3 +47,15 @@
 +                 ? (drag->Offer() ? NSDragOperationCopy : NSDragOperationMove) : NSDragOperationNone;
      } catch (...) {
        [self draggingExited:nil];
+@@ -3139,7 +3142,10 @@
+ - (BOOL)applicationShouldHandleReopen:(NSApplication*)sender hasVisibleWindows:(BOOL)flag {
+   HUXERUI_UNUSED(sender);
+-  if (!flag && huxeruiApplicationRuntime != nullptr) {
++  HUXERUI_UNUSED(flag);
++  // Plumora handles Dock and Finder reopens even with an existing visible window.
++  if (huxeruiApplicationRuntime != nullptr) {
+     huxeruiApplicationRuntime->HandleReopen();
++    return NO;
+   }
+   return YES;
+ }
