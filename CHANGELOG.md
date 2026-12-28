@@ -1,5 +1,19 @@
 # Plumora
 
+## v0.1.11
+
+### 中文
+
+- 从 Windows 搜索、Linux 应用菜单或 macOS 程序坞再次启动 Plumora 时，未指定文件就会新开窗口。新窗口按设置显示起始页或空白文档，已有草稿只恢复一次。通过系统打开文件时仍使用最近激活的窗口。
+- 移除编辑区底部的留白，正文和滚动条可延伸至状态栏分隔线，保留顶部间距。
+- Android 和 iOS 继续使用单文档模式。正式签名的 `Plumora-v0.1.11-android-arm64.apk` 可直接升级 v0.1.10 正式版。macOS 和 iOS 构建仍为可选检查。
+
+### English
+
+- Launching Plumora again without a file from Windows Search, a Linux application menu or the macOS Dock opens a new window. It shows the start page or a blank document according to your settings. Drafts are restored only once. Files opened from the OS still go to the most recently active window.
+- The editor and scrollbar now extend to the status bar divider. Top spacing stays the same.
+- Android and iOS keep single-document mode. The signed `Plumora-v0.1.11-android-arm64.apk` upgrades the official v0.1.10 app in place. macOS and iOS checks remain optional.
+
 ## v0.1.10
 
 ### 中文
