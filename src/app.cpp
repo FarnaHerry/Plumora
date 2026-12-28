@@ -11,6 +11,27 @@ File DataDirectory(const ApplicationHandle& app) {
 #endif
 }
 
+#ifndef PLUMORA_MOBILE
+static void OpenLaunchWindow(const ApplicationHandle& app, Session& session) {
+  // Only the first window may restore drafts and reserve their tab IDs.
+  if (session.restoring) {
+    ++session.deferred_launches;
+    return;
+  }
+  if (app.SupportsMultipleWindows()) {
+    try {
+      Book tabs;
+      if (session.preferences->startup == Startup::Blank) tabs.Add();
+      app.OpenWindow([book = State<Book>{std::move(tabs)}] { return WindowContent(book); }, window_options);
+      return;
+    } catch (const std::runtime_error&) {
+      // Fall back to the last window if the native host cannot create another.
+    }
+  }
+  if (!session.windows.empty()) session.windows.back().Activate();
+}
+#endif
+
 [[huxerui::composable]]
 View Notebook(State<Book> book) {
   const auto& theme = UseTheme();
@@ -64,7 +85,13 @@ View Notebook(State<Book> book) {
   Lifecycle([w, inbox] {
     if (inbox->restoring) w.busy = true;
     w.tasks.Launch([w, inbox]() -> Task<void> {
-      if (inbox->restoring) co_await w.Restore();
+      if (inbox->restoring) {
+        co_await w.Restore();
+#ifndef PLUMORA_MOBILE
+        for (auto n = std::exchange(inbox->deferred_launches, 0); n > 0; --n)
+          OpenLaunchWindow(w.app, *inbox);
+#endif
+      }
       while (w.window.IsOpen()) {
         co_await Delay(std::chrono::seconds(1));
         if (inbox->closing || !w.window.IsOpen()) continue;
@@ -259,7 +286,15 @@ void InstallActivationHandler(ApplicationContext& context) {
   if (const auto& startup = app.StartupActivation()) inbox->Receive(*startup);
   if (!inbox->restoring && inbox->files.empty() && inbox->preferences->startup == plumora::Startup::Blank)
     inbox->book.Update([](Book& tabs) { tabs.Add(); });
-  context.OnActivation([inbox](ApplicationActivation activation) { inbox->Receive(activation); });
+  context.OnActivation([inbox, app](ApplicationActivation activation) {
+#ifndef PLUMORA_MOBILE
+    if (std::holds_alternative<LaunchActivation>(activation)) {
+      OpenLaunchWindow(app, *inbox);
+      return;
+    }
+#endif
+    inbox->Receive(activation);
+  });
 }
 
 [[huxerui::composable]]
@@ -295,6 +330,7 @@ const huxerui::Application application{
     plumora::ui::App,
     {.window = plumora::ui::window_options, .show_debug_overlay = false,
 #ifndef PLUMORA_MOBILE
+     // Route launches to one session so windows share recovery storage and tab transfers.
      .single_instance = true,
 #endif
      .application_hooks = {plumora::ui::InstallActivationHandler}}

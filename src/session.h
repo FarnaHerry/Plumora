@@ -162,6 +162,8 @@ struct Session {
 #ifdef PLUMORA_MOBILE
   using Drafts = std::vector<SessionImage::Entry>;
   State<Drafts> drafts{Drafts{}};
+#else
+  std::size_t deferred_launches = 0;
 #endif
   std::shared_ptr<LiveDrag> drag;
   std::shared_ptr<History> history;
