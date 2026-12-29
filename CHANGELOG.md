@@ -1,5 +1,19 @@
 # Plumora
 
+## v0.1.12
+
+### 中文
+
+- Windows、Linux、macOS 的主窗口、拆分窗口和 Windows 安装器统一使用 12 个逻辑像素的外框圆角，最大化或全屏时恢复直角。未启用合成器的 X11 桌面需要 X Shape 扩展。
+- 直接安装 DEB 或 RPM 会自动配置 Plumora 更新源和签名公钥。DEB 使用 APT 2.4+ 的内嵌公钥，已有源时直接复用。RPM 启用软件包和仓库元数据验签，DNF 首次使用时可能提示确认密钥。无需另跑加源脚本。
+- 正式签名的 `Plumora-v0.1.12-android-arm64.apk` 可直接升级 v0.1.11 正式版。Android 和 iOS 保持单文档布局，macOS 和 iOS 构建仍为可选检查。
+
+### English
+
+- Main and detached windows on Windows, Linux and macOS and the Windows installer now have a 12-unit corner radius. Maximized and full-screen windows keep square corners. X11 desktops without a compositor require the X Shape extension.
+- Installing a local DEB or RPM sets up the Plumora update repository and public signing key. The DEB uses an embedded key on APT 2.4+ and reuses existing sources. The RPM enables signature checks for packages and repository metadata. DNF may ask you to confirm the key on first use.
+- The signed `Plumora-v0.1.12-android-arm64.apk` upgrades the official v0.1.11 app in place. Android and iOS keep their single-document layout. macOS and iOS checks remain optional.
+
 ## v0.1.11
 
 ### 中文
