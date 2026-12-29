@@ -87,7 +87,7 @@ struct LiveDrag {
   }
 
   bool Move(const TabHost& target, std::size_t slot) {
-    if (!target.window.IsOpen() || !owner.window.IsOpen()) return false;
+    if (!owner.window.IsOpen() || !target.window.IsOpen()) return false;
     auto from = owner.book.Get();
     if (owner.window == target.window) {
       if (!from.MoveTo(page, from, slot)) return false;
@@ -157,8 +157,17 @@ struct TabDrag {
     drag->original_inset = std::max(0.0F, inset);
     drag->original_position = source.window.Position();
     drag->maximized = source.window.IsMaximized();
-#if defined(_WIN32) || defined(__APPLE__)
     if (drag->single && drag->maximized) source.window.Restore();
+#ifdef __linux__
+    plumora::BeginWindowDrag(source.window);
+    if (drag->single) {
+      source.tasks.Post([self = *this, drag] {
+        if (self.Live() != drag) return;
+        self.source.window.SetPointerPassThrough(true);
+        plumora::AttachDraggedWindow(self.source.window, drag->grab);
+      });
+    }
+#elif defined(_WIN32) || defined(__APPLE__)
     // Native drag transports stop sending target events over the desktop.
     // The detached window passes pointer input through to underlying strips.
     source.tasks.Launch([self = *this, drag]() -> Task<void> {
@@ -190,20 +199,25 @@ struct TabDrag {
 
   void Detach(Point point) const {
     auto drag = Live();
-    if (!drag || drag->failed || !source.app.SupportsMultipleWindows() ||
-        drag->owner.book->pages.size() < 2) return;
+    if (!drag || drag->failed || !source.app.SupportsMultipleWindows()) return;
+    if (drag->single) {
+      if (drag->owner.window == source.window || !drag->Move({source.window, source.book}, 0)) return;
+      page->held_x = 0.0F;
+      if (auto pos = drag->owner.window.Position())
+        source.window.SetPosition(drag->Position(*pos, point));
+#ifdef __linux__
+      source.window.SetPointerPassThrough(true);
+      plumora::AttachDraggedWindow(source.window, drag->grab);
+#endif
+      source.window.Show();
+      return;
+    }
+    if (drag->owner.book->pages.size() < 2) return;
     auto options = window_options;
     const auto size = source.window.ClientSize();
     options.initial_size = size;
     if (auto pos = drag->owner.window.Position())
       options.initial_position = drag->Position(*pos, point);
-    if (drag->single) {
-      if (drag->owner.window == source.window || !drag->Move({source.window, source.book}, 0)) return;
-      page->held_x = 0.0F;
-      if (options.initial_position) source.window.SetPosition(*options.initial_position);
-      source.window.Show();
-      return;
-    }
     if (!drag->floating) {
       State<Book> book{Book{}};
       try {
@@ -221,20 +235,26 @@ struct TabDrag {
     page->held_x = 0.0F;
     page->floating_inset = drag->original_inset;
     if (options.initial_position) drag->owner.window.SetPosition(*options.initial_position);
+#ifdef __linux__
+    if (!plumora::AttachDraggedWindow(drag->owner.window, drag->grab))
+      page->floating_inset = 0.0F;
+#endif
     drag->owner.window.Show();
   }
 
   void Outside(const Workspace& host, Point point) const {
     auto drag = Live();
     if (!drag || drag->owner.window != host.window) return;
-#if defined(_WIN32) || defined(__APPLE__)
     // Horizontal movement into the native caption buttons is not a split.
-    // Native pointer tracking handles movement beyond actual window edges.
+#ifdef __linux__
+    if (point.y < 72 && plumora::IsDragInsideWindow(host.window)) return;
+#else
     if (point.y < 72) return;
 #endif
     const auto motion = ++drag->motion;
     source.tasks.Post([self = *this, drag, motion, point] {
-      if (self.Live() == drag && drag->motion == motion) self.Detach(point);
+      if (self.Live() != drag || drag->motion != motion) return;
+      self.Detach(point);
     });
   }
 
@@ -242,6 +262,9 @@ struct TabDrag {
     auto drag = Live();
     if (!drag) return;
     source.session->drag.reset();
+#ifdef __linux__
+    plumora::EndWindowDrag(canceled);
+#endif
     if (drag->single) source.window.SetPointerPassThrough(false);
     if (canceled && source.window.IsOpen()) {
       const auto slot = source.book->RestoreSlot(page, drag->original_index);
@@ -274,37 +297,13 @@ using TabDrop = DropEvents<TabDrag>;
 
 View DraggableLabel(View label, TabDrag drag) {
   if (drag.source.busy || drag.source.confirming) return label;
-  auto scope = drag_scope;
-#if defined(__linux__)
-  // With no merge target, keep Wayland's implicit pointer grab. A system
-  // drag can be canceled by the compositor when it crosses the last surface.
-  if (plumora::IsWayland() && drag.source.session->window_count.Get() == 1)
-    scope = DragDropScope::Window;
-#endif
   DragGesture gesture;
   gesture.minimum_distance = 6.0F;
-  return std::move(label).With(DragSource(drag, gesture).Scope(scope))
+  return std::move(label).With(DragSource(drag, gesture).Scope(drag_scope))
       .On<DragSourceEvents::Started>([drag](const DragEvent& event) { drag.Start(event); })
-#if defined(__linux__)
-      .On<DragSourceEvents::Changed>([drag](const DragEvent& event) {
-        const auto p = event.window_position;
-        const auto size = drag.source.window.ClientSize();
-        if (p.x < 0 || p.y < 0 || p.x >= size.width || p.y >= size.height)
-          drag.Outside(drag.source, p);
-      })
-#endif
       .On<DragSourceEvents::Canceled>([drag](const DragEvent&) { drag.Finish(true); })
-      .On<DragSourceEvents::Ended>([drag, scope](const DragDropResult& end) {
-        bool outside = end.released_outside_application;
-#ifdef __linux__
-        // GTK delivers NO_TARGET as a normal end without an outside flag.
-        // Explicit cancellation takes the separate Canceled path above.
-        const auto p = end.drag.window_position;
-        const auto size = drag.source.window.ClientSize();
-        if (!end.dropped && (scope == DragDropScope::Application ||
-            p.x < 0 || p.y < 0 || p.x >= size.width || p.y >= size.height)) outside = true;
-#endif
-        if (outside) drag.Detach(end.drag.window_position);
+      .On<DragSourceEvents::Ended>([drag](const DragDropResult& end) {
+        if (end.released_outside_application) drag.Detach(end.drag.window_position);
         drag.Finish(false);
       });
 }
@@ -379,24 +378,28 @@ View TabStrip(Workspace w) {
     // With no possible merge target, let the compositor move the actual
     // window, including native snap, restore and multi-display behavior.
     const bool native_move = tabs.pages.size() == 1 && w.session->window_count.Get() == 1 && !lifted;
+    auto trailing = Text(tab->dirty ? "●" : "").Style({Font::System(12), c.secondary})
+        .Align(TextAlign::Center).VerticalAlign(TextVerticalAlign::Center)
+        .With(Frame{.width = close_size, .height = close_size}, Indication{});
     auto content = Row {
       native_move ? View(std::move(title).With(WindowDragRegion{})) :
           DraggableLabel(std::move(title).OnClick([w, i] { w.Select(i); }),
                          {w, tab, base - scroll.Offset()}),
       show_close ? ProvideEnvironment(close_style,
                       Tool(ink::icons::close, w.tr(msg::close_named, name), [w, tab] { w.Close(tab); }))
-                 : View(Text(tab->dirty ? "●" : "").Style({Font::System(12), c.secondary})
-                      .Align(TextAlign::Center).VerticalAlign(TextVerticalAlign::Center)
-                      .With(Frame{.width = close_size, .height = close_size}, Indication{}).OnClick([w, i] { w.Select(i); })),
+                 : (native_move ? View(std::move(trailing).With(WindowDragRegion{}))
+                                : View(std::move(trailing).OnClick([w, i] { w.Select(i); }))),
     }.With(center, Padding(EdgeInsets{.right = close_margin}));
-    auto item = Stack {
+    View item = Stack {
       Row{}.With(Frame{.width = width, .height = 32.0F},
                  Background(hot || held ? backdrop : Color::Transparent()), CornerRadius(tab_radius)),
       std::move(content).With(Align(HorizontalAlignment::Stretch, VerticalAlignment::Center)),
     }.With(Align(HorizontalAlignment::Start, VerticalAlignment::Center),
            Frame{.width = hidden ? 0.0F : width, .height = 44.0F}, Opacity(hidden ? 0.0F : 1.0F),
            TabUnderline{std::min(label_width, available), c.secondary, selected},
-           PointerCursor(held ? PointerCursorKind::Grabbing : PointerCursorKind::Grab))
+           PointerCursor(held ? PointerCursorKind::Grabbing : PointerCursorKind::Grab));
+    if (native_move) item = std::move(item).With(WindowDragRegion{});
+    item = std::move(item)
       .On<ViewEvents::Hover>([hovered, id = tab->id](const HoverEvent& event) {
         if (event.type == HoverEventType::Enter) hovered = id;
         if (event.type == HoverEventType::Leave && hovered.Get() == id) hovered = 0;
@@ -471,7 +474,12 @@ View WithTabDrop(View body, Workspace w) {
   };
   body = std::move(body).With(DropTarget::Accepts<TabDrag>([window](const TabDrag& drag) {
     const auto live = drag.Live();
+#ifdef __linux__
+    (void)window;
+    return live != nullptr;
+#else
     return live && live->owner.window == window;
+#endif
   }).Scope(drag_scope))
     .On<TabDrop::Entered>(leave_strip)
     .On<TabDrop::Moved>(leave_strip)

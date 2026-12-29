@@ -11,7 +11,7 @@ Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](ht
 - Launch Plumora again without a file from Windows Search, a Linux application menu or the macOS Dock to open a new window. It shows the start page or a blank document according to your settings. Previous tabs are restored only once. Opening a file from the OS still uses the most recently active window.
 - The + button follows the tabs until they fill the strip, then stays at the right edge while tabs scroll.
 - Drag sideways to reorder tabs. Other tabs slide into place as you move. Long titles fade at the end and stay in place when the close button appears. The close button uses the same 24 × 24 logical units for hover and clicks.
-- Drag the only tab to move its desktop window. With multiple tabs, drag into the editor or outside the window to detach. The tab keeps its horizontal position until release, then slides to the left without repositioning the window. On Wayland the compositor places the window.
+- Drag the only tab to move its desktop window, or onto another window's tab strip when multiple windows are open. With multiple tabs, drag into the editor or outside the window to detach a live window immediately. The tab keeps its horizontal position until release, then slides to the left without repositioning the window. On Wayland compositors without xdg-toplevel-drag-v1, the compositor places the detached window.
 - Drag onto another tab strip to merge. Release to finish or press Esc to cancel. Moving the last tab closes the empty window and preserves the document and undo history.
 - File → Open recent lists up to eight documents. Clear list removes the history without deleting files. Temporary file grants last only for this session.
 - Find and replace floats over the editor. Expand it to replace one match or all matches and move the panel between the top and bottom. Click the line and column in the status bar to jump to a line.
@@ -67,6 +67,8 @@ cmake --build build --config Release --target Plumora plumora_tests --parallel 4
 ctest --test-dir build -C Release --output-on-failure
 cmake --install build --config Release --component Plumora --prefix dist
 ```
+
+Run `./run.sh` on Linux or macOS, or `.\run.ps1` on Windows, to launch the most recently built desktop binary (`--release` or `--debug` selects a specific configuration, and extra arguments are passed as files to open).
 
 To reuse local HuxerUI 0.9.7 sources from mcpp, configure with `-DFETCHCONTENT_SOURCE_DIR_HUXERUI=/path/to/HuxerUI`.
 

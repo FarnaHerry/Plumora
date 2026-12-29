@@ -81,4 +81,27 @@ int main() {
   if (tabs.Current()) return 26;
   tabs.Replace();
   if (!tabs.Current() || tabs.pages.size() != 1) return 27;
+
+  // Merge a single-tab window into an empty start-page window, pull back out, or cancel.
+  auto lone = tabs.Current();
+  lone->text = "unsaved";
+  plumora::TabBook<Page> empty_host;
+  if (!tabs.MoveTo(lone, empty_host, 0) || !tabs.pages.empty() || empty_host.Current() != lone) return 28;
+  if (!empty_host.MoveTo(lone, tabs, tabs.RestoreSlot(lone, 0)) || !empty_host.pages.empty() ||
+      tabs.Current() != lone || lone->text != "unsaved") return 29;
+
+  // Detach a tab into a floating window, merge into another window, re-detach, and roll back.
+  tabs.Add();
+  auto extra = tabs.Current();
+  extra->text = "detached";
+  tabs.Select(0);
+  const auto active_before = tabs.Current();
+  plumora::TabBook<Page> tearoff;
+  if (!tabs.MoveTo(extra, tearoff, 0) || tabs.Current() != active_before || tearoff.Current() != extra) return 30;
+  if (!tearoff.MoveTo(extra, empty_host, 0) || !tearoff.pages.empty() || empty_host.Current() != extra) return 31;
+  if (!empty_host.MoveTo(extra, tearoff, 0) || !empty_host.pages.empty() || tearoff.Current() != extra) return 32;
+  if (!tearoff.MoveTo(extra, tabs, tabs.RestoreSlot(extra, 1)) || !tearoff.pages.empty()) return 33;
+  tabs.SelectPage(active_before);
+  if (tabs.pages.size() != 2 || tabs.Current() != lone || tabs.pages[1] != extra || extra->text != "detached")
+    return 34;
 }

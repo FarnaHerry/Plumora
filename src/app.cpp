@@ -238,7 +238,6 @@ View Notebook(State<Book> book) {
     active && prefs.status_bar && !w.focus_mode ? StatusBar(w, options, layout) : View{},
   }.With(stretch);
 #ifndef PLUMORA_MOBILE
-  body = WithTabDrop(std::move(body), w);
   if (overlay || w.focus_mode) body = std::move(body).On<ViewEvents::BackRequested>([back] { back(); });
 #else
   if (active) body = std::move(body).On<ViewEvents::BackRequested>([back] { back(); });
@@ -247,12 +246,16 @@ View Notebook(State<Book> book) {
   auto buttons = UseEnvironment<IconButtonStyle>();
   buttons.normal.corner_radii = CornerRadii{buttons.state_layer_size * 0.5F};
   auto settings = !w.settings ? View(Row{}) : w.shortcuts_page ? ShortcutsPage(w, options) : SettingsPage(w, options, help, layout);
-  return ProvideEnvironment(std::move(buttons), Column {
+  View root = Column {
 #ifndef PLUMORA_MOBILE
     TitleBar(w, layout),
 #endif
     IndexedPages({std::move(body), std::move(settings)}, w.settings ? 1 : 0).With(Grow()),
-  }.With(stretch, Background(c.background)).On<ViewEvents::KeyIntercept>(intercept));
+  }.With(stretch, Background(c.background)).On<ViewEvents::KeyIntercept>(intercept);
+#ifndef PLUMORA_MOBILE
+  root = WithTabDrop(std::move(root), w);
+#endif
+  return ProvideEnvironment(std::move(buttons), std::move(root));
 }
 
 void InstallActivationHandler(ApplicationContext& context) {

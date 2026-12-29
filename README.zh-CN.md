@@ -11,7 +11,7 @@ Plumora 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本
 - 从 Windows 搜索、Linux 应用菜单或 macOS 程序坞再次启动 Plumora 时，如果未指定文件，会打开独立窗口。新窗口按设置显示起始页或空白文档，上次的标签页只恢复一次。通过系统打开文件时，仍使用最近激活的窗口。
 - 加号跟随标签区末端，标签过多时固定在可见区域右侧。
 - 左右拖动标签页可实时排序，相邻标签会滑动让位。长标题始终在末尾渐隐，悬停显示关闭按钮时文字保持原位。关闭按钮的点击和悬停范围均为 24 × 24 逻辑单位。
-- 桌面端拖动唯一的标签页可移动整个窗口。有多个标签时，向下拖入编辑区或拖出窗口即可拆窗。新窗口中的标签保留原来的横向位置，松手后标签滑回左侧，窗口留在原地。Wayland 下由合成器决定窗口位置。
+- 桌面端拖动唯一的标签页可移动整个窗口，存在多个窗口时也可拖入其他标签栏合并。有多个标签时，向下拖入编辑区或拖出窗口即可立即拆出跟随指针的新窗口。新窗口中的标签保留原来的横向位置，松手后标签滑回左侧，窗口留在原地。不支持 xdg-toplevel-drag-v1 的 Wayland 合成器由合成器决定新窗口位置。
 - 按住标签移入另一窗口的标签栏即可合并，松开确定位置，按 Esc 取消。移走最后一个标签会收起空窗口，文档和撤销记录随标签移动。
 - 「文件 → 最近打开的文件」最多保留 8 项。清空列表不会删除原文件。只获得临时访问权限的文件仅在本次会话中保留。
 - 查找面板浮在编辑区上方，展开后可单次替换、全部替换，或将面板切换到编辑区下方。点击状态栏行列信息可跳转到指定行。
@@ -67,6 +67,8 @@ cmake --build build --config Release --target Plumora plumora_tests --parallel 4
 ctest --test-dir build -C Release --output-on-failure
 cmake --install build --config Release --component Plumora --prefix dist
 ```
+
+编译后可在 Linux 或 macOS 上运行 `./run.sh`，在 Windows 上运行 `.\run.ps1`，自动启动最新构建的桌面程序（可用 `--release` 或 `--debug` 指定配置，其余参数直接作为待打开文件传入）。
 
 若已通过 mcpp 获取 HuxerUI 0.9.7，可在配置时追加 `-DFETCHCONTENT_SOURCE_DIR_HUXERUI=/path/to/HuxerUI`。
 

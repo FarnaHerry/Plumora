@@ -1,30 +1,176 @@
 --- a/linux_adapter.cpp
 +++ b/linux_adapter.cpp
-@@ -1477,5 +1477,5 @@
+@@ -12,6 +12,9 @@
+ #undef Success
+ #endif
+ #endif
++#ifdef GDK_WINDOWING_WAYLAND
++#include <gdk/wayland/gdkwayland.h>
++#endif
+ 
+ #include <sys/resource.h>
+ #include <unistd.h>
+@@ -1476,11 +1479,20 @@
+       GdkContentProvider* providers[] = {content, published};
        content = gdk_content_provider_new_union(providers, 2);
      }
 -    platform_drag_ = gdk_drag_begin(surface, pointer_device_, content, GDK_ACTION_COPY, 0.0, 0.0);
 +    platform_drag_ = gdk_drag_begin(surface, pointer_device_, content, drag->Offer() ? GDK_ACTION_COPY : GDK_ACTION_MOVE, 0.0, 0.0);
      g_object_unref(content);
-     if (!platform_drag_) return false;
-@@ -1733,5 +1733,5 @@
+-    if (!platform_drag_) return false;
++    if (!platform_drag_) {
++      g_object_set_data(G_OBJECT(window_), "huxerui-tab-drag-active", nullptr);
++      g_object_set_data(G_OBJECT(window_), "huxerui-toplevel-drag", nullptr);
++      return false;
++    }
++    g_object_set_data(G_OBJECT(window_), "huxerui-drag-inside", GINT_TO_POINTER(1));
++    g_object_set_data(G_OBJECT(platform_drag_), "huxerui-drag-window", window_);
++    if (g_object_steal_data(G_OBJECT(window_), "huxerui-toplevel-drag"))
++      g_object_set_data(G_OBJECT(platform_drag_), "huxerui-toplevel-drag", GINT_TO_POINTER(1));
+     g_object_set_data_full(G_OBJECT(platform_drag_), application_drag_data, new std::shared_ptr<WindowDrag>(drag),
+                            [](gpointer value) { delete static_cast<std::shared_ptr<WindowDrag>*>(value); });
++    g_signal_connect(platform_drag_, "drop-performed", G_CALLBACK(ApplicationDragDropPerformed), this);
+     g_signal_connect(platform_drag_, "cancel", G_CALLBACK(ApplicationDragCanceled), this);
+     g_signal_connect(platform_drag_, "dnd-finished", G_CALLBACK(ApplicationDragFinished), this);
+     GtkWidget* icon = gtk_drag_icon_get_for_drag(platform_drag_);
+@@ -1577,7 +1589,7 @@
+   }
+ 
+   bool SetWindowPointerPassThrough(bool enabled) override {
+-    if (!window_ || (enabled && platform_drag_) ||
++    if (!window_ ||
+         !gdk_display_supports_input_shapes(gtk_widget_get_display(GTK_WIDGET(window_)))) return false;
+     if (pointer_pass_through_ == enabled) return true;
+     // Realize the surface before the first show so initial pass-through is in effect at mapping.
+@@ -1586,8 +1598,8 @@
+     if (!surface) return false;
+     pointer_pass_through_ = enabled;
+     UpdatePointerInputRegion(surface);
+-    if (enabled) CancelPointer();
+-    else gtk_widget_queue_allocate(GTK_WIDGET(window_));
++    if (enabled && !platform_drag_) CancelPointer();
++    else if (!enabled) gtk_widget_queue_allocate(GTK_WIDGET(window_));
+     return true;
+   }
+ 
+@@ -1732,7 +1744,7 @@
+     gtk_widget_add_controller(input_area_, motion);
  
      const char* formats[]{application_drag_format};
 -    GtkDropTargetAsync* drop = gtk_drop_target_async_new(gdk_content_formats_new(formats, 1), GDK_ACTION_COPY);
 +    GtkDropTargetAsync* drop = gtk_drop_target_async_new(gdk_content_formats_new(formats, 1), static_cast<GdkDragAction>(GDK_ACTION_COPY | GDK_ACTION_MOVE));
      g_signal_connect(drop, "accept", G_CALLBACK(ApplicationDragAccepted), this);
      g_signal_connect(drop, "drag-enter", G_CALLBACK(ApplicationDragMoved), this);
-@@ -2382,5 +2382,5 @@
+     g_signal_connect(drop, "drag-motion", G_CALLBACK(ApplicationDragMoved), this);
+@@ -2307,7 +2319,9 @@
+     }
+     GdkDevice* device = event ? gdk_event_get_device(event) : nullptr;
+     g_clear_object(&pointer_device_);
+-    if (device && gdk_device_get_source(device) == GDK_SOURCE_MOUSE) pointer_device_ = g_object_ref(device);
++    if (device && gdk_device_get_source(device) != GDK_SOURCE_KEYBOARD &&
++        gdk_device_get_source(device) != GDK_SOURCE_TOUCHSCREEN)
++      pointer_device_ = g_object_ref(device);
+     pressed_buttons_ |= button;
+     SendPointer(PointerEventType::Down, position, button, pressed_buttons_,
+         event ? TranslateModifiers(gdk_event_get_modifier_state(event)) : KeyModifiers{});
+@@ -2338,6 +2352,10 @@
+   void EndApplicationDrag(bool canceled, bool success) noexcept {
+     GdkDrag* platform_drag = std::exchange(platform_drag_, nullptr);
+     if (!platform_drag) return;
++    if (window_) {
++      g_object_set_data(G_OBJECT(window_), "huxerui-drag-inside", nullptr);
++      g_object_set_data(G_OBJECT(window_), "huxerui-tab-drag-active", nullptr);
++    }
+     pressed_buttons_ = PointerButton::None;
+     suppress_pointer_release_ = false;
+     g_signal_handlers_disconnect_by_data(platform_drag, this);
+@@ -2351,17 +2369,39 @@
+     if (drag) {
+       try {
+         if (copied) drag->FinishCopy();
+-        else drag->Finish(canceled);
++        else drag->Finish(canceled, !success);
+       } catch (...) {
+         static_cast<LinuxRuntime&>(ApplicationRuntime()).ReportFailure(std::current_exception());
+       }
+     }
+   }
+ 
+-  static void ApplicationDragCanceled(GdkDrag*, GdkDragCancelReason reason, gpointer data) {
++  static void ApplicationDragDropPerformed(GdkDrag* drag, gpointer data) {
++    auto& self = *static_cast<LinuxUiWindow*>(data);
++    if (self.window_) g_object_set_data(G_OBJECT(self.window_), "huxerui-tab-drag-active", nullptr);
++    g_object_set_data(G_OBJECT(drag), "huxerui-drop-performed", GINT_TO_POINTER(1));
++  }
++
++  static void ApplicationDragCanceled(GdkDrag* drag, GdkDragCancelReason reason, gpointer data) {
+     auto& self = *static_cast<LinuxUiWindow*>(data);
+     ExecutionGuard guard(InternalAccess::WindowExecution(self));
+-    self.EndApplicationDrag(reason != GDK_DRAG_CANCEL_NO_TARGET, false);
++    bool canceled = reason != GDK_DRAG_CANCEL_NO_TARGET;
++#ifdef GDK_WINDOWING_WAYLAND
++    // GTK4's Wayland backend emits GDK_DRAG_CANCEL_ERROR on wl_data_source.cancelled.
++    // On mouse release outside accepting targets, compositors supporting xdg_toplevel_drag_v1
++    // emit wl_data_source.dnd_drop_performed first; fallback compositors emit cancelled
++    // directly when outside any accepting drop target.
++    if (self.window_ && GDK_IS_WAYLAND_DISPLAY(gtk_widget_get_display(GTK_WIDGET(self.window_))) &&
++        reason == GDK_DRAG_CANCEL_ERROR) {
++      if (g_object_get_data(G_OBJECT(drag), "huxerui-drop-performed")) {
++        canceled = false;
++      } else if (!g_object_get_data(G_OBJECT(drag), "huxerui-toplevel-drag") &&
++                 !g_object_get_data(G_OBJECT(drag), "huxerui-drag-in-target")) {
++        canceled = false;
++      }
++    }
++#endif
++    self.EndApplicationDrag(canceled, false);
+   }
+ 
+   static void ApplicationDragFinished(GdkDrag*, gpointer data) {
+@@ -2380,8 +2420,12 @@
+     auto& self = *static_cast<LinuxUiWindow*>(data);
+     ExecutionGuard guard(InternalAccess::WindowExecution(self));
      try {
++      if (self.window_) g_object_set_data(G_OBJECT(self.window_), "huxerui-drag-inside", GINT_TO_POINTER(1));
        const auto drag = LocalApplicationDrag(drop);
 -      if (drag && drag->Move(self, {static_cast<float>(x), static_cast<float>(y)})) return GDK_ACTION_COPY;
-+      if (drag && drag->Move(self, {static_cast<float>(x), static_cast<float>(y)})) return drag->Offer() ? GDK_ACTION_COPY : GDK_ACTION_MOVE;
++      const bool accepted = drag && drag->Move(self, {static_cast<float>(x), static_cast<float>(y)});
++      if (GdkDrag* source = gdk_drop_get_drag(drop))
++        g_object_set_data(G_OBJECT(source), "huxerui-drag-in-target", GINT_TO_POINTER(accepted ? 1 : 0));
++      if (accepted) return drag->Offer() ? GDK_ACTION_COPY : GDK_ACTION_MOVE;
      } catch (...) {
        static_cast<LinuxRuntime&>(self.ApplicationRuntime()).ReportFailure(std::current_exception());
-@@ -2405,5 +2405,5 @@
+     }
+@@ -2392,6 +2436,9 @@
+     auto& self = *static_cast<LinuxUiWindow*>(data);
+     ExecutionGuard guard(InternalAccess::WindowExecution(self));
      try {
++      if (self.window_) g_object_set_data(G_OBJECT(self.window_), "huxerui-drag-inside", nullptr);
++      if (GdkDrag* source = gdk_drop_get_drag(drop))
++        g_object_set_data(G_OBJECT(source), "huxerui-drag-in-target", nullptr);
+       if (const auto drag = LocalApplicationDrag(drop)) drag->Leave(self);
+     } catch (...) {
+       static_cast<LinuxRuntime&>(self.ApplicationRuntime()).ReportFailure(std::current_exception());
+@@ -2403,8 +2450,13 @@
+     ExecutionGuard guard(InternalAccess::WindowExecution(self));
+     GdkDragAction action{};
+     try {
++      if (self.window_) g_object_set_data(G_OBJECT(self.window_), "huxerui-drag-inside", nullptr);
++      if (GdkDrag* source = gdk_drop_get_drag(drop)) {
++        if (auto* owner = static_cast<GObject*>(g_object_get_data(G_OBJECT(source), "huxerui-drag-window")))
++          g_object_set_data(owner, "huxerui-tab-drag-active", nullptr);
++      }
        const auto drag = LocalApplicationDrag(drop);
 -      if (drag && drag->Drop(self, {static_cast<float>(x), static_cast<float>(y)})) action = GDK_ACTION_COPY;
 +      if (drag && drag->Drop(self, {static_cast<float>(x), static_cast<float>(y)})) action = drag->Offer() ? GDK_ACTION_COPY : GDK_ACTION_MOVE;
      } catch (...) {
        static_cast<LinuxRuntime&>(self.ApplicationRuntime()).ReportFailure(std::current_exception());
+     }
+@@ -2461,6 +2513,7 @@
+     }
+     if (type == GDK_BUTTON_PRESS) {
+       self.PressPointer(event, platform_button, position);
++      if (self.suppress_pointer_release_) return TRUE;
+     } else {
+       self.ReleasePointer(event, platform_button, position);
+     }
