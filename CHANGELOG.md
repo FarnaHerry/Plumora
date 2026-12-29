@@ -1,5 +1,21 @@
 # Plumora
 
+## v0.1.14
+
+### 中文
+
+- 修复 Linux（含 Wayland 与触控板等指针设备）下的标签页拖拽排序、跨窗口合并与即刻拆窗。有多个标签时，向下拖入编辑区或拖出窗口会立即拆出新窗口；在支持 `xdg-toplevel-drag-v1` 的 Wayland 合成器（如 KDE Plasma 6）及 X11 上，拆出的窗口会实时跟随指针移动，按住移入任一窗口标签栏即可实时合并，按 Esc 取消并还原。不支持该协议的 Wayland 合成器由合成器决定拆出窗口的位置。
+- Linux 下在 Plumora 窗口范围内拖拽标签或拆出窗口时统一显示握拳拖手光标。Wayland 下移至拒绝投放的第三方窗口上方时，光标形状仍受合成器控制。
+- 仓库新增 `run.sh` 和 `run.ps1`，可在本地编译后直接启动最新构建的桌面程序，并支持通过 `--release` 或 `--debug` 选择配置及传入待打开文件。
+- 本次标签拖拽修复仅影响 Linux 桌面版，Android 和 iOS 保持单文档布局。正式签名的 `Plumora-v0.1.14-android-arm64.apk` 可直接升级 v0.1.13 正式版。macOS 和 iOS 构建仍为可选检查。
+
+### English
+
+- Fixed tab drag reordering, cross-window merging and immediate window detachment on Linux, including Wayland sessions and non-mouse pointer devices such as touchpads. With multiple tabs, dragging into the editor or outside the window immediately detaches a live window; on Wayland compositors supporting `xdg-toplevel-drag-v1` (such as KDE Plasma 6) and on X11, the detached window follows the pointer live, merges back into any tab strip while held, and rolls back on Esc. On Wayland compositors without `xdg-toplevel-drag-v1`, the compositor places the detached window.
+- Unified the tab-dragging cursor across Plumora windows on Linux to the grabbing hand cursor. On Wayland, cursor feedback over non-accepting third-party windows remains controlled by the compositor.
+- Added `run.sh` and `run.ps1` in the repository root to launch the newest local desktop build, with `--release` and `--debug` flags and file argument forwarding.
+- This tab-dragging fix only affects Linux desktop builds. Android and iOS retain their single-document layout. The signed `Plumora-v0.1.14-android-arm64.apk` upgrades the official v0.1.13 app in place. macOS and iOS checks remain optional.
+
 ## v0.1.13
 
 ### 中文
