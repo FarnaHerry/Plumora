@@ -36,7 +36,9 @@ Plumora 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本
 
 从 [Releases](https://github.com/FarnaHerry/Plumora/releases) 获取发布包。Linux 软件源面向 x86-64，要求 GTK 4.14+，具体依赖由包管理器检查。从 v0.1.1 开始，包名和命令都是 `plumora`，安装时会替换原来的 `pluma-ink` v0.1.0。旧软件源用户请先停用指向 `/Pluma/` 的源，再导入新配置。
 
-[安装脚本](https://farnaherry.github.io/Plumora/setup-repo.sh) 会自动识别 APT 或 DNF，核对签名公钥后添加软件源并安装 Plumora。需要 `curl` 和 GnuPG。
+**v0.1.11 之后构建的本地安装包**会在安装时自动配置更新源，无需联网下载密钥或再次调用包管理器。DEB 使用内嵌公钥的 APT 2.4+ 源，已有 Plumora 源时直接复用。RPM 安装 `/etc/yum.repos.d/plumora.repo` 和 `/etc/pki/rpm-gpg/PLUMORA`，同时启用软件包和仓库元数据验签。DNF 首次使用时可能提示确认密钥。之后随系统正常更新即可。
+
+旧版用户或希望一键安装的用户可使用[安装脚本](https://farnaherry.github.io/Plumora/setup-repo.sh)，自动识别 APT 或 DNF，核对签名公钥后添加软件源并安装 Plumora。需要 `curl` 和 GnuPG。
 
 ```sh
 curl -fsSL https://farnaherry.github.io/Plumora/setup-repo.sh | sudo bash

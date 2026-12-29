@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+case "$1" in
+    remove|purge)
+        link=${DPKG_ROOT:-}/etc/apt/sources.list.d/plumora.sources
+        if [ "$(readlink "$link" || true)" = ../../plumora/plumora.sources ]; then
+            rm -f -- "$link"
+        fi
+        ;;
+esac

@@ -67,6 +67,15 @@ jobs:
       - name: Verify Linux relaunch and file activation
         if: runner.os == 'Linux'
         run: xvfb-run -a dbus-run-session -- bash .github/scripts/test-relaunch.sh dist/bin/Plumora
+      - name: Check offline repository setup in DEB and RPM
+        if: runner.os == 'Linux' && !startsWith(github.ref, 'refs/tags/v')
+        run: |
+          sudo apt-get install -y rpm rpm2cpio cpio dpkg-dev
+          mkdir -p packages
+          tar -czf packages/Plumora-linux-x64.tar.gz -C dist .
+          version=$(awk '/^project\(Plumora VERSION / {print $3}' CMakeLists.txt)
+          bash .github/scripts/package-linux.sh "v$version"
+          bash .github/scripts/test-linux-packages.sh
       - name: Build and test Windows setup
         if: runner.os == 'Windows'
         env:

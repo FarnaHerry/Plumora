@@ -36,7 +36,9 @@ Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](ht
 
 Download archives from [Releases](https://github.com/FarnaHerry/Plumora/releases). The Linux repositories target x86-64 and require GTK 4.14+ and the runtime libraries checked by your package manager. Starting with v0.1.1, the package and command are `plumora`. Installing this package replaces the original `pluma-ink` v0.1.0. If you used the old repository, disable its `/Pluma/` entry before importing the new configuration.
 
-Review the [installation script](https://farnaherry.github.io/Plumora/setup-repo.sh) before running it. It detects APT or DNF, verifies the signing key, adds the repository and installs Plumora. Requires `curl` and GnuPG.
+**Local packages built after v0.1.11** configure updates during installation without downloading a key or running a second package manager. The DEB uses an APT 2.4+ source with an embedded public key and reuses an existing Plumora source. The RPM installs `/etc/yum.repos.d/plumora.repo` and `/etc/pki/rpm-gpg/PLUMORA` with package and metadata verification enabled. DNF may ask you to confirm the key on first use. Future updates arrive through your normal system updates.
+
+For earlier packages or a one-command installation, review the [installation script](https://farnaherry.github.io/Plumora/setup-repo.sh) before running it. It detects APT or DNF, verifies the signing key, adds the repository and installs Plumora. Requires `curl` and GnuPG.
 
 ```sh
 curl -fsSL https://farnaherry.github.io/Plumora/setup-repo.sh | sudo bash

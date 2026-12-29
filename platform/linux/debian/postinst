@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+[ "$1" = configure ] || exit 0
+
+etc=${DPKG_ROOT:-}/etc
+parts=$etc/apt/sources.list.d
+# dpkg preserves local edits and deletions of the conffile across upgrades.
+[ -f "$etc/plumora/plumora.sources" ] || exit 0
+for file in "$parts/plumora.list" "$parts/plumora.sources"; do
+    if [ -e "$file" ] || [ -L "$file" ]; then exit 0; fi
+done
+# Also respect sources registered manually under a different name.
+for file in "$etc/apt/sources.list" "$parts"/*.list "$parts"/*.sources; do
+    if [ -f "$file" ] && grep -Fqi 'farnaherry.github.io/Plumora/apt' "$file"; then exit 0; fi
+done
+mkdir -p "$parts"
+ln -s ../../plumora/plumora.sources "$parts/plumora.sources"

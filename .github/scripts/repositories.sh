@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Reconstruct the public indexes from stable signed releases. Never execute their payloads.
 source .github/scripts/signing.sh
-base=https://farnaherry.github.io/Plumora
+source .github/scripts/repository-config.sh
 site=$PWD/docs/dist
 apt=$site/apt
 rpmroot=$site/rpm/x86_64
@@ -68,20 +68,8 @@ done < "$work/tags"
 createrepo_c "$rpmroot"
 sign --detach-sign "$rpmroot/repodata/repomd.xml"
 gpg --verify "$rpmroot/repodata/repomd.xml.asc" "$rpmroot/repodata/repomd.xml"
-# APT 2.4+ supports an inline armored key scoped to this one repository.
-{
-  printf 'Types: deb\nURIs: %s/apt/\nSuites: stable\nComponents: main\nArchitectures: amd64\nSigned-By:\n' "$base"
-  sed -e 's/^$/./' -e 's/^/ /' platform/linux/plumora.asc
-} > "$apt/plumora.sources"
-cat > "$site/rpm/plumora.repo" <<EOF
-[plumora]
-name=Plumora
-baseurl=$base/rpm/x86_64/
-enabled=1
-gpgcheck=1
-repo_gpgcheck=1
-gpgkey=$base/rpm/plumora.asc
-EOF
+apt_source > "$apt/plumora.sources"
+dnf_source "$base/rpm/plumora.asc" > "$site/rpm/plumora.repo"
 # Test the published source format against isolated APT state.
 mkdir -p "$work/lists/partial"
 sed "s|$base/apt/|file:$apt/|" "$apt/plumora.sources" > "$work/plumora.sources"

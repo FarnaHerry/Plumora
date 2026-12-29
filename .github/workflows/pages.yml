@@ -2,7 +2,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: ['docs/**', 'assets/plumora.svg', 'platform/linux/plumora.asc', 'platform/windows/update-key.txt', '.github/workflows/pages.yml', '.github/scripts/repositories.sh', '.github/scripts/signing.sh', '.github/scripts/update-feed.mjs']
+    paths: ['docs/**', 'assets/plumora.svg', 'platform/linux/plumora.asc', 'platform/windows/update-key.txt', '.github/workflows/pages.yml', '.github/scripts/repositories.sh', '.github/scripts/repository-config.sh', '.github/scripts/signing.sh', '.github/scripts/update-feed.mjs']
   release:
     types: [published, edited, deleted]
   workflow_dispatch:
