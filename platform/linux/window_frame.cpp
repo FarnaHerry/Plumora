@@ -75,8 +75,11 @@ void plumora::SetWindowCorners(const huxerui::WindowHandle& window, bool rounded
   }
   if (!g_object_get_data(G_OBJECT(display), "plumora-window-style")) {
     auto* style = gtk_css_provider_new();
+    // Breeze paints a GtkWindow shadow outside the rounded clip. On an
+    // undecorated surface it is cut off at the rectangular buffer edges.
     const auto css = "window.plumora-rounded:not(.maximized):not(.fullscreen):not(.tiled) {"
-                     " background: transparent; border-radius: " + std::to_string(window_corner_radius) + "px; }";
+                     " background: transparent; box-shadow: none;"
+                     " border-radius: " + std::to_string(window_corner_radius) + "px; }";
     gtk_css_provider_load_from_string(style, css.c_str());
     gtk_style_context_add_provider_for_display(display, GTK_STYLE_PROVIDER(style), GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
     g_object_set_data_full(G_OBJECT(display), "plumora-window-style", style, g_object_unref);
