@@ -44,7 +44,8 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y g++-14 libgtk-4-dev libepoxy-dev libsoup-3.0-dev pkg-config desktop-file-utils xvfb xauth xdotool
+          sudo apt-get install -y g++-14 libgtk-4-dev libepoxy-dev libsoup-3.0-dev pkg-config desktop-file-utils \
+            libxext-dev xvfb xauth xdotool x11-utils
           echo "CC=gcc-14" >> "$GITHUB_ENV"
           echo "CXX=g++-14" >> "$GITHUB_ENV"
           desktop-file-validate platform/linux/dev.farna.Plumora.desktop

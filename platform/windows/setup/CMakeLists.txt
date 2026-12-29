@@ -41,7 +41,7 @@ if(NOT HUXERUI_WIX_ROOT)
 endif()
 set(HUXERUI_PACKAGE ON)
 huxerui_add_windows_installer(PlumoraInstaller
-    SOURCES "${shell}/package/src/main.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app.cpp" ../plumora.rc "${out}/setup.manifest"
+    SOURCES "${shell}/package/src/main.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/app.cpp" ../window_frame.cpp ../plumora.rc "${out}/setup.manifest"
     RESOURCE_NAMESPACE installer RESOURCES "${out}/resources"
     INTEGRATION_OUTPUT "${out}/$<CONFIG>/installer.json")
 huxerui_use_library(PlumoraInstaller TARGET Ink::Ink)

@@ -29,3 +29,8 @@ wait_for_windows 2 '^Plumora$'
 echo 'Check file activation' > "$work/relaunch.txt"
 timeout 10 "$app" "$work/relaunch.txt"
 wait_for_windows 2 '^relaunch[.]txt'
+
+# Xvfb runs without a compositor. Both native windows need an X Shape mask.
+for id in "${windows[@]}"; do
+    LC_ALL=C xwininfo -id "$id" -shape | grep -F 'Window shape extents:'
+done

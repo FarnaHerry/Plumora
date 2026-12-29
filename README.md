@@ -7,6 +7,7 @@
 Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](https://github.com/FarnaHerry/HuxerUI-Ink) theme pairs a paper background with brush strokes and a small vermilion seal. The tab strip, toolbar, search panel, recent documents and theme controls use Ink’s brush icons.
 
 - On desktop, open multiple files from the file picker or desktop. Each tab keeps its own cursor, undo history and unsaved text.
+- Desktop windows and the Windows installer have rounded outer corners. Maximized and full-screen windows use straight edges. On X11 without a compositor, rounded corners require the X Shape extension and a build with libXext.
 - Launch Plumora again without a file from Windows Search, a Linux application menu or the macOS Dock to open a new window. It shows the start page or a blank document according to your settings. Previous tabs are restored only once. Opening a file from the OS still uses the most recently active window.
 - The + button follows the tabs until they fill the strip, then stays at the right edge while tabs scroll.
 - Drag sideways to reorder tabs. Other tabs slide into place as you move. Long titles fade at the end and stay in place when the close button appears. The close button uses the same 24 × 24 logical units for hover and clicks.

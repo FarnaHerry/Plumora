@@ -1,4 +1,7 @@
 #include "ui/components.h"
+#ifndef PLUMORA_MOBILE
+#include "window_frame.h"
+#endif
 
 namespace plumora::ui {
 
@@ -38,6 +41,9 @@ View Notebook(State<Book> book) {
   const auto& c = theme.colors;
   const auto app = UseApplication();
   const auto window = UseWindow();
+#ifndef PLUMORA_MOBILE
+  plumora::UseWindowCorners(window);
+#endif
   const auto inbox = UseService<Session>();
   const Strings tr{UseService<Resources>(), UseEnvironment<Locale>()};
   Workspace w{book, UseState(Book::Ptr{}), UseState(false), UseState(false), UseState(Panel::None),

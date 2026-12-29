@@ -11,6 +11,7 @@
 #include <installer_resources.h>
 #include <ink/ink.h>
 #include "brand.h"
+#include "window_frame.h"
 #include <huxerui/huxerui.h>
 #include <huxerui/windows/installer.h>
 
@@ -109,6 +110,7 @@ View RestartDialog(const InstallerHandle& installer, const InstallerPrompt& prom
 View InstallerContent() {
   const InstallerHandle installer = UseInstaller();
   const WindowHandle window = UseWindow();
+  plumora::UseWindowCorners(window);
   const TaskScope tasks = UseTaskScope();
   const ThemeSpec& theme = UseTheme();
   const InstallerStatus status = installer.Status();
