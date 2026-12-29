@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(Plumora VERSION 0.1.12 LANGUAGES C CXX)
+project(Plumora VERSION 0.1.13 LANGUAGES C CXX)
 
 include(FetchContent)
 find_package(Git REQUIRED)

@@ -1,5 +1,17 @@
 # Plumora
 
+## v0.1.13
+
+### 中文
+
+- 修复 Linux 上使用 Breeze 等 GTK 主题时，窗口四个圆角外残留淡淡的方形阴影的问题。圆角半径保持 12 个逻辑像素，最大化、全屏或平铺时仍使用直角。未启用合成器的 X11 桌面仍需 X Shape 扩展。
+- 本次界面修复仅影响 Linux。正式签名的 `Plumora-v0.1.13-android-arm64.apk` 可直接升级 v0.1.12 正式版。macOS 和 iOS 构建仍为可选检查。
+
+### English
+
+- Fixed faint rectangular shadows outside the four rounded window corners on Linux with GTK themes such as Breeze. The radius stays at 12 logical pixels. Maximized, full-screen and tiled windows keep square corners. X11 desktops without a compositor still require the X Shape extension.
+- This visual fix only affects Linux. The signed `Plumora-v0.1.13-android-arm64.apk` upgrades the official v0.1.12 app in place. macOS and iOS checks remain optional.
+
 ## v0.1.12
 
 ### 中文
