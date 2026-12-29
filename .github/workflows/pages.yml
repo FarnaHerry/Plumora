@@ -11,8 +11,8 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: ${{ github.event_name == 'release' && 'pages-request' || 'pages' }}
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'release' && 'pages-request' || 'pages-deploy' }}
+  cancel-in-progress: ${{ github.event_name != 'release' }}
 jobs:
   # Release events run on tags. Only main may deploy to the Pages environment.
   refresh:
