@@ -164,4 +164,4 @@ Pushing `vX.Y.Z` runs [Release](.github/workflows/release.yml) to draft the Wind
 
 The Astro website defaults to system appearance and language, with light, dark, Simplified Chinese and English overrides. Preview with `npm ci --prefix docs` and `npm run dev --prefix docs`.
 
-Original Plumora code is licensed under [MIT](LICENSE). Dependencies retain their own terms. Permission to distribute Lib-CodeEditor binaries does not change the upstream source license. See [third-party notices](THIRD_PARTY.md).
+Original Plumora code is licensed under [MIT](LICENSE). See [third-party notices](THIRD_PARTY.md) for the MIT license of Lib-CodeEditor and the terms of other dependencies.

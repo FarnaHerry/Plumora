@@ -164,4 +164,4 @@ Android 和 iOS 一次只打开一份文档。文件名和常用操作共用一�
 
 网站使用 Astro。运行 `npm ci --prefix docs` 和 `npm run dev --prefix docs` 预览。主题与语言默认跟随系统，可分别指定浅色、深色以及简体中文、英文。
 
-Plumora 原创代码采用 [MIT 协议](LICENSE)。第三方组件保留各自许可，Lib-CodeEditor 的二进制分发授权不改变上游源码的许可状态。详见 [第三方说明](THIRD_PARTY.md)。
+Plumora 原创代码采用 [MIT 协议](LICENSE)。Lib-CodeEditor 的 MIT 许可和其他依赖的条款见[第三方说明](THIRD_PARTY.md)。
