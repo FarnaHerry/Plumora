@@ -1,0 +1,32 @@
+name: Microsoft Store MSIX
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      CL: /utf-8 /bigobj /MP3
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: python .github/scripts/release.py check
+      - run: cmake -S . -B build-store -A x64 -DPLUMORA_WINDOWS_STORE=ON -DBUILD_TESTING=ON
+      - run: cmake --build build-store --config Release --target Plumora plumora_tests --parallel 3
+      - run: ctest --test-dir build-store -C Release --output-on-failure --no-tests=error
+      - name: Package and check unsigned MSIX
+        env:
+          PLUMORA_STORE_NAME: ${{ vars.PLUMORA_STORE_NAME }}
+          PLUMORA_STORE_PUBLISHER: ${{ vars.PLUMORA_STORE_PUBLISHER }}
+          PLUMORA_STORE_PUBLISHER_DISPLAY: ${{ vars.PLUMORA_STORE_PUBLISHER_DISPLAY }}
+        run: cmake --build build-store --config Release --target PlumoraMSIX --parallel 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Plumora-windows-x64-store-unsigned
+          path: build-store/Plumora-v*-windows-x64.msix
+          if-no-files-found: error

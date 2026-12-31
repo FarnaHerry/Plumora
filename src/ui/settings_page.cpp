@@ -219,6 +219,13 @@ View SettingsPage(Workspace w, Options options, std::function<void()> help, Layo
       if (!value) w.session->update.Update([](auto& update) { update.notify = false; });
     }),
     WindowsUpdate(w),
+#elif defined(PLUMORA_WINDOWS_STORE)
+    Button(msg::store_updates).OnClick([w] {
+      w.tasks.Launch([w]() -> Task<void> {
+        if (!co_await w.app.OpenUriAsync(Uri("ms-windows-store://downloadsandupdates")))
+          w.toast.Show(msg::store_open_error);
+      });
+    }).With(ink::Outlined{}),
 #endif
   }.With(CrossAlign(CrossAxisAlignment::Stretch), Spacing(10), Padding(EdgeInsets::Symmetric(inset, 20))))
       .On<ViewEvents::BackRequested>(back);

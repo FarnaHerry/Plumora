@@ -9,6 +9,9 @@ File DataDirectory(const ApplicationHandle& app) {
   auto data = app.Directories().data_directory;
 #ifdef PLUMORA_SIMULATE_MOBILE
   return data.Child("mobile-simulation");
+#elif defined(PLUMORA_WINDOWS_STORE)
+  // MSIX reads can see existing unpackaged files. Never share recovery state.
+  return data.Child("store");
 #else
   return data;
 #endif
@@ -266,7 +269,7 @@ void InstallActivationHandler(ApplicationContext& context) {
   context.Provide(inbox);
   const auto app = UseApplication();
   const auto data = DataDirectory(app);
-#ifdef PLUMORA_SIMULATE_MOBILE
+#if defined(PLUMORA_SIMULATE_MOBILE) || defined(PLUMORA_WINDOWS_STORE)
   data.CreateDirectories();
 #endif
   inbox->history = std::make_shared<History>(data);
@@ -274,6 +277,7 @@ void InstallActivationHandler(ApplicationContext& context) {
   inbox->restoring = inbox->recovery->file.Exists();
   auto saved = data.Child("preferences.ini").ReadString();
 #ifndef PLUMORA_MOBILE
+#ifndef PLUMORA_WINDOWS_STORE
   // Read the old desktop preferences only until a Plumora preference file exists.
   if (!saved.Succeeded() && !data.Child("preferences.ini").Exists()) {
     if (auto parent = data.Parent()) {
@@ -286,6 +290,7 @@ void InstallActivationHandler(ApplicationContext& context) {
 #endif
     }
   }
+#endif
   if (saved.Succeeded()) inbox->preferences = Preferences::Decode(saved.Value());
 #else
   if (saved.Succeeded()) inbox->preferences = Preferences::Decode(saved.Value(), Preferences::Device::Mobile);

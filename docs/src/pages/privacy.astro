@@ -1,0 +1,53 @@
+---
+import '../style.css';
+import icon from '../../../assets/plumora.svg?url';
+const support = 'https://github.com/FarnaHerry/Plumora/issues';
+---
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Plumora · Microsoft Store 版隐私政策 · Privacy policy</title>
+  <link rel="icon" href={icon}/>
+</head>
+<body>
+  <header>
+    <a class="brand" href={import.meta.env.BASE_URL}><img src={icon} alt="" width="42" height="42"/>Plumora</a>
+    <nav><a href="#zh">简体中文</a><a href="#en" lang="en">English</a></nav>
+  </header>
+  <main>
+    <section id="zh">
+      <h1>Microsoft Store 版隐私政策</h1>
+      <p>Plumora 是本地文本编辑器，无需账户。商店版不收集使用统计，不投放广告，也不会将文档、文件路径或剪贴板内容发送给开发者。</p>
+      <h2>设备上的数据</h2>
+      <p>应用读写你选择的文件，按你的操作使用系统剪贴板。自动保存默认关闭。启用后，应用会将修改写回符合保存条件的原文件。如果文件位于同步目录或网络共享，相应服务也可能处理文件。</p>
+      <p>设置、最近文件路径和会话数据保存在本机。为了在意外退出后恢复内容，应用会以明文暂存文档和未保存的草稿。请妥善保护设备和 Windows 账户。</p>
+      <p>在「文件 → 最近打开的文件」中清空列表可移除路径记录，原文件会保留。关闭标签页可将其从恢复会话中移除。重置或卸载前请先将草稿保存到应用数据目录之外。</p>
+      <h2>外部服务与联系</h2>
+      <p>更新由 Microsoft Store 管理。点击设置中的外部链接会打开 Microsoft Store 或浏览器中的 GitHub，各服务适用自己的隐私政策。可通过<a href={support}>项目问题页</a>联系我们。该页面公开可见，请勿提交私人文档、路径或其他个人信息。</p>
+    </section>
+    <section id="en" lang="en">
+      <h2>Privacy policy for the Microsoft Store edition</h2>
+      <p>Plumora is a local text editor. It requires no account, collects no usage analytics and displays no ads. It does not send documents, file paths or clipboard contents to the developer.</p>
+      <h3>Data on your device</h3>
+      <p>Plumora reads and writes files you choose and uses the system clipboard at your direction. Auto-save is off by default. When enabled, it writes eligible changes back to the original file. A sync provider or network share may also process files stored there.</p>
+      <p>Settings, recent file paths and session data stay on your device. To recover from unexpected exits, Plumora keeps plain-text copies of documents and unsaved drafts in local app data. Protect your device and Windows account accordingly.</p>
+      <p>Clear the list in File → Open recent to remove recent paths without deleting files. Closing a tab removes it from session recovery. Save drafts outside the app data folder before resetting or uninstalling the app.</p>
+      <h3>External services and contact</h3>
+      <p>Microsoft Store manages updates. Links in Settings open Microsoft Store or GitHub in your browser. Each service has its own privacy policy. Contact us via the <a href={support}>project issue tracker</a>. It is public, so please omit documents, paths and personal information.</p>
+    </section>
+  </main>
+</body>
+</html>
+<style>
+  main { width: min(88%, 44rem); margin: 0 auto 5rem; }
+  section { padding-top: 2rem; }
+  section + section { margin-top: 3rem; border-top: 1px solid var(--line); }
+  h1, #en > h2 { display: block; font: 600 clamp(1.75rem, 4vw, 2.4rem)/1.3 var(--serif); letter-spacing: normal; }
+  #zh h2, h3 { font: 600 1.25rem/1.5 var(--serif); margin: 2rem 0 .75rem; }
+  main a { color: var(--seal); text-decoration: underline; }
+  @media (prefers-color-scheme: dark) {
+    :global(html) { --rice: #191d1d; --ink: #f7f4e9; --seal: #ff997d; --line: #424744; color-scheme: dark; }
+  }
+</style>

@@ -1,6 +1,22 @@
 cmake_minimum_required(VERSION 3.24)
 project(Plumora VERSION 0.1.14 LANGUAGES C CXX)
 
+option(PLUMORA_WINDOWS_STORE "Build the Microsoft Store edition (Windows x64)" OFF)
+if(WIN32)
+    option(PLUMORA_WINDOWS_SETUP "Build the x64 WiX Burn installer" OFF)
+    if(CMAKE_SIZEOF_VOID_P EQUAL 8 AND (CMAKE_VS_PLATFORM_NAME STREQUAL "x64" OR
+       (NOT CMAKE_VS_PLATFORM_NAME AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|amd64|x86_64)$")))
+        set(plumora_windows_x64 TRUE)
+    endif()
+endif()
+if(PLUMORA_WINDOWS_STORE)
+    if(NOT plumora_windows_x64 OR NOT MSVC OR PLUMORA_WINDOWS_SETUP)
+        message(FATAL_ERROR "Use a separate MSVC x64 build with PLUMORA_WINDOWS_SETUP=OFF for the Store")
+    endif()
+    # Keep the MSIX self-contained on machines without the Visual C++ redistributable.
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+endif()
+
 include(FetchContent)
 find_package(Git REQUIRED)
 set(HUXERUI_BUILD_EXAMPLES OFF)
@@ -84,8 +100,11 @@ if(ANDROID OR IOS)
 elseif(WIN32)
     enable_language(RC)
     target_link_libraries(Plumora PRIVATE dwrite)
-    if(CMAKE_SIZEOF_VOID_P EQUAL 8 AND (CMAKE_VS_PLATFORM_NAME STREQUAL "x64" OR
-       (NOT CMAKE_VS_PLATFORM_NAME AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|amd64|x86_64)$")))
+    if(PLUMORA_WINDOWS_STORE)
+        target_compile_definitions(Plumora PRIVATE PLUMORA_WINDOWS_STORE=1)
+        target_sources(Plumora PRIVATE platform/windows/msix/Plumora.exe.manifest)
+        add_subdirectory(platform/windows/msix)
+    elseif(plumora_windows_x64)
         FetchContent_Declare(desktopupdater
             GIT_REPOSITORY https://github.com/HuxerUI/Lib-DesktopUpdater.git
             GIT_TAG b2429cfa764e884f73271238ded863a60320bb0e
@@ -109,7 +128,6 @@ elseif(WIN32)
         target_compile_definitions(Plumora PRIVATE PLUMORA_WINDOWS_UPDATER=1 PLUMORA_UPDATE_KEY="${updater_key}")
         install(FILES "${updater}/LICENSE" DESTINATION licenses RENAME DesktopUpdater.txt COMPONENT Plumora)
     endif()
-    option(PLUMORA_WINDOWS_SETUP "Build the x64 WiX Burn installer" OFF)
     target_sources(Plumora PRIVATE platform/windows/plumora.rc platform/windows/window_frame.cpp)
     target_compile_definitions(Plumora PRIVATE
         PLUMORA_MAJOR=${PROJECT_VERSION_MAJOR}
@@ -118,7 +136,9 @@ elseif(WIN32)
     set_property(SOURCE platform/windows/plumora.rc APPEND PROPERTY
         OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/assets/plumora.ico")
     install(TARGETS Plumora RUNTIME DESTINATION . COMPONENT Plumora)
-    install(FILES platform/windows/associations.ps1 DESTINATION . COMPONENT Plumora)
+    if(NOT PLUMORA_WINDOWS_STORE)
+        install(FILES platform/windows/associations.ps1 DESTINATION . COMPONENT Plumora)
+    endif()
     install(DIRECTORY "$<TARGET_FILE_DIR:Plumora>/Plumora.resources" DESTINATION . COMPONENT Plumora)
     if(PLUMORA_WINDOWS_SETUP)
         add_subdirectory(platform/windows/setup)
