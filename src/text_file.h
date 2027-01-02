@@ -50,7 +50,7 @@ struct TextStats {
     return true;
   }
 
-  enum class Endings { None, LF, CR, CRLF, Mixed };
+  enum class Endings { None, LF, CR, CRLF, Mixed, Platform };
 
   Endings LineEndings(std::size_t breaks) const {
     if (!breaks) return Endings::None;
@@ -61,5 +61,26 @@ struct TextStats {
 
   bool operator==(const TextStats&) const = default;
 };
+
+using LineEnding = TextStats::Endings;
+
+constexpr LineEnding ResolveEnding(LineEnding ending) {
+  if (ending != LineEnding::Platform) return ending;
+#ifdef _WIN32
+  return LineEnding::CRLF;
+#else
+  return LineEnding::LF;
+#endif
+}
+
+// The document is authoritative after undo/redo. Keep the user's choice
+// for an empty document and when it agrees with the current text.
+constexpr LineEnding CurrentEnding(LineEnding detected, LineEnding preferred) {
+  if (detected != LineEnding::None && detected != ResolveEnding(preferred)) return detected;
+  return preferred;
+}
+
+// Rewrite only line separators, preserving empty lines and the final newline.
+void NormalizeEndings(std::string& text, LineEnding ending);
 
 } // namespace plumora

@@ -14,6 +14,7 @@ static_assert(!ResolveLayout(390, false, true, Preview::Desktop).Phone());
 static_assert(ResolveLayout(768, false, true, Preview::Mobile).Phone());
 static_assert(ResolveLayout(1024, true, false, Preview::Desktop).Phone());
 static_assert(ResolveLayout(320, true, true).StackedSettings());
+static_assert(ResolveLayout(320, true, false).ShowEndings());
 static_assert(!ResolveLayout(390, true, false).ShowZoom());
 static_assert(!ResolveLayout(390, false, true).ShowHistoryTools());
 static_assert(ResolveLayout(460, false, true).ShowHistoryTools());

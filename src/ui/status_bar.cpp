@@ -3,13 +3,54 @@
 namespace plumora::ui {
 
 [[huxerui::composable]]
-View EncodingButton(Workspace w, Book::Ptr tab) {
+View StatusMenu(Workspace w, Book::Ptr tab, std::string label, StringResource hint,
+                std::function<std::vector<MenuEntry>()> entries) {
   const auto& c = UseTheme().colors;
   const auto anchor = UseViewHandle();
   const auto menu = UseMenu();
-  const auto label = std::string(EncodingName(tab->file->encoding));
-  const auto show = [w, tab, anchor, menu] {
+  const auto show = [w, tab, anchor, menu, entries = std::move(entries)] {
     if (w.Active() != tab || w.busy || w.confirming) return;
+    menu.Show(anchor, entries(), {.placement = {AnchorSide::Above, AnchorAlignment::End}});
+  };
+  return Text(label).Style({Font::System(13), c.on_surface_variant}).LineLimit(1)
+      .With(anchor, Focusable{}, PreventFocusChange{}, PointerCursor(PointerCursorKind::Hand),
+            Enabled(!w.busy && !w.confirming), Tooltip(hint),
+            Padding(EdgeInsets::Symmetric(4, 4)), CornerRadius(tool_radius),
+            Semantics{.role = SemanticRole::Button, .label = hint, .value = label},
+            Indication{.hover = IndicationLayer{.fill = c.surface_container_high,
+                                               .placement = IndicationPlacement::BehindContent}})
+      .OnClick(show);
+}
+
+[[huxerui::composable]]
+View EndingButton(Workspace w, Book::Ptr tab) {
+  const auto current = tab->Ending();
+  const auto name = [](LineEnding ending) -> std::string {
+    switch (ResolveEnding(ending)) {
+      case LineEnding::CRLF: return "CRLF";
+      case LineEnding::CR: return "CR";
+      default: return "LF";
+    }
+  };
+  const auto label = current == LineEnding::Mixed ? w.tr(msg::mixed) : name(current);
+  return StatusMenu(w, tab, label, msg::choose_ending, [w, tab, name] {
+    std::vector<MenuEntry> items;
+    for (auto ending : {LineEnding::CRLF, LineEnding::LF, LineEnding::CR, LineEnding::Platform}) {
+      const bool platform = ending == LineEnding::Platform;
+      if (platform) items.emplace_back(MenuSection{});
+      auto title = platform ? w.tr(msg::platform_ending, name(ending)) : name(ending);
+      items.emplace_back(CheckColumnItem(std::move(title), [w, tab, ending] {
+        if (w.Active() == tab && !w.busy && !w.confirming) tab->SetEnding(ending);
+      }, tab->Ending() == ending));
+    }
+    return items;
+  });
+}
+
+[[huxerui::composable]]
+View EncodingButton(Workspace w, Book::Ptr tab) {
+  const auto label = std::string(EncodingName(tab->file->encoding));
+  return StatusMenu(w, tab, label, msg::choose_encoding, [w, tab] {
     const auto& info = tab->file.Get();
     const auto reopen = [w, tab](std::optional<Encoding> encoding) {
       if (w.Active() == tab) w.Reopen(encoding);
@@ -28,19 +69,11 @@ View EncodingButton(Workspace w, Book::Ptr tab) {
         if (w.Active() == tab) w.Save({.encoding = encoding});
       }, info.encoding == encoding));
     }
-    menu.Show(anchor, {
+    return std::vector<MenuEntry>{
       MenuItem(msg::reopen_encoding, std::move(read)).Enabled(info.target || info.local),
       MenuItem(msg::save_encoding, std::move(write)),
-    }, {.placement = {AnchorSide::Above, AnchorAlignment::End}});
-  };
-  return Text(label).Style({Font::System(13), c.on_surface_variant}).LineLimit(1)
-      .With(anchor, Focusable{}, PreventFocusChange{}, PointerCursor(PointerCursorKind::Hand),
-            Enabled(!w.busy && !w.confirming), Tooltip(msg::choose_encoding),
-            Padding(EdgeInsets::Symmetric(4, 4)), CornerRadius(tool_radius),
-            Semantics{.role = SemanticRole::Button, .label = msg::choose_encoding, .value = label},
-            Indication{.hover = IndicationLayer{.fill = c.surface_container_high,
-                                               .placement = IndicationPlacement::BehindContent}})
-      .OnClick(show);
+    };
+  });
 }
 
 [[huxerui::composable]]
@@ -77,14 +110,8 @@ View StatusBar(Workspace w, Options options, Layout layout) {
   }
   if (layout.ShowZoom()) info(std::to_string(std::lround(tab->scale.Get() * 100)) + "%");
   if (layout.ShowEndings()) {
-    using E = plumora::TextStats::Endings;
-    switch (stats.LineEndings(breaks)) {
-      case E::CRLF: info("CRLF"); break;
-      case E::CR: info("CR"); break;
-      case E::LF: info("LF"); break;
-      case E::Mixed: info(w.tr(msg::mixed)); break;
-      case E::None: break;
-    }
+    items.push_back(Rule(c.outline, 13));
+    items.push_back(EndingButton(w, tab));
   }
   if (layout.ShowEncoding()) {
     items.push_back(Rule(c.outline, 13));

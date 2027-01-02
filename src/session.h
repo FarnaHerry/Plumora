@@ -47,6 +47,7 @@ struct Tab {
   std::size_t id;
   ce::EditorController editor;
   State<plumora::TextStats> stats;
+  State<LineEnding> preferred_ending{LineEnding::Platform};
   ce::Document document;
   ce::DocumentSnapshot baseline;
   std::chrono::steady_clock::time_point edited{};
@@ -68,9 +69,18 @@ struct Tab {
 
   explicit Tab(std::size_t id, plumora::TextFile content = {}, std::optional<FileReference> target = {})
       : id(id), stats(plumora::TextStats(content.text)), document(std::move(content.text)),
-        baseline(document.CreateSnapshot()), file(DocumentState{target, target ? target->Name() : "", content.encoding}) {}
+        baseline(document.CreateSnapshot()), file(DocumentState{target, target ? target->Name() : "", content.encoding}) {
+    const auto detected = stats->LineEndings(document.GetLineCount() - 1);
+    if (detected != LineEnding::None && detected != LineEnding::Mixed) preferred_ending = detected;
+  }
 
   void Changed(const ce::TextChangedEvent& event);
+
+  LineEnding Ending() const {
+    return CurrentEnding(stats->LineEndings(document.GetLineCount() - 1), preferred_ending.Get());
+  }
+
+  void SetEnding(LineEnding ending);
 
   void Zoom(int delta) const;
 

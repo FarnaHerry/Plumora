@@ -14,6 +14,8 @@ Plumora's MIT license covers original contributions to this repository. The foll
 
 The [MD4C patch](cmake/md4c-offsets.patch) reports the source ranges of parsed Markdown delimiters. The [editor patch](cmake/editor-markdown.patch) keeps glyph measurement and painting in sync when displaying Markdown.
 
+The [line ending patch](cmake/editor-line-endings.patch) lets Plumora normalize incoming line breaks and convert existing ones in one undoable edit while retaining the selection.
+
 The desktop drag patches in `cmake/drag-*.patch` apply to build-local copies of HuxerUI’s native adapters. They set move feedback for internal drags and allow a moving window to expose the tab strip underneath on Windows and macOS.
 
 The [Windows first-frame patch](cmake/first-frame-windows.patch) adapts [Rivulo’s MIT-licensed workaround](https://github.com/FarnaHerry/rivulo/commit/fa7b2d24893d1d60dcaa73023b66effd169eb36f) for [HuxerUI issue 268](https://github.com/HuxerUI/HuxerUI/issues/268). It asks DWM to hide the window until the first successful presentation, with a two-second fallback timer.

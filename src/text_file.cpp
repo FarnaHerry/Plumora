@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <iterator>
+#include <utility>
 
 namespace plumora {
 namespace {
@@ -240,6 +241,30 @@ std::optional<std::string> TextFile::Encode() const {
     return out;
   }
   return {};
+}
+
+void NormalizeEndings(std::string& text, LineEnding ending) {
+  const auto target = ResolveEnding(ending);
+  if (target == LineEnding::Mixed || target == LineEnding::None) return;
+  const std::string_view separator = target == LineEnding::CRLF ? "\r\n" :
+                                     target == LineEnding::CR ? "\r" : "\n";
+  std::string result;
+  std::size_t start = 0;
+  for (std::size_t i = 0; i < text.size(); ++i) {
+    if (text[i] != '\r' && text[i] != '\n') continue;
+    const bool pair = text[i] == '\r' && i + 1 < text.size() && text[i + 1] == '\n';
+    if (std::string_view(text).substr(i, pair ? 2 : 1) != separator) {
+      if (!start) result.reserve(text.size());
+      result.append(text, start, i - start);
+      result += separator;
+      start = i + 1 + pair;
+    }
+    if (pair) ++i;
+  }
+  if (start) {
+    result.append(text, start);
+    text = std::move(result);
+  }
 }
 
 } // namespace plumora

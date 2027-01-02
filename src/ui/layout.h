@@ -25,7 +25,7 @@ struct Layout {
   constexpr float EditorInset() const { return Phone() ? 12 : width < 720 ? 10 : 24; }
   constexpr bool ShowMode() const { return width >= 740; }
   constexpr bool ShowZoom() const { return width >= 420; }
-  constexpr bool ShowEndings() const { return width >= 520; }
+  constexpr bool ShowEndings() const { return width >= 310; }
   constexpr bool ShowEncoding() const { return width >= 310; }
 };
 

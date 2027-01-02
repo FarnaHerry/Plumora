@@ -55,6 +55,9 @@ View EditorPage(Book::Ptr tab, bool selected, bool searching, bool wrap, bool wy
   options.focus_handle = focus;
   options.document = tab->document;
   options.undo_history = tab->undo_history;
+  options.normalize_line_endings = [weak = std::weak_ptr<Tab>(tab)](std::string& text) {
+    if (auto page = weak.lock()) NormalizeEndings(text, page->Ending());
+  };
   auto& settings = options.settings;
   settings.editor_text_size = font_size;
   settings.scale = tab->scale.Get();

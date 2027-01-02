@@ -1,0 +1,191 @@
+--- a/include/huxerui/codeeditor.h
++++ b/include/huxerui/codeeditor.h
+@@ -8,6 +8,7 @@
+ /// The mounted editor owns the document session, layout, platform text input,
+ /// and provider requests.
+ 
++#include <functional>
+ #include <string>
+ #include <variant>
+ 
+@@ -37,6 +38,9 @@
+ 
+   /// Explicit palette. An empty value selects EditorTheme::Dark().
+   std::optional<EditorTheme> theme;
++
++  /// Normalize incoming line breaks before the editor records the edit.
++  std::function<void(std::string&)> normalize_line_endings;
+ 
+   /// Keyboard bindings and custom command handlers. An empty pointer selects
+   /// EditorKeyMap::DefaultKeyMap().
+--- a/src/core/editor_core.h
++++ b/src/core/editor_core.h
+@@ -16,6 +16,7 @@
+ #include "core/linked_editing.h"
+ #include "core/search.h"
+ #include <atomic>
++#include <functional>
+ #include <map>
+ 
+ namespace huxerui::codeeditor {
+@@ -97,6 +98,8 @@
+   public:
+     explicit EditorCore(const SharedPtr<CoreTextMeasurer>& measurer, const CoreOptions& options);
+     ~EditorCore();
++    std::function<void(U8String&)> normalize_line_endings;
++
+     EditorCore(const EditorCore&) = delete;
+     EditorCore& operator=(const EditorCore&) = delete;
+     EditorCore(EditorCore&&) = delete;
+@@ -242,6 +245,8 @@
+     /// @param new_text New text after replace (same as delete when empty)
+     /// @return Exact change info
+     EditorActionResult replaceText(const TextRange& range, const U8String& new_text);
++
++    EditorActionResult convertLineEndings(const std::function<void(U8String&)>& convert);
+ 
+     /// Delete text in given range
+     /// @param range Text range to delete
+@@ -837,6 +842,7 @@
+ 
+ #pragma region[Editing & Cursor Internals]
+ 
++    U8String inputLineEnding(size_t line, bool use_local_ending = true) const;
+     TextEditResult insertNewLineInternal(bool use_local_ending);
+     TextEditResult insertTextInternal(const U8String& text);
+     TextEditResult replaceTextInternal(const TextRange& range, const U8String& new_text, bool allows_merge = false);
+--- a/src/codeeditor/codeeditor.cpp
++++ b/src/codeeditor/codeeditor.cpp
+@@ -661,6 +661,7 @@
+     ApplyTheme(*options.theme);
+     SetKeyMap(options.key_map ? *options.key_map : EditorKeyMap::DefaultKeyMap());
+     Dispatch(core_->setAutoClosingPairs(MakeBracketPairs(kDefaultAutoClosingPairs)));
++    core_->normalize_line_endings = options.normalize_line_endings;
+     SyncOptions(options, nullptr);
+     document_event_pending_ = true;
+   }
+@@ -1761,7 +1762,8 @@
+ 
+   bool Paste() {
+     if (settings_.read_only || !clipboard_) return false;
+-    const auto text = clipboard_->ReadText();
++    auto text = clipboard_->ReadText();
++    if (text && core_->normalize_line_endings) core_->normalize_line_endings(*text);
+     return text && !text->empty() && Dispatch(core_->insertLiteralText(*text));
+   }
+ 
+@@ -3720,6 +3722,10 @@
+   return state_->Invoke([&](EditorSession& editor) { return editor.Dispatch(editor.Core().replaceText(range, text)); });
+ }
+ 
++bool EditorController::ConvertLineEndings(const std::function<void(std::string&)>& convert) const {
++  return state_->Invoke([&](EditorSession& editor) { return editor.Dispatch(editor.Core().convertLineEndings(convert)); });
++}
++
+ bool EditorController::DeleteText(TextRange range) const {
+   return state_->Invoke([&](EditorSession& editor) { return editor.Dispatch(editor.Core().deleteText(range)); });
+ }
+--- a/src/core/editor_core.cpp
++++ b/src/core/editor_core.cpp
+@@ -860,6 +860,23 @@
+     return finishAction(before, EditorActionSource::PROGRAMMATIC, resolution.handled, std::move(resolution));
+   }
+ 
++  EditorActionResult EditorCore::convertLineEndings(const std::function<void(U8String&)>& convert) {
++    if (!m_document_ || m_settings_.read_only || !convert) return {};
++    const ActionSnapshot before = captureActionSnapshot();
++    auto resolution = finishCompositionForAction();
++    cancelLinkedEditingInternal();
++    const auto caret = m_caret_;
++    const auto last = m_document_->getLineCount() - 1;
++    const TextRange all{{0, 0}, {last, m_document_->getLineColumns(last)}};
++    auto text = m_document_->getU8Text(all);
++    convert(text);
++    auto result = applyReplacement(all, text);
++    restoreCaretState(caret);
++    finishEdit(result, caret);
++    appendTextEditResult(resolution, std::move(result));
++    return finishAction(before, EditorActionSource::PROGRAMMATIC, resolution.handled, std::move(resolution));
++  }
++
+   EditorActionResult EditorCore::deleteText(const TextRange& range) {
+     const ActionSnapshot before = captureActionSnapshot();
+     TextEditResult resolution = finishCompositionForAction();
+@@ -2479,10 +2496,16 @@
+ 
+ #pragma region[Editing & Cursor Internals]
+ 
++  U8String EditorCore::inputLineEnding(size_t line, bool use_local_ending) const {
++    U8String ending = use_local_ending ? localLineEnding(*m_document_, line) : "\n";
++    if (normalize_line_endings) normalize_line_endings(ending);
++    return ending;
++  }
++
+   TextEditResult EditorCore::insertNewLineInternal(bool use_local_ending) {
+     if (m_document_ == nullptr || m_settings_.read_only) return {};
+     const TextRange range = m_caret_.normalizedSelection();
+-    U8String ending = use_local_ending ? localLineEnding(*m_document_, range.start.line) : "\n";
++    auto ending = inputLineEnding(range.start.line, use_local_ending);
+     if (m_settings_.auto_indent_mode == AutoIndentMode::KEEP_INDENT) {
+       const auto prefix = m_document_->getLineSliceU16(range.start.line, 0, 256);
+       for (auto ch : prefix) {
+@@ -2832,7 +2855,7 @@
+     if (m_document_ == nullptr || m_settings_.read_only) return {};
+     const TextRange block = selectedLineBlock();
+     const TextPosition pos = down ? block.end : block.start;
+-    const auto separator = localLineEnding(*m_document_, block.end.line);
++    auto separator = inputLineEnding(block.end.line);
+     auto text = down ? joinLineBlocks({}, separator, m_document_->getU8Text(block))
+                      : joinLineBlocks(m_document_->getU8Text(block), separator, {});
+     preserveLineBreaks(*m_document_, {pos, pos}, text);
+@@ -2864,7 +2887,8 @@
+ 
+     const CaretState caret_before = m_caret_;
+     cancelLinkedEditingInternal();
+-    auto result = applyReplacement({insert_pos, insert_pos}, localLineEnding(*m_document_, line > 0 ? line - 1 : 0));
++    auto ending = inputLineEnding(line > 0 ? line - 1 : 0);
++    auto result = applyReplacement({insert_pos, insert_pos}, ending);
+ 
+     // Keep cursor on the newly inserted empty line
+     if (result.contentChanged()) {
+@@ -2883,7 +2907,8 @@
+     TextPosition insert_pos = {line, line_cols};
+ 
+     cancelLinkedEditingInternal();
+-    return applyEdit({insert_pos, insert_pos}, localLineEnding(*m_document_, line));
++    auto ending = inputLineEnding(line);
++    return applyEdit({insert_pos, insert_pos}, ending);
+   }
+ 
+   TextEditResult EditorCore::replayHistory(TextChangeKind kind) {
+--- a/src/codeeditor/text_input_bridge.cpp
++++ b/src/codeeditor/text_input_bridge.cpp
+@@ -220,6 +220,8 @@
+     if (!mapped) {
+       return {TextInputResultCode::Rejected};
+     }
++    if (mapped->kind == ImeCommandKind::COMMIT_TEXT && core_->normalize_line_endings)
++      core_->normalize_line_endings(mapped->text);
+     request.commands.push_back(std::move(*mapped));
+   }
+   const auto result = core_->applyImeCommands(request);
+--- a/include/huxerui/codeeditor/controller.h
++++ b/include/huxerui/codeeditor/controller.h
+@@ -3,6 +3,7 @@
+ /// @file
+ /// @brief Imperative commands and queries for a mounted CodeEditor View.
+ 
++#include <functional>
+ #include <source_location>
+ 
+ #include <huxerui/codeeditor/events.h>
+@@ -75,6 +76,9 @@
+   /// @param text UTF-8 replacement text.
+   bool ReplaceText(TextRange range, std::string text) const;
+ 
++  /// Rewrite only line separators, keeping logical caret positions for undo and redo.
++  bool ConvertLineEndings(const std::function<void(std::string&)>& convert) const;
++
+   /// @brief Removes the text in a document range.
+   /// @param range Half-open range in the current document.
+   bool DeleteText(TextRange range) const;

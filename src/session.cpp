@@ -26,6 +26,17 @@ void Tab::Changed(const ce::TextChangedEvent& event) {
   can_redo = editor.CanRedo();
 }
 
+void Tab::SetEnding(LineEnding ending) {
+  const auto last = document.GetLineCount() - 1;
+  if (last && stats->LineEndings(last) != ResolveEnding(ending)) {
+    const auto scroll = editor.GetScrollMetrics();
+    if (!editor.ConvertLineEndings([ending](std::string& text) { NormalizeEndings(text, ending); })) return;
+    if (scroll) editor.SetScroll(scroll->scroll_x, scroll->scroll_y);
+  }
+  preferred_ending = ending;
+  Focus();
+}
+
 void Tab::Zoom(int delta) const {
   const int percent = static_cast<int>(std::lround(scale.Get() * 100));
   scale = delta ? std::clamp(percent + delta, 75, 500) / 100.0F : 1.0F;

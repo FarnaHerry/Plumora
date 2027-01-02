@@ -89,6 +89,42 @@ bool LegacySession() {
          !Recovery::Parse("Plumora/2\n0\n1\n1\n0\n0\n100\n1\n999\n0\n0\n0\n0\n0\n") &&
          !Recovery::Parse("Plumora/1\n0\n1\n1\n0\n0\n100\n1\n0\n0\n0\n2\n\xd6\xd0" "0\n");
 }
+bool LineEndingChanges() {
+  using E = LineEnding;
+#ifdef _WIN32
+  constexpr auto native = E::CRLF;
+#else
+  constexpr auto native = E::LF;
+#endif
+  static_assert(ResolveEnding(E::Platform) == native);
+  static_assert(CurrentEnding(native, E::Platform) == E::Platform);
+  static_assert(CurrentEnding(native, native) == native);
+  static_assert(CurrentEnding(E::None, E::CR) == E::CR);
+  static_assert(CurrentEnding(E::Mixed, E::CR) == E::Mixed);
+  static_assert(CurrentEnding(E::LF, E::CR) == E::LF);
+  constexpr auto mixed = "羽🪶\r\n\r两\n\r\n尾"sv;
+  for (auto ending : {E::LF, E::CRLF, E::CR, E::Platform}) {
+    const auto target = ResolveEnding(ending);
+    const std::string sep = target == E::CRLF ? "\r\n" : target == E::CR ? "\r" : "\n";
+    for (auto suffix : {""sv, "\n"sv, "\r\n"sv, "\r"sv}) {
+      auto text = std::string(mixed) + std::string(suffix);
+      auto expected = "羽🪶" + sep + sep + "两" + sep + sep + "尾" + (suffix.empty() ? "" : sep);
+      NormalizeEndings(text, ending);
+      if (text != expected || TextStats(text).LineEndings(suffix.empty() ? 4 : 5) != target) return false;
+      NormalizeEndings(text, ending);
+      if (text != expected) return false;
+    }
+    for (auto sample : {""sv, "single"sv}) {
+      std::string text(sample);
+      NormalizeEndings(text, ending);
+      if (text != sample) return false;
+    }
+  }
+  std::string original(mixed);
+  NormalizeEndings(original, E::Mixed);
+  NormalizeEndings(original, E::None);
+  return original == mixed;
+}
 } // namespace
 
 int main() {
@@ -97,6 +133,7 @@ int main() {
   if (!RejectMalformed()) return 20;
   if (!LegacySession()) return 21;
   if (!ManualEncoding()) return 22;
+  if (!LineEndingChanges()) return 23;
   using plumora::Decode;
   for (const auto* sample : {"", "\xEF\xBB\xBF", "\xEF\xBB\xBF中文\t🪶\r\n\n", "a\nb\r\nc\rd", "x  "}) {
     auto result = Decode(sample);
