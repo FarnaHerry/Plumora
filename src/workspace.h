@@ -68,11 +68,14 @@ struct Workspace {
 
   void Close(Book::Ptr tab) const;
 
-  Task<bool> Load(DocumentState info, std::string key, std::size_t revision) const;
+  Task<bool> Load(DocumentState info, std::string key, std::size_t revision,
+                  std::optional<Encoding> encoding = {}) const;
 
-  void Open(std::vector<FileReference> requested = {}) const;
+  void Open(std::vector<FileReference> requested = {}, std::optional<Encoding> encoding = {}) const;
 
-  void BeginOpen(std::vector<FileReference> requested) const;
+  void BeginOpen(std::vector<FileReference> requested, std::optional<Encoding> encoding) const;
+
+  void Reopen(std::optional<Encoding> encoding) const;
 
   void Recent(plumora::RecentFile entry) const;
 
@@ -84,7 +87,13 @@ struct Workspace {
 
   void AutoSave(bool background = false) const;
 
-  void Save(bool save_as, Book::Ptr automatic = {}, std::function<void()> after_save = {}) const;
+  struct SaveRequest {
+    bool save_as = false;
+    std::optional<Encoding> encoding;
+    Book::Ptr automatic;
+    std::function<void()> after_save;
+  };
+  void Save(SaveRequest request) const;
 };
 
 struct Options {

@@ -138,6 +138,8 @@ View Toolbar(Workspace w, Options options, Layout layout) {
   recent.emplace_back(MenuItem(msg::clear_recent, [w] { w.ClearRecent(); }).Enabled(!entries.empty()));
   auto file = MenuItem(msg::file, {
     item(Cmd::New), item(Cmd::Open, !w.busy),
+    MenuItem(msg::open_encoding, ReadEncodingItems([w](Encoding encoding) { w.Open({}, encoding); }))
+        .Enabled(!w.busy),
     MenuItem(msg::recent_files, std::move(recent)).Enabled(!w.busy && !entries.empty()),
     MenuSection{},
     item(Cmd::Save, tab && !w.busy), item(Cmd::SaveAs, tab && !w.busy),

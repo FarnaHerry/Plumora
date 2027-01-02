@@ -49,7 +49,7 @@ void Workspace::Run(Cmd action) const {
     case Cmd::NewAlt: New(); break;
     case Cmd::Open: Open(); break;
     case Cmd::Save:
-    case Cmd::SaveAs: Save(action == Cmd::SaveAs); break;
+    case Cmd::SaveAs: Save({.save_as = action == Cmd::SaveAs}); break;
     case Cmd::Close:
       if (settings) SetSettings(false);
       else Close(tab);
@@ -137,7 +137,7 @@ void Workspace::BeforeReplace(std::function<void()> proceed) const {
   };
   auto save = [w = *this, proceed] {
     w.confirming = false;
-    w.Save(false, {}, proceed);
+    w.Save({.after_save = proceed});
   };
   auto discard = [w = *this, proceed] {
     w.confirming = false;
@@ -230,13 +230,14 @@ void Workspace::Close(Book::Ptr tab) const {
 #endif
 }
 
-Task<bool> Workspace::Load(DocumentState info, std::string key, std::size_t revision) const {
+Task<bool> Workspace::Load(DocumentState info, std::string key, std::size_t revision,
+                           std::optional<Encoding> encoding) const {
   const auto path = info.Path();
   const auto& pages = book->pages;
   auto existing = std::find_if(pages.begin(), pages.end(), [&](const auto& page) {
     return (!key.empty() && page->recent_key == key) || (path && path == page->file->Path());
   });
-  if (existing != pages.end()) {
+  if (existing != pages.end() && !encoding) {
     Select(static_cast<std::size_t>(existing - pages.begin()));
     co_await history->Remember(Active());
     co_return true;
@@ -246,9 +247,9 @@ Task<bool> Workspace::Load(DocumentState info, std::string key, std::size_t revi
     if (key.empty()) toast.Show(msg::read_failed);
     co_return false;
   }
-  auto decoded = co_await RunWorker([](std::string bytes) { return plumora::Decode(bytes); }, std::move(*data));
+  auto decoded = co_await RunWorker(plumora::Decode, std::move(*data), encoding);
   if (!decoded) {
-    toast.Show(msg::invalid_text);
+    toast.Show(encoding ? msg::encoding_mismatch : msg::invalid_text);
     co_return true;
   }
 #ifdef PLUMORA_MOBILE
@@ -284,18 +285,18 @@ Task<bool> Workspace::Load(DocumentState info, std::string key, std::size_t revi
   co_return true;
 }
 
-void Workspace::Open(std::vector<FileReference> requested) const {
+void Workspace::Open(std::vector<FileReference> requested, std::optional<Encoding> encoding) const {
 #ifdef PLUMORA_MOBILE
-  BeforeReplace([w = *this, requested = std::move(requested)] { w.BeginOpen(requested); });
+  BeforeReplace([w = *this, requested = std::move(requested), encoding] { w.BeginOpen(requested, encoding); });
 #else
-  BeginOpen(std::move(requested));
+  BeginOpen(std::move(requested), encoding);
 #endif
 }
 
-void Workspace::BeginOpen(std::vector<FileReference> requested) const {
+void Workspace::BeginOpen(std::vector<FileReference> requested, std::optional<Encoding> encoding) const {
   if (busy || confirming) return;
   busy = true;
-  tasks.Launch([w = *this, requested = std::move(requested)]() -> Task<void> {
+  tasks.Launch([w = *this, requested = std::move(requested), encoding]() -> Task<void> {
     const auto revision = w.Active() ? w.Active()->revision.Get() : 0;
     auto files = requested;
 #ifdef PLUMORA_MOBILE
@@ -306,15 +307,75 @@ void Workspace::BeginOpen(std::vector<FileReference> requested) const {
       files.erase(files.begin() + 1, files.end());
     }
 #else
-    if (files.empty()) files = co_await w.picker->OpenFilesAsync();
+    if (files.empty() && encoding) {
+      if (auto file = co_await w.picker->OpenFileAsync()) {
+        // An explicit encoding on an already open file is a reload. Use the
+        // same unsaved-changes prompt as the status bar.
+        if (auto path = file->AsFile()) {
+          const auto& pages = w.book->pages;
+          auto match = std::ranges::find_if(pages, [&](const auto& tab) { return tab->file->Path() == path; });
+          if (match != pages.end()) {
+            w.busy = false;
+            w.Select(static_cast<std::size_t>(match - pages.begin()));
+            w.Reopen(encoding);
+            co_return;
+          }
+        }
+        files.push_back(*file);
+      }
+    } else if (files.empty()) files = co_await w.picker->OpenFilesAsync();
 #endif
     for (const auto& source : files) {
       DocumentState info{source, source.Name()};
-      co_await w.Load(std::move(info), {}, revision);
+      co_await w.Load(std::move(info), {}, revision, encoding);
     }
     w.busy = false;
     if (auto active = w.Active()) active->Focus();
   });
+}
+
+void Workspace::Reopen(std::optional<Encoding> encoding) const {
+  const auto tab = Active();
+  if (!tab || busy || confirming || session->restoring || session->drag ||
+      (!tab->file->target && !tab->file->local)) return;
+  const auto reopen = [w = *this, tab, encoding] {
+    if (w.Active() != tab || w.busy || (!tab->file->target && !tab->file->local)) return;
+    w.busy = true;
+    w.tasks.Launch([w, tab, encoding, version = tab->revision.Get()]() -> Task<void> {
+      auto info = tab->file.Get();
+      auto data = co_await ReadDocument(info);
+      std::optional<TextFile> decoded;
+      if (data) decoded = co_await RunWorker(plumora::Decode, std::move(*data), encoding);
+      w.busy = false;
+      if (w.Active() != tab || tab->revision.Get() != version) {
+        w.toast.Show(msg::changed_during_open);
+        co_return;
+      }
+      if (!decoded) {
+        w.toast.Show(!data ? msg::read_failed : encoding ? msg::encoding_mismatch : msg::invalid_text);
+        tab->Focus();
+        co_return;
+      }
+      // A fresh view key also detaches the old undo history. Do not replace
+      // other tabs or release the original document until decoding succeeds.
+      info.encoding = decoded->encoding;
+      auto next = std::make_shared<Tab>(Book::next_id++, std::move(*decoded));
+      next->file = std::move(info);
+      next->recent_key = tab->recent_key;
+      next->scale = tab->scale.Get();
+      const auto line = std::min(tab->caret->line, next->document.GetLineCount() - 1);
+      next->caret = ce::TextPosition{line, std::min(tab->caret->column, next->document.GetLineColumns(line))};
+      w.DismissPanel();
+      w.book.Update([next](Book& tabs) { tabs.pages[tabs.active] = next; });
+      if (!w.session->Flush()) w.toast.Show(msg::recovery_failed);
+    });
+  };
+#ifdef PLUMORA_MOBILE
+  BeforeReplace(reopen);
+#else
+  if (tab->dirty) Confirm(tr(msg::reopen_unsaved, tr.Name(*tab)), reopen);
+  else reopen();
+#endif
 }
 
 void Workspace::Recent(plumora::RecentFile entry) const {
@@ -472,21 +533,23 @@ void Workspace::AutoSave(bool background) const {
     const auto& info = tab->file.Get();
     if (!tab->dirty || tab->auto_paused || (!info.local && (!info.target || !info.target->CanWrite()))) continue;
     if (!background && std::chrono::steady_clock::now() - tab->edited < std::chrono::seconds(2)) continue;
-    Save(false, tab);
+    Save({.automatic = tab});
     break;
   }
 }
 
-void Workspace::Save(bool save_as, Book::Ptr automatic, std::function<void()> after_save) const {
+void Workspace::Save(SaveRequest request) const {
   if (busy || confirming) return;
-  auto tab = automatic ? automatic : Active();
+  auto tab = request.automatic ? request.automatic : Active();
   if (!tab) return;
   busy = true;
-  tasks.Launch([w = *this, save_as, tab, automatic, after_save, snapshot = tab->document.CreateSnapshot(),
+  tasks.Launch([w = *this, tab, request = std::move(request), snapshot = tab->document.CreateSnapshot(),
                 version = tab->revision.Get()]() -> Task<void> {
+    const auto& [save_as, encoding, automatic, after_save] = request;
     auto info = tab->file.Get();
-    if (automatic) {
-      if (info.local && !info.local->OpenRandomAccess(FileAccessMode::ReadWrite).Succeeded()) {
+    const bool overwrite = !save_as && (info.local || (info.target && info.target->CanWrite()));
+    if (automatic || (encoding && overwrite)) {
+      if (automatic && info.local && !info.local->OpenRandomAccess(FileAccessMode::ReadWrite).Succeeded()) {
         tab->auto_paused = true;
         w.toast.Show(msg::not_saved);
         w.busy = false;
@@ -499,15 +562,16 @@ void Workspace::Save(bool save_as, Book::Ptr automatic, std::function<void()> af
       }, std::move(disk), tab->baseline, info.encoding);
       if (!unchanged) {
         tab->auto_paused = true;
-        w.toast.Show(msg::auto_conflict);
+        w.toast.Show(automatic ? msg::auto_conflict : msg::encoding_conflict);
         w.busy = false;
         co_return;
       }
-      if (version != tab->revision || !w.session->preferences->auto_save) {
+      if (automatic && (version != tab->revision || !w.session->preferences->auto_save)) {
         w.busy = false;
         co_return;
       }
     }
+    if (encoding) info.encoding = *encoding;
     const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
     const auto staged = w.temp.Child("plumora-" + std::to_string(stamp) + ".txt");
     bool saved = false;
@@ -516,14 +580,14 @@ void Workspace::Save(bool save_as, Book::Ptr automatic, std::function<void()> af
       return bytes && file.WriteBytes(std::as_bytes(std::span(*bytes)));
     }, staged, snapshot, info.encoding);
     if (ready) {
-      if (!save_as && info.local) {
+      if (overwrite && info.local) {
         // Stage a sibling for atomic replacement even if temporary storage is on another volume.
         const auto sibling = info.local->Parent()->Child(staged.Name() + ".tmp");
         if (co_await staged.CopyToAsync(sibling)) {
           saved = co_await sibling.MoveToAsync(*info.local, true);
           if (!saved) co_await sibling.DeleteAsync();
         }
-      } else if (!save_as && info.target && info.target->CanWrite()) {
+      } else if (overwrite) {
         saved = co_await info.target->ReplaceWithAsync(staged);
       } else if (!automatic) {
         SaveFileOptions options;
@@ -535,18 +599,18 @@ void Workspace::Save(bool save_as, Book::Ptr automatic, std::function<void()> af
           info.local.reset();
           info.target = result.destination;
           info.name = info.target ? info.target->Name() : options.suggested_name;
-          tab->file = std::move(info);
-          if (tab->file->target) co_await w.history->Remember(tab);
         }
       }
     }
-    co_await staged.DeleteAsync();
-    w.busy = false;
     if (saved) {
+      if (!overwrite || encoding) tab->file = std::move(info);
       tab->baseline = snapshot;
       tab->auto_paused = false;
       if (version == tab->revision) tab->dirty = false;
+      if (!overwrite && tab->file->target) co_await w.history->Remember(tab);
     } else if (automatic) tab->auto_paused = true;
+    co_await staged.DeleteAsync();
+    w.busy = false;
     if (!automatic || !saved) w.toast.Show(saved ? msg::saved : msg::not_saved);
     if (after_save && saved && !tab->dirty && w.Active() == tab) {
       after_save();

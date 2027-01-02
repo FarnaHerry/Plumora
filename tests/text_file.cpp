@@ -43,6 +43,30 @@ bool ChineseText() {
   return file->Encode() == "\xd6\xd0\xce\xc4\x95\x30\xf7\x32\r\n";
 }
 
+bool ManualEncoding() {
+  // The same two bytes are valid in both encodings. A manual choice must
+  // override detection without changing the underlying bytes.
+  constexpr auto ambiguous = "\xc3\xa9"sv;
+  auto chinese = Decode(ambiguous, F::Gb18030);
+  if (!chinese || chinese->text != "茅" || chinese->encoding != F::Gb18030 ||
+      chinese->Encode() != ambiguous || Decode("\xd6\xd0", F::Utf8)) return false;
+  auto short_pair = Decode("\x81\x40", F::Gb18030);
+  if (!short_pair || short_pair->text != "丂") return false;
+  for (auto encoding : {F::Utf8, F::Utf8Bom, F::Utf16LE, F::Utf16BE, F::Utf32LE, F::Utf32BE,
+                        F::Utf16LEBom, F::Utf16BEBom, F::Utf32LEBom, F::Utf32BEBom, F::Gb18030}) {
+    for (const auto* text : {"", "A", "中文", "🪶\r\n文"}) {
+      auto bytes = TextFile{text, encoding}.Encode();
+      if (!bytes) return false;
+      auto reopened = Decode(*bytes, WithoutBom(encoding));
+      if (!reopened || reopened->encoding != encoding || reopened->text != text ||
+          reopened->Encode() != bytes) return false;
+    }
+  }
+  return !Decode("\xff\xfe\x41\0"sv, F::Utf16BE) && !Decode("abc", F::Utf16LE) &&
+         !Decode("\0\xd8"sv, F::Utf16LE) && !Decode("\0\0\x11\0"sv, F::Utf32LE) &&
+         !Decode("a\0b"sv, F::Gb18030) && !Decode("\xc0\x80", F::Utf8);
+}
+
 bool RejectMalformed() {
   for (auto bytes : {"\xef\xbb\xbf\xd6\xd0"sv, "\xff\xfe\x41"sv, "\xfe\xff\xdc\0"sv,
                      "\xff\xfe\0\xd8"sv, "\xff\xfe\0\xd8\x41\0"sv, "\xfe\xff\0\0"sv,
@@ -72,6 +96,7 @@ int main() {
   if (!ChineseText()) return 19;
   if (!RejectMalformed()) return 20;
   if (!LegacySession()) return 21;
+  if (!ManualEncoding()) return 22;
   using plumora::Decode;
   for (const auto* sample : {"", "\xEF\xBB\xBF", "\xEF\xBB\xBF中文\t🪶\r\n\n", "a\nb\r\nc\rd", "x  "}) {
     auto result = Decode(sample);

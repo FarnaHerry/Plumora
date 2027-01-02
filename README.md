@@ -31,6 +31,8 @@ Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](ht
 - Open Settings with the gear for language, theme, font size, word wrap and shortcuts. Language and theme follow the system independently. Choose Simplified Chinese or English and light or dark manually. Other system languages fall back to English. Choices persist across restarts.
 - Open UTF-8, UTF-16 and UTF-32 (little- or big-endian), and GB18030 text. GBK and GB2312 files use the GB18030 reader and writer. New documents use UTF-8. Saving preserves the detected encoding, BOM and line endings.
 - A BOM takes priority, followed by valid UTF-8. Detection can be ambiguous for short files and files without a BOM, especially UTF-16 with little ASCII text. Check the encoding in the status bar before editing. Files are read into memory. Decoded text containing NUL is rejected.
+- If text looks wrong, click the encoding in the status bar and choose **Reopen with Encoding**. Pick an encoding or **Auto Detect** to reread the file from disk. Plumora prompts about unsaved edits and keeps the current document if reading fails. If detection fails on first open, use **File → Open with Encoding**.
+- To convert the current text, click the encoding and choose **Save with Encoding**. UTF encodings are available with or without a BOM. Writable files are updated in place. For an untitled document, choose a destination. Saving keeps undo history and uses the new encoding for subsequent saves.
 
 ## Download and install
 

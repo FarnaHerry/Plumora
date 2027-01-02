@@ -29,6 +29,8 @@ View Rule(Color color, float height);
 std::string CommandLabel(const Strings& tr, Cmd command);
 MenuItem CheckColumnItem(StringVariant label, std::function<void()> action,
                          std::optional<bool> checked = std::nullopt);
+std::vector<MenuEntry> ReadEncodingItems(std::function<void(Encoding)> choose,
+                                         std::optional<Encoding> current = {});
 FontFamily EditorFont(const std::string& name);
 View EditorPage(Book::Ptr tab, bool selected, bool searching, bool wrap, bool wysiwyg,
                 float font_size, std::string family);

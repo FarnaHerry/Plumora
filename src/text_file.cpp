@@ -73,7 +73,7 @@ bool TextControl(unsigned cp) {
   return (cp < 32 && cp != '\t' && cp != '\r' && cp != '\n') || (cp >= 0x7f && cp <= 0x9f);
 }
 
-std::optional<TextFile> DecodeWide(std::string_view bytes, const Format& fmt) {
+std::optional<TextFile> DecodeWide(std::string_view bytes, const Format& fmt, bool detect) {
   if (bytes.size() % fmt.width) return {};
   auto unit = [&] {
     unsigned value = 0;
@@ -91,14 +91,14 @@ std::optional<TextFile> DecodeWide(std::string_view bytes, const Format& fmt) {
       if (low < 0xdc00 || low > 0xdfff) return {};
       cp = 0x10000 + ((cp - 0xd800) << 10) + low - 0xdc00;
     }
-    if (!Scalar(cp) || (fmt.signature.empty() && TextControl(cp))) return {};
+    if (!Scalar(cp) || (detect && TextControl(cp))) return {};
     ++total;
     if (cp < 0x80) ++ascii;
     AppendUtf8(file.text, cp);
   }
   // Without a BOM, require repeated zero padding on the same side. Valid
   // UTF-32 already has a zero high byte, even for non-ASCII characters.
-  if (fmt.signature.empty() && (total < 2 || (fmt.width == 2 && (ascii < 2 || ascii * 2 < total)))) return {};
+  if (detect && (total < 2 || (fmt.width == 2 && (ascii < 2 || ascii * 2 < total)))) return {};
   return file;
 }
 
@@ -107,13 +107,13 @@ std::optional<TextFile> DecodeWide(std::string_view bytes, const Format& fmt) {
 constexpr unsigned pairs = 126 * 190;
 constexpr unsigned supplementary = 189000;
 
-std::optional<TextFile> DecodeGb(std::string_view bytes) {
+std::optional<TextFile> DecodeGb(std::string_view bytes, bool detect) {
   TextFile file{{}, E::Gb18030};
   unsigned evidence = 0;
   while (!bytes.empty()) {
     const auto a = Take(bytes);
     if (a < 0x80) {
-      if (TextControl(a)) return {};
+      if (!a || (detect && TextControl(a))) return {};
       file.text += static_cast<char>(a);
       continue;
     }
@@ -135,10 +135,10 @@ std::optional<TextFile> DecodeGb(std::string_view bytes) {
       // A lone extension pair can also be a broken UTF-8 sequence.
       evidence += a >= 0xa1 && a <= 0xf7 && b >= 0xa1 ? 2 : 1;
     }
-    if (!Scalar(cp) || TextControl(cp)) return {};
+    if (!Scalar(cp) || (detect && TextControl(cp))) return {};
     AppendUtf8(file.text, cp);
   }
-  if (evidence < 2) return {};
+  if (detect && evidence < 2) return {};
   return file;
 }
 
@@ -168,25 +168,48 @@ std::string_view EncodingName(Encoding encoding) {
   return {};
 }
 
+Encoding WithoutBom(Encoding encoding) {
+  switch (encoding) {
+    case E::Utf8Bom: return E::Utf8;
+    case E::Utf16LEBom: return E::Utf16LE;
+    case E::Utf16BEBom: return E::Utf16BE;
+    case E::Utf32LEBom: return E::Utf32LE;
+    case E::Utf32BEBom: return E::Utf32BE;
+    default: return encoding;
+  }
+}
+
 bool ValidUtf8(std::string_view text) {
   while (!text.empty())
     if (!NextUtf8(text)) return false;
   return true;
 }
 
-std::optional<TextFile> Decode(std::string_view bytes) {
+std::optional<TextFile> Decode(std::string_view bytes, std::optional<Encoding> requested) {
+  if (requested) requested = WithoutBom(*requested);
   for (const auto& fmt : formats) {
     if (fmt.signature.empty() || !bytes.starts_with(fmt.signature)) continue;
+    if (requested && *requested != WithoutBom(fmt.encoding)) return {};
     bytes.remove_prefix(fmt.signature.size());
-    if (fmt.width > 1) return DecodeWide(bytes, fmt);
-    if (!ValidUtf8(bytes)) return {};
-    return TextFile{std::string(bytes), fmt.encoding};
+    if (fmt.width > 1) return DecodeWide(bytes, fmt, false);
+    if (ValidUtf8(bytes)) return TextFile{std::string(bytes), fmt.encoding};
+    return {};
+  }
+  if (requested) {
+    if (*requested == E::Gb18030) return DecodeGb(bytes, false);
+    if (*requested == E::Utf8) {
+      if (!ValidUtf8(bytes)) return {};
+      return TextFile{std::string(bytes)};
+    }
+    for (const auto& fmt : formats)
+      if (fmt.encoding == *requested) return DecodeWide(bytes, fmt, false);
+    return {};
   }
   if (ValidUtf8(bytes)) return TextFile{std::string(bytes)};
-  if (bytes.find('\0') == bytes.npos) return DecodeGb(bytes);
+  if (bytes.find('\0') == bytes.npos) return DecodeGb(bytes, true);
   for (const auto& fmt : formats)
     if (fmt.signature.empty() && fmt.width > 1)
-      if (auto file = DecodeWide(bytes, fmt)) return file;
+      if (auto file = DecodeWide(bytes, fmt, true)) return file;
   return {};
 }
 

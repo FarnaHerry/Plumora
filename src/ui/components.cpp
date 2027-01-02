@@ -48,4 +48,17 @@ MenuItem CheckColumnItem(StringVariant label, std::function<void()> action,
   return item;
 }
 
+std::vector<MenuEntry> ReadEncodingItems(std::function<void(Encoding)> choose, std::optional<Encoding> current) {
+  std::vector<MenuEntry> items;
+  for (auto encoding : {Encoding::Utf8, Encoding::Gb18030, Encoding::Utf16LE, Encoding::Utf16BE,
+                        Encoding::Utf32LE, Encoding::Utf32BE}) {
+    if (encoding == Encoding::Utf16LE) items.emplace_back(MenuSection{});
+    const auto label = encoding == Encoding::Gb18030 ? "GB18030 (GBK)" : std::string(EncodingName(encoding));
+    const auto action = [choose, encoding] { choose(encoding); };
+    items.emplace_back(current ? CheckColumnItem(label, action, WithoutBom(*current) == encoding)
+                               : MenuItem(label, action));
+  }
+  return items;
+}
+
 } // namespace plumora::ui

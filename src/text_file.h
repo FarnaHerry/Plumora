@@ -13,6 +13,7 @@ enum class Encoding {
 };
 
 std::string_view EncodingName(Encoding encoding);
+Encoding WithoutBom(Encoding encoding);
 bool ValidUtf8(std::string_view text);
 
 struct TextFile {
@@ -22,7 +23,8 @@ struct TextFile {
   std::optional<std::string> Encode() const;
 };
 
-std::optional<TextFile> Decode(std::string_view bytes);
+// Explicit decoding skips detection heuristics and preserves a matching BOM.
+std::optional<TextFile> Decode(std::string_view bytes, std::optional<Encoding> requested = {});
 
 // Count Unicode scalar values. Treat a CRLF pair as one line break, including
 // when an edit joins two pieces of text at a CR/LF boundary.

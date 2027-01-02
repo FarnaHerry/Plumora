@@ -194,19 +194,16 @@ View Notebook(State<Book> book) {
     const auto old = defaults.Find(chord);
     return old >= Cmd::Undo && old <= Cmd::All;
   };
+  // HuxerUI routes Escape to the topmost menu before BackRequested. A
+  // window shortcut would close the document underneath an open menu.
   const auto back = [w] {
-    if (w.confirming) return false;
-    if (w.recording.Get() != Cmd::Count) w.recording = Cmd::Count;
-    else if (w.settings) w.SetSettings(w.shortcuts_page.Get());
-    else if (w.panel.Get() != Panel::None) w.DismissPanel();
+    if (w.confirming) return;
+    if (w.panel.Get() != Panel::None) w.DismissPanel();
     else if (w.focus_mode) w.FocusMode();
 #ifdef PLUMORA_MOBILE
     else if (auto tab = w.Active()) w.Close(tab);
 #endif
-    else return false;
-    return true;
   };
-  window.OnShortcut(Key::Escape, {}, back);
   const auto stretch = CrossAlign(CrossAxisAlignment::Stretch);
   const auto prefs = options.values.Get();
 #ifdef PLUMORA_MOBILE
@@ -241,9 +238,9 @@ View Notebook(State<Book> book) {
     active && prefs.status_bar && !w.focus_mode ? StatusBar(w, options, layout) : View{},
   }.With(stretch);
 #ifndef PLUMORA_MOBILE
-  if (overlay || w.focus_mode) body = std::move(body).On<ViewEvents::BackRequested>([back] { back(); });
+  if (overlay || w.focus_mode) body = std::move(body).On<ViewEvents::BackRequested>(back);
 #else
-  if (active) body = std::move(body).On<ViewEvents::BackRequested>([back] { back(); });
+  if (active) body = std::move(body).On<ViewEvents::BackRequested>(back);
 #endif
   // IconButton derives its hover and press clip from the theme's normal surface.
   auto buttons = UseEnvironment<IconButtonStyle>();
