@@ -1,5 +1,21 @@
 # Plumora
 
+## v0.1.17
+
+### 中文
+
+- Windows 安装向导现在显示安装步骤、进度和所需空间。首次安装时可更改目录，升级时显示当前版本和目标版本，并沿用原目录。
+- Windows Installer 忙时，向导会自动重试。安装失败时可复制错误详情并定位可用的日志文件。取消操作或卸载前会再次确认。安装或升级成功后，如有「启动应用」按钮，可直接以普通用户身份打开 Plumora。
+- 更新 HuxerUI，改用上游的 Windows 首帧显示修复。使用 v0.1.14 或更早版本的 Windows 用户仍需手动升级一次。
+- 本次提供 Windows x86_64、Linux x86_64 和 Android ARM64 安装包，未提供 macOS 或 iOS 安装包。
+
+### English
+
+- The Windows wizard now shows setup steps, progress and estimated disk space. Choose a folder on first install. Upgrades show the current and target versions and keep the existing folder.
+- Setup retries when Windows Installer is busy. If setup fails, you can copy error details and locate the log when available. The wizard asks for confirmation before cancellation or removal. After installation or upgrade, use **Launch app** when offered to open Plumora without elevation.
+- Updated HuxerUI to use its Windows first-frame fix. Windows users on v0.1.14 or earlier still need one manual upgrade.
+- Packages are available for Windows x86_64, Linux x86_64 and Android ARM64. This release includes no macOS or iOS packages.
+
 ## v0.1.16
 
 ### 中文

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(Plumora VERSION 0.1.16 LANGUAGES C CXX)
+project(Plumora VERSION 0.1.17 LANGUAGES C CXX)
 
 option(PLUMORA_WINDOWS_STORE "Build the Microsoft Store edition (Windows x64)" OFF)
 if(WIN32)
