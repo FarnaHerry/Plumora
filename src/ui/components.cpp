@@ -39,7 +39,7 @@ View Rule(Color color, float height) {
   return Row{}.With(Frame{.width = 1.0F, .height = height}, Background(color));
 }
 
-// HuxerUI 0.9.7 aligns trailing checks across the menu. Only actual toggles
+// HuxerUI aligns trailing checks across the menu. Only actual toggles
 // should expose a checked state to native menus and accessibility tools.
 MenuItem CheckColumnItem(StringVariant label, std::function<void()> action,
                          std::optional<bool> checked) {

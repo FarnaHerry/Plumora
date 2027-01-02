@@ -36,6 +36,8 @@ Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](ht
 
 Download archives from [Releases](https://github.com/FarnaHerry/Plumora/releases). The Linux repositories target x86-64 and require GTK 4.14+ and the runtime libraries checked by your package manager. Starting with v0.1.1, the package and command are `plumora`. Installing this package replaces the original `pluma-ink` v0.1.0. If you used the old repository, disable its `/Pluma/` entry before importing the new configuration.
 
+On Linux and macOS, quit Plumora before switching to a build using HuxerUI 0.10.0. The format used to forward launches and files to a running instance has changed.
+
 **Local packages built after v0.1.11** configure updates during installation without downloading a key or running a second package manager. The DEB uses an APT 2.4+ source with an embedded public key and reuses an existing Plumora source. The RPM installs `/etc/yum.repos.d/plumora.repo` and `/etc/pki/rpm-gpg/PLUMORA` with package and metadata verification enabled. DNF may ask you to confirm the key on first use. Future updates arrive through your normal system updates.
 
 For earlier packages or a one-command installation, review the [installation script](https://farnaherry.github.io/Plumora/setup-repo.sh) before running it. It detects APT or DNF, verifies the signing key, adds the repository and installs Plumora. Requires `curl` and GnuPG.
@@ -70,7 +72,7 @@ cmake --install build --config Release --component Plumora --prefix dist
 
 Run `./run.sh` on Linux or macOS, or `.\run.ps1` on Windows, to launch the most recently built desktop binary (`--release` or `--debug` selects a specific configuration, and extra arguments are passed as files to open).
 
-To reuse local HuxerUI 0.9.7 sources from mcpp, configure with `-DFETCHCONTENT_SOURCE_DIR_HUXERUI=/path/to/HuxerUI`.
+To reuse local HuxerUI 0.10.0 sources from mcpp, configure with `-DFETCHCONTENT_SOURCE_DIR_HUXERUI=/path/to/HuxerUI`. To clear an older override and use the pinned archive, configure once with `-UFETCHCONTENT_SOURCE_DIR_HUXERUI`.
 
 ### Desktop layout preview
 
@@ -127,7 +129,7 @@ Save your changes and close other Plumora windows before choosing Download and i
 
 Supported extensions include `.txt`, `.md`, `.markdown`, `.log`, `.ini`, `.cfg`, `.json`, `.yaml`, `.yml`, `.csv`. Choose Plumora in Settings → Apps → Default apps. Run `.\dist\associations.ps1 -Unregister` from the original location before moving or deleting the app.
 
-**Building setup** Use Visual Studio x64 and the .NET 8 runtime. CMake uses the installer components bundled with HuxerUI 0.9.7 and verifies WiX 5.0.2. Release builds take the version from the tag. The Burn wizard checks for running copies in the installed location before applying the MSI. The [Ink wizard](platform/windows/setup/app.cpp) shows the version in its custom title bar. The title bar and content share one background that follows the system theme during installation, updates, repairs and removal.
+**Building setup** Use Visual Studio x64 and the .NET 8 runtime. CMake uses the installer components bundled with HuxerUI 0.10.0 and verifies WiX 5.0.2. Release builds take the version from the tag. The Burn wizard checks for running copies in the installed location before applying the MSI. The [Ink wizard](platform/windows/setup/app.cpp) shows the version in its custom title bar. The title bar and content share one background that follows the system theme during installation, updates, repairs and removal.
 
 ```powershell
 cmake -S . -B build -A x64 -DPLUMORA_WINDOWS_SETUP=ON
@@ -150,7 +152,7 @@ Before replacing or closing an edited document, choose Save, Discard or Keep edi
 
 ## Development and releases
 
-Plumora uses CMake, HuxerUI 0.9.7, Ink 0.1.1 and Lib-CodeEditor. The [focus patch](cmake/editor-focus.patch) focuses the active tab. The [history patch](cmake/editor-history.patch) keeps undo and redo available when moving tabs between windows. See [tools/icons.cjs](tools/icons.cjs) to regenerate the [icons](assets).
+Plumora uses CMake, HuxerUI 0.10.0, Ink 0.1.1 and Lib-CodeEditor. The [focus patch](cmake/editor-focus.patch) focuses the active tab. The [history patch](cmake/editor-history.patch) keeps undo and redo available when moving tabs between windows. See [tools/icons.cjs](tools/icons.cjs) to regenerate the [icons](assets).
 
 [CI](.github/workflows/ci.yml) checks Windows, Linux and Android. [Apple builds](.github/workflows/apple.yml) run independently on version tags, Apple configuration changes and manual dispatches. Their queues and failures do not block CI or releases.
 

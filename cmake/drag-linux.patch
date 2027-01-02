@@ -1,16 +1,6 @@
 --- a/linux_adapter.cpp
 +++ b/linux_adapter.cpp
-@@ -12,6 +12,9 @@
- #undef Success
- #endif
- #endif
-+#ifdef GDK_WINDOWING_WAYLAND
-+#include <gdk/wayland/gdkwayland.h>
-+#endif
- 
- #include <sys/resource.h>
- #include <unistd.h>
-@@ -1476,11 +1479,20 @@
+@@ -1479,11 +1479,20 @@
        GdkContentProvider* providers[] = {content, published};
        content = gdk_content_provider_new_union(providers, 2);
      }
@@ -33,7 +23,7 @@
      g_signal_connect(platform_drag_, "cancel", G_CALLBACK(ApplicationDragCanceled), this);
      g_signal_connect(platform_drag_, "dnd-finished", G_CALLBACK(ApplicationDragFinished), this);
      GtkWidget* icon = gtk_drag_icon_get_for_drag(platform_drag_);
-@@ -1577,7 +1589,7 @@
+@@ -1589,7 +1598,7 @@
    }
  
    bool SetWindowPointerPassThrough(bool enabled) override {
@@ -42,7 +32,7 @@
          !gdk_display_supports_input_shapes(gtk_widget_get_display(GTK_WIDGET(window_)))) return false;
      if (pointer_pass_through_ == enabled) return true;
      // Realize the surface before the first show so initial pass-through is in effect at mapping.
-@@ -1586,8 +1598,8 @@
+@@ -1598,8 +1607,8 @@
      if (!surface) return false;
      pointer_pass_through_ = enabled;
      UpdatePointerInputRegion(surface);
@@ -53,7 +43,7 @@
      return true;
    }
  
-@@ -1732,7 +1744,7 @@
+@@ -1736,7 +1745,7 @@
      gtk_widget_add_controller(input_area_, motion);
  
      const char* formats[]{application_drag_format};
@@ -62,7 +52,7 @@
      g_signal_connect(drop, "accept", G_CALLBACK(ApplicationDragAccepted), this);
      g_signal_connect(drop, "drag-enter", G_CALLBACK(ApplicationDragMoved), this);
      g_signal_connect(drop, "drag-motion", G_CALLBACK(ApplicationDragMoved), this);
-@@ -2307,7 +2319,9 @@
+@@ -2343,7 +2352,9 @@
      }
      GdkDevice* device = event ? gdk_event_get_device(event) : nullptr;
      g_clear_object(&pointer_device_);
@@ -73,7 +63,7 @@
      pressed_buttons_ |= button;
      SendPointer(PointerEventType::Down, position, button, pressed_buttons_,
          event ? TranslateModifiers(gdk_event_get_modifier_state(event)) : KeyModifiers{});
-@@ -2338,6 +2352,10 @@
+@@ -2374,6 +2385,10 @@
    void EndApplicationDrag(bool canceled, bool success) noexcept {
      GdkDrag* platform_drag = std::exchange(platform_drag_, nullptr);
      if (!platform_drag) return;
@@ -84,7 +74,7 @@
      pressed_buttons_ = PointerButton::None;
      suppress_pointer_release_ = false;
      g_signal_handlers_disconnect_by_data(platform_drag, this);
-@@ -2351,17 +2369,39 @@
+@@ -2387,17 +2402,39 @@
      if (drag) {
        try {
          if (copied) drag->FinishCopy();
@@ -108,7 +98,7 @@
      ExecutionGuard guard(InternalAccess::WindowExecution(self));
 -    self.EndApplicationDrag(reason != GDK_DRAG_CANCEL_NO_TARGET, false);
 +    bool canceled = reason != GDK_DRAG_CANCEL_NO_TARGET;
-+#ifdef GDK_WINDOWING_WAYLAND
++#ifdef GDK_TYPE_WAYLAND_DISPLAY
 +    // GTK4's Wayland backend emits GDK_DRAG_CANCEL_ERROR on wl_data_source.cancelled.
 +    // On mouse release outside accepting targets, compositors supporting xdg_toplevel_drag_v1
 +    // emit wl_data_source.dnd_drop_performed first; fallback compositors emit cancelled
@@ -127,7 +117,7 @@
    }
  
    static void ApplicationDragFinished(GdkDrag*, gpointer data) {
-@@ -2380,8 +2420,12 @@
+@@ -2416,8 +2453,12 @@
      auto& self = *static_cast<LinuxUiWindow*>(data);
      ExecutionGuard guard(InternalAccess::WindowExecution(self));
      try {
@@ -141,7 +131,7 @@
      } catch (...) {
        static_cast<LinuxRuntime&>(self.ApplicationRuntime()).ReportFailure(std::current_exception());
      }
-@@ -2392,6 +2436,9 @@
+@@ -2428,6 +2469,9 @@
      auto& self = *static_cast<LinuxUiWindow*>(data);
      ExecutionGuard guard(InternalAccess::WindowExecution(self));
      try {
@@ -151,7 +141,7 @@
        if (const auto drag = LocalApplicationDrag(drop)) drag->Leave(self);
      } catch (...) {
        static_cast<LinuxRuntime&>(self.ApplicationRuntime()).ReportFailure(std::current_exception());
-@@ -2403,8 +2450,13 @@
+@@ -2439,8 +2483,13 @@
      ExecutionGuard guard(InternalAccess::WindowExecution(self));
      GdkDragAction action{};
      try {
@@ -166,7 +156,7 @@
      } catch (...) {
        static_cast<LinuxRuntime&>(self.ApplicationRuntime()).ReportFailure(std::current_exception());
      }
-@@ -2461,6 +2513,7 @@
+@@ -2497,6 +2546,7 @@
      }
      if (type == GDK_BUTTON_PRESS) {
        self.PressPointer(event, platform_button, position);

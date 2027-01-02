@@ -1,4 +1,4 @@
-// Adapted from HuxerUI's Windows installer template (v0.9.7).
+// Adapted from HuxerUI's Windows installer template (see THIRD_PARTY.md).
 // Copyright (c) 2026 HuxerUI. MIT license, see THIRD_PARTY.md.
 #include <algorithm>
 #include <filesystem>

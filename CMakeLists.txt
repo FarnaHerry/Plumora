@@ -25,8 +25,8 @@ set(HUXERUI_BUILD_CLI OFF)
 set(HUXERUI_BUILD_SHARED OFF)
 set(HUXERUI_BUILD_STATIC ON)
 FetchContent_Declare(huxerui
-    URL https://github.com/HuxerUI/HuxerUI/archive/refs/tags/v0.9.7.tar.gz
-    URL_HASH SHA256=aa5eeb879c157029d02b60b6abbd678952cbfdd3e5642597daf0f6598d4ea3e3)
+    URL https://github.com/HuxerUI/HuxerUI/archive/refs/tags/v0.10.0.tar.gz
+    URL_HASH SHA256=b1313abf595f33aff14c63d984b4e7782bba61733b5fcd343e54f24271045f94)
 FetchContent_Declare(ink
     GIT_REPOSITORY https://github.com/FarnaHerry/HuxerUI-Ink.git
     GIT_TAG be495ad435e2278a257c6c93f529d2ad6755610b)

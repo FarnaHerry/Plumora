@@ -36,6 +36,8 @@ Plumora 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本
 
 从 [Releases](https://github.com/FarnaHerry/Plumora/releases) 获取发布包。Linux 软件源面向 x86-64，要求 GTK 4.14+，具体依赖由包管理器检查。从 v0.1.1 开始，包名和命令都是 `plumora`，安装时会替换原来的 `pluma-ink` v0.1.0。旧软件源用户请先停用指向 `/Pluma/` 的源，再导入新配置。
 
+在 Linux 和 macOS 上切换到基于 HuxerUI 0.10.0 的版本前，请先退出 Plumora。新版向运行中的实例转发启动请求和文件时使用了新的消息格式。
+
 **v0.1.11 之后构建的本地安装包**会在安装时自动配置更新源，无需联网下载密钥或再次调用包管理器。DEB 使用内嵌公钥的 APT 2.4+ 源，已有 Plumora 源时直接复用。RPM 安装 `/etc/yum.repos.d/plumora.repo` 和 `/etc/pki/rpm-gpg/PLUMORA`，同时启用软件包和仓库元数据验签。DNF 首次使用时可能提示确认密钥。之后随系统正常更新即可。
 
 旧版用户或希望一键安装的用户可使用[安装脚本](https://farnaherry.github.io/Plumora/setup-repo.sh)，自动识别 APT 或 DNF，核对签名公钥后添加软件源并安装 Plumora。需要 `curl` 和 GnuPG。
@@ -70,7 +72,7 @@ cmake --install build --config Release --component Plumora --prefix dist
 
 编译后可在 Linux 或 macOS 上运行 `./run.sh`，在 Windows 上运行 `.\run.ps1`，自动启动最新构建的桌面程序（可用 `--release` 或 `--debug` 指定配置，其余参数直接作为待打开文件传入）。
 
-若已通过 mcpp 获取 HuxerUI 0.9.7，可在配置时追加 `-DFETCHCONTENT_SOURCE_DIR_HUXERUI=/path/to/HuxerUI`。
+若已通过 mcpp 获取 HuxerUI 0.10.0，可在配置时追加 `-DFETCHCONTENT_SOURCE_DIR_HUXERUI=/path/to/HuxerUI`。若之前指定了旧版路径，配置时传入一次 `-UFETCHCONTENT_SOURCE_DIR_HUXERUI` 即可恢复使用仓库锁定的源码包。
 
 ### 桌面布局预览
 
@@ -127,7 +129,7 @@ cmake --build build-debug --config Debug --target Plumora --parallel 3
 
 支持 `.txt`, `.md`, `.markdown`, `.log`, `.ini`, `.cfg`, `.json`, `.yaml`, `.yml`, `.csv`。可在「设置 → 应用 → 默认应用」选用 Plumora。移动或删除前用原路径运行 `.\dist\associations.ps1 -Unregister`。
 
-**构建安装包** 使用 Visual Studio x64 和 .NET 8 运行时。CMake 使用 HuxerUI 0.9.7 自带的安装组件，并校验 WiX 5.0.2。Release 从标签读取版本号，安装向导在执行 MSI 之前检查已安装目录中运行的 Plumora。安装、更新、修复和卸载界面共用 [Ink 安装向导](platform/windows/setup/app.cpp)。自定义标题栏显示版本号，与正文共用跟随系统主题的背景色。
+**构建安装包** 使用 Visual Studio x64 和 .NET 8 运行时。CMake 使用 HuxerUI 0.10.0 自带的安装组件，并校验 WiX 5.0.2。Release 从标签读取版本号，安装向导在执行 MSI 之前检查已安装目录中运行的 Plumora。安装、更新、修复和卸载界面共用 [Ink 安装向导](platform/windows/setup/app.cpp)。自定义标题栏显示版本号，与正文共用跟随系统主题的背景色。
 
 ```powershell
 cmake -S . -B build -A x64 -DPLUMORA_WINDOWS_SETUP=ON
@@ -150,7 +152,7 @@ Android 和 iOS 一次只打开一份文档。文件名和常用操作共用一�
 
 ## 开发与发布
 
-项目采用 CMake、HuxerUI 0.9.7、Ink 0.1.1 和 Lib-CodeEditor。构建时会应用 [焦点补丁](cmake/editor-focus.patch)，和 [历史记录补丁](cmake/editor-history.patch)，切换标签后可直接打字，跨窗口移动后可继续撤销和重做。图标源文件位于 [assets](assets)，重建方式见 [tools/icons.cjs](tools/icons.cjs)。
+项目采用 CMake、HuxerUI 0.10.0、Ink 0.1.1 和 Lib-CodeEditor。构建时会应用 [焦点补丁](cmake/editor-focus.patch)，和 [历史记录补丁](cmake/editor-history.patch)，切换标签后可直接打字，跨窗口移动后可继续撤销和重做。图标源文件位于 [assets](assets)，重建方式见 [tools/icons.cjs](tools/icons.cjs)。
 
 [CI](.github/workflows/ci.yml) 检查 Windows、Linux 和 Android。[Apple 工作流](.github/workflows/apple.yml) 在版本标签、Apple 平台配置变更或手动触发时独立运行。macOS 和 iOS 的排队、失败都不阻塞主流程。
 

@@ -4,8 +4,8 @@ Plumora's MIT license covers original contributions to this repository. The foll
 
 | Component | Pinned revision | Upstream terms |
 | --- | --- | --- |
-| [HuxerUI](https://github.com/HuxerUI/HuxerUI) | v0.9.7 | [MIT](https://github.com/HuxerUI/HuxerUI/blob/v0.9.7/LICENSE) |
-| [HuxerUI Windows installer](https://github.com/HuxerUI/HuxerUI/pull/259) | v0.9.7 | [MIT](https://github.com/HuxerUI/HuxerUI/blob/v0.9.7/LICENSE) |
+| [HuxerUI](https://github.com/HuxerUI/HuxerUI) | v0.10.0 | [MIT](https://github.com/HuxerUI/HuxerUI/blob/v0.10.0/LICENSE) |
+| [HuxerUI Windows installer](https://github.com/HuxerUI/HuxerUI/pull/259) | v0.10.0 | [MIT](https://github.com/HuxerUI/HuxerUI/blob/v0.10.0/LICENSE) |
 | [WiX Toolset, Burn, BootstrapperApplicationApi and DUtil](https://github.com/wixtoolset/wix/tree/aa65968c419420d32e3e1b647aea0082f5ca5b78) | 5.0.2 | [MS-RL](https://licenses.nuget.org/MS-RL) · Copyright © .NET Foundation and contributors |
 | [HuxerUI-Ink](https://github.com/FarnaHerry/HuxerUI-Ink) | v0.1.1 | [MIT](https://github.com/FarnaHerry/HuxerUI-Ink/blob/be495ad435e2278a257c6c93f529d2ad6755610b/LICENSE) |
 | [Lib-DesktopUpdater](https://github.com/HuxerUI/Lib-DesktopUpdater) | b2429cf | [MIT](https://github.com/HuxerUI/Lib-DesktopUpdater/blob/b2429cfa764e884f73271238ded863a60320bb0e/LICENSE) |
@@ -20,7 +20,7 @@ The focus patch adds an optional focus handle to Lib-CodeEditor. Upstream [added
 
 ## Lib-CodeEditor and Windows installer interface
 
-The following license covers Lib-CodeEditor and the [HuxerUI Windows installer template](https://github.com/HuxerUI/HuxerUI/blob/v0.9.7/tools/huxerui_cli/templates/platform/windows/app/package/src/app.cpp) adapted by [Plumora’s installer](platform/windows/setup/app.cpp).
+The following license covers Lib-CodeEditor and the [HuxerUI Windows installer template](https://github.com/HuxerUI/HuxerUI/blob/v0.10.0/tools/huxerui_cli/templates/platform/windows/app/package/src/app.cpp) adapted by [Plumora’s installer](platform/windows/setup/app.cpp).
 
 MIT License
 
