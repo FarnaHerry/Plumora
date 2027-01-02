@@ -87,7 +87,7 @@ struct Tab {
 
   void SetEnding(LineEnding ending);
 
-  void Zoom(int delta) const;
+  void SetZoom(int percent) const;
 
   void CaptureView();
 

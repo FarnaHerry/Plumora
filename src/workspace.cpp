@@ -188,7 +188,7 @@ void Workspace::New() const {
 }
 
 void Workspace::Zoom(int delta) const {
-  if (auto tab = Active()) tab->Zoom(delta);
+  if (auto tab = Active()) tab->SetZoom(delta ? ZoomPercent(tab->scale.Get()) + delta : 100);
 }
 
 void Workspace::Confirm(StringVariant message, std::function<void()> proceed) const {

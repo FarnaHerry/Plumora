@@ -27,7 +27,7 @@ Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](ht
 - The status bar shows the cursor position, selection and character counts, zoom, line endings and encoding as space allows. Toggle it in View or Settings.
 - Click the line ending in the status bar to convert the whole document to CRLF, LF, CR or Platform Default (CRLF on Windows, LF elsewhere). Undo reverses the conversion in one step. Enter and paste follow the current format. Opening a file preserves mixed endings.
 - Search and preview editor fonts in Settings → Editing → Font. Choose the system font, monospace or a platform family. Android offers system font aliases. About Plumora at the bottom of Settings shows the version, license and repository link.
-- Zoom each tab independently. Changing the font size in Settings sets the base size for all tabs.
+- Click the zoom percentage in the status bar to choose a preset or select Custom zoom and enter a whole number from 75% to 500% (for example, 135 or 135%). Press Enter to apply or Esc to cancel. Zoom affects only the current tab. Font size in Settings sets the base size for all tabs.
 - Click the plus after the last tab to create a document. Hover over any tab and click its × to close it.
 - Open Settings with the gear for language, theme, font size, word wrap and shortcuts. Language and theme follow the system independently. Choose Simplified Chinese or English and light or dark manually. Other system languages fall back to English. Choices persist across restarts.
 - In Settings → New documents, choose the default encoding and line ending. The initial defaults are UTF-8 and Platform Default. Changes apply only to newly created documents, including blank documents created at startup.

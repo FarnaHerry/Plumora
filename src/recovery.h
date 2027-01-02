@@ -1,6 +1,7 @@
 #pragma once
 
 #include "text_file.h"
+#include "zoom.h"
 #include <charconv>
 #include <cstddef>
 #include <limits>
@@ -91,7 +92,7 @@ struct Recovery {
       std::size_t dirty, encoding = 0;
       if (!number(t.id) || !t.id || t.id >= std::numeric_limits<std::size_t>::max() / 2 ||
           !ids.insert(t.id).second || !number(t.line) || !number(t.column) ||
-          !number(t.zoom) || t.zoom < 75 || t.zoom > 500 || !number(dirty) || dirty > 1 ||
+          !number(t.zoom) || t.zoom < min_zoom || t.zoom > max_zoom || !number(dirty) || dirty > 1 ||
           (!legacy && (!number(encoding) || encoding > static_cast<std::size_t>(Encoding::Gb18030))) ||
           !field(t.name) || !field(t.path) || !field(t.key) || t.key.size() > 20 ||
           t.key.find_first_not_of("0123456789") != t.key.npos ||

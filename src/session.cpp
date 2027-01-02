@@ -37,9 +37,8 @@ void Tab::SetEnding(LineEnding ending) {
   Focus();
 }
 
-void Tab::Zoom(int delta) const {
-  const int percent = static_cast<int>(std::lround(scale.Get() * 100));
-  scale = delta ? std::clamp(percent + delta, 75, 500) / 100.0F : 1.0F;
+void Tab::SetZoom(int percent) const {
+  scale = std::clamp(percent, min_zoom, max_zoom) / 100.0F;
 }
 
 void Tab::CaptureView() {
@@ -142,7 +141,7 @@ SessionImage Session::Capture() const {
       if (auto local = info.Path()) path = local->Path();
 #endif
       image.pages.push_back({{tab->id, pos.line, pos.column,
-          static_cast<std::size_t>(std::clamp(std::lround(tab->scale.Get() * 100), 75L, 500L)),
+          static_cast<std::size_t>(ZoomPercent(tab->scale.Get())),
           tab->dirty.Get(), info.name, path, tab->recent_key, {}, {}, info.encoding}, tab->revision.Get(),
           tab->document.CreateSnapshot(), tab->baseline});
     }
