@@ -1,5 +1,21 @@
 # Plumora
 
+## v0.1.15
+
+### 中文
+
+- **Windows 用户请手动升级一次。** v0.1.14 及更早版本无法识别新的安装包名称。保存文档并退出 Plumora 后，安装版请运行 `Plumora-0.1.15-windows-x86_64.exe`，便携版请下载同名 `.zip` 并解压。此后可在应用内检查更新。Microsoft Store 版单独分发，由商店管理更新。
+- 下载文件名统一使用数字版本号和 `x86_64` 或 `arm64` 架构标识。请使用 `SHA256SUMS` 和 `SHA256SUMS.asc` 校验下载。Linux 的 APT 和 DNF 软件源保持原有配置。
+- 升级到 HuxerUI 0.10.0，改进 Linux 窗口绘制和滚动。Linux 和 macOS 的单实例通信格式已变更，升级前请退出旧版。
+- Android ARM64 正式签名包 `Plumora-0.1.15-android-arm64.apk` 可直接升级 v0.1.14 正式版。macOS 和 iOS 仍为可选构建，本次未提供 Apple 平台安装包。
+
+### English
+
+- **Windows users need one manual upgrade.** Versions through v0.1.14 cannot detect the renamed installer. Save your work and quit Plumora. Run `Plumora-0.1.15-windows-x86_64.exe` for an installed copy, or extract the matching `.zip` for a portable copy. You can check for future updates in the app. The Microsoft Store edition is distributed and updated separately.
+- Downloads now use a numeric version and either `x86_64` or `arm64` in the filename. Verify downloads with `SHA256SUMS` and `SHA256SUMS.asc`. Existing APT and DNF repository settings still work.
+- HuxerUI 0.10.0 improves rendering and scrolling on Linux. Quit Plumora before upgrading on Linux and macOS because the protocol for forwarding launches to a running instance has changed.
+- The signed `Plumora-0.1.15-android-arm64.apk` upgrades the official v0.1.14 app in place. macOS and iOS builds remain optional and no Apple packages are included in this release.
+
 ## v0.1.14
 
 ### 中文
