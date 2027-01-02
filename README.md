@@ -8,6 +8,7 @@ Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](ht
 
 - On desktop, open multiple files from the file picker or desktop. Each tab keeps its own cursor, undo history and unsaved text.
 - Desktop windows and the Windows installer have rounded outer corners. Maximized and full-screen windows use straight edges. On X11 without a compositor, rounded corners require the X Shape extension and a build with libXext.
+- On Windows, Plumora waits for the first frame before showing a new window so that a blank frame doesn't flash on screen. This also applies when you drag a tab into its own window.
 - Launch Plumora again without a file from Windows Search, a Linux application menu or the macOS Dock to open a new window. It shows the start page or a blank document according to your settings. Previous tabs are restored only once. Opening a file from the OS still uses the most recently active window.
 - The + button follows the tabs until they fill the strip, then stays at the right edge while tabs scroll.
 - Drag sideways to reorder tabs. Other tabs slide into place as you move. Long titles fade at the end and stay in place when the close button appears. The close button uses the same 24 × 24 logical units for hover and clicks.

@@ -1,0 +1,38 @@
+--- a/win32_adapter.cpp
++++ b/win32_adapter.cpp
+@@ -11,4 +11,5 @@
+ #endif
+ #include <dwmapi.h>
++#include "plumora_first_frame.h"
+ #include <objbase.h>
+ #include <ole2.h>
+@@ -2428,4 +2429,5 @@
+       constexpr DWORD round_corners = 2; // DWMWCP_ROUND = 2
+       HUXERUI_DISCARD(DwmSetWindowAttribute(window_, dwm_corner_preference, &round_corners, sizeof(round_corners)));
++      first_frame_.Prepare(window_);
+     }
+     dpi_ = static_cast<float>(win32_api_.WindowDpi(window_));
+@@ -3294,7 +3296,8 @@
+       }
+       EndPaint(window, &paint);
+-      if (render_result == Win32RenderResult::Presented) capture_revision_ = committed_frame_->revision;
+-      if (render_result == Win32RenderResult::Presented && platform_views_) {
+-        platform_views_->DidPresent();
++      if (render_result == Win32RenderResult::Presented) {
++        capture_revision_ = committed_frame_->revision;
++        first_frame_.Reveal(window);
++        if (platform_views_) platform_views_->DidPresent();
+       }
+       if (const std::optional<double> deadline = frame_coordinator_.EndPaint(window_ != nullptr)) {
+@@ -3325,4 +3328,5 @@
+       return 0;
+     case WM_TIMER:
++      if (first_frame_.OnTimer(window, w_param)) return 0;
+       if (w_param == kFrameTimer) {
+         KillTimer(window, kFrameTimer);
+@@ -3468,4 +3472,5 @@
+   std::optional<WindowedPlacement> windowed_placement_;
+   bool custom_chrome_ = false;
++  plumora::FirstFrame first_frame_;
+   bool borderless_ = false;
+   bool transparent_background_ = false;

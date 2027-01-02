@@ -16,6 +16,8 @@ The [MD4C patch](cmake/md4c-offsets.patch) reports the source ranges of parsed M
 
 The desktop drag patches in `cmake/drag-*.patch` apply to build-local copies of HuxerUI’s native adapters. They set move feedback for internal drags and allow a moving window to expose the tab strip underneath on Windows and macOS.
 
+The [Windows first-frame patch](cmake/first-frame-windows.patch) adapts [Rivulo’s MIT-licensed workaround](https://github.com/FarnaHerry/rivulo/commit/fa7b2d24893d1d60dcaa73023b66effd169eb36f) for [HuxerUI issue 268](https://github.com/HuxerUI/HuxerUI/issues/268). It asks DWM to hide the window until the first successful presentation, with a two-second fallback timer.
+
 The focus patch adds an optional focus handle to Lib-CodeEditor. Upstream [added its MIT license](https://github.com/HuxerUI/Lib-CodeEditor/compare/c387116929b67cdef6a0b8ceecbbc006ff6169de...50f8c3037689f286ffdbab2878331422dbbdf2de) after the pinned revision without changing the C++ sources built by Plumora.
 
 ## Lib-CodeEditor and Windows installer interface
