@@ -48,6 +48,12 @@ MenuItem CheckColumnItem(StringVariant label, std::function<void()> action,
   return item;
 }
 
+std::string EndingLabel(const Strings& tr, LineEnding ending) {
+  if (ending == LineEnding::Mixed) return tr(msg::mixed);
+  const auto name = std::string(EndingName(ResolveEnding(ending)));
+  return ending == LineEnding::Platform ? tr(msg::platform_ending, name) : name;
+}
+
 std::vector<MenuEntry> ReadEncodingItems(std::function<void(Encoding)> choose, std::optional<Encoding> current) {
   std::vector<MenuEntry> items;
   for (auto encoding : {Encoding::Utf8, Encoding::Gb18030, Encoding::Utf16LE, Encoding::Utf16BE,

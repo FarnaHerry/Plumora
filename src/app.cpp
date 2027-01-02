@@ -27,7 +27,7 @@ static void OpenLaunchWindow(const ApplicationHandle& app, Session& session) {
   if (app.SupportsMultipleWindows()) {
     try {
       Book tabs;
-      if (session.preferences->startup == Startup::Blank) tabs.Add();
+      if (session.preferences->startup == Startup::Blank) tabs.Add(session.preferences.Get());
       app.OpenWindow([book = State<Book>{std::move(tabs)}] { return WindowContent(book); }, window_options);
       return;
     } catch (const std::runtime_error&) {
@@ -296,7 +296,7 @@ void InstallActivationHandler(ApplicationContext& context) {
 #endif
   if (const auto& startup = app.StartupActivation()) inbox->Receive(*startup);
   if (!inbox->restoring && inbox->files.empty() && inbox->preferences->startup == plumora::Startup::Blank)
-    inbox->book.Update([](Book& tabs) { tabs.Add(); });
+    inbox->book.Update([inbox](Book& tabs) { tabs.Add(inbox->preferences.Get()); });
   context.OnActivation([inbox, app](ApplicationActivation activation) {
 #ifndef PLUMORA_MOBILE
     if (std::holds_alternative<LaunchActivation>(activation)) {

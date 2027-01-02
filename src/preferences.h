@@ -1,6 +1,7 @@
 #pragma once
 
 #include "shortcuts.h"
+#include "text_file.h"
 
 #include <charconv>
 #include <string>
@@ -20,6 +21,8 @@ struct Preferences {
   int font_size = 18;
   bool status_bar = true;
   Startup startup = Startup::Home;
+  Encoding default_encoding = Encoding::Utf8;
+  LineEnding default_ending = LineEnding::Platform;
   bool auto_save = false;
   bool wysiwyg = true;
   bool check_updates_on_startup = true;
@@ -46,6 +49,8 @@ struct Preferences {
         "\nwrap=" + (wrap ? "1" : "0") + "\nfont_size=" + std::to_string(font_size) +
         "\nstatus_bar=" + (status_bar ? "1" : "0") +
         "\nstartup=" + (startup == Startup::Restore ? "restore" : startup == Startup::Blank ? "blank" : "home") +
+        "\ndefault_encoding=" + std::string(EncodingName(default_encoding)) +
+        "\ndefault_ending=" + std::string(EndingName(default_ending)) +
         "\nauto_save=" + (auto_save ? "1" : "0") +
         "\nwysiwyg=" + (wysiwyg ? "1" : "0") +
         "\ncheck_updates_on_startup=" + (check_updates_on_startup ? "1" : "0") +
@@ -74,6 +79,16 @@ struct Preferences {
       if (line == "startup=restore") prefs.startup = Startup::Restore;
       if (line == "startup=blank") prefs.startup = Startup::Blank;
       if (line == "startup=home") prefs.startup = Startup::Home;
+      if (line.starts_with("default_encoding=")) {
+        const auto value = line.substr(sizeof("default_encoding=") - 1);
+        for (auto encoding : writable_encodings)
+          if (value == EncodingName(encoding)) prefs.default_encoding = encoding;
+      }
+      if (line.starts_with("default_ending=")) {
+        const auto value = line.substr(sizeof("default_ending=") - 1);
+        for (auto ending : line_endings)
+          if (value == EndingName(ending)) prefs.default_ending = ending;
+      }
       if (line.starts_with("font_family=") && line.size() <= 524 && line.find('\0') == line.npos)
         prefs.font_family = line.substr(12);
       if (line.starts_with("key.")) prefs.shortcuts.Read(line.substr(4));

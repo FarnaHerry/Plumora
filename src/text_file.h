@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -11,6 +12,11 @@ enum class Encoding {
   Utf8, Utf8Bom, Utf16LE, Utf16BE, Utf32LE, Utf32BE,
   Utf16LEBom, Utf16BEBom, Utf32LEBom, Utf32BEBom, Gb18030,
 };
+
+inline constexpr std::array writable_encodings{
+    Encoding::Utf8, Encoding::Utf8Bom, Encoding::Gb18030,
+    Encoding::Utf16LEBom, Encoding::Utf16BEBom, Encoding::Utf16LE, Encoding::Utf16BE,
+    Encoding::Utf32LEBom, Encoding::Utf32BEBom, Encoding::Utf32LE, Encoding::Utf32BE};
 
 std::string_view EncodingName(Encoding encoding);
 Encoding WithoutBom(Encoding encoding);
@@ -63,6 +69,19 @@ struct TextStats {
 };
 
 using LineEnding = TextStats::Endings;
+
+inline constexpr std::array line_endings{
+    LineEnding::CRLF, LineEnding::LF, LineEnding::CR, LineEnding::Platform};
+
+constexpr std::string_view EndingName(LineEnding ending) {
+  switch (ending) {
+    case LineEnding::CRLF: return "CRLF";
+    case LineEnding::LF: return "LF";
+    case LineEnding::CR: return "CR";
+    case LineEnding::Platform: return "platform";
+    default: return {};
+  }
+}
 
 constexpr LineEnding ResolveEnding(LineEnding ending) {
   if (ending != LineEnding::Platform) return ending;

@@ -152,6 +152,9 @@ View SettingsPage(Workspace w, Options options, std::function<void()> help, Layo
       Item::IconOnly(ink::icons::sun, msg::light_mode),
       Item::IconOnly(ink::icons::moon, msg::dark_mode)};
   std::vector<StringVariant> languages{msg::system_mode, "简体中文", "English"};
+  const auto indexOf = [](const auto& choices, auto value) {
+    return static_cast<std::size_t>(std::find(choices.begin(), choices.end(), value) - choices.begin());
+  };
   const auto back = [w] { w.SetSettings(false); };
   const auto github = [w] {
     w.tasks.Launch([w]() -> Task<void> {
@@ -186,6 +189,17 @@ View SettingsPage(Workspace w, Options options, std::function<void()> help, Layo
     }),
     Text(recovery_label).Style({Font::System(13), c.on_surface_variant})
         .With(Padding(EdgeInsets::Symmetric(0, 6))),
+    Divider(), section(msg::new_documents),
+    row(msg::default_encoding, Select(writable_encodings, indexOf(writable_encodings, selected.default_encoding),
+            [](Encoding encoding) { return Text(std::string(EncodingName(encoding))).LineLimit(1); })
+        .OnChanged([options](std::size_t index) {
+          options.Set(&Preferences::default_encoding, writable_encodings[index]);
+        }).With(Frame{.width = 224.0F}, Tooltip(msg::default_encoding))),
+    row(msg::default_ending, Select(line_endings, indexOf(line_endings, selected.default_ending),
+            [tr = w.tr](LineEnding ending) { return Text(EndingLabel(tr, ending)).LineLimit(1); })
+        .OnChanged([options](std::size_t index) {
+          options.Set(&Preferences::default_ending, line_endings[index]);
+        }).With(Frame{.width = 224.0F}, Tooltip(msg::default_ending))),
     Divider(), section(msg::editing),
     ink::BrushSwitch(msg::wysiwyg, selected.wysiwyg).OnChanged([options](bool value) {
       options.Set(&Preferences::wysiwyg, value);

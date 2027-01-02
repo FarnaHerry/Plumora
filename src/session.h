@@ -67,7 +67,12 @@ struct Tab {
   State<std::size_t> revision{0};
   std::string recent_key;
 
-  explicit Tab(std::size_t id, plumora::TextFile content = {}, std::optional<FileReference> target = {})
+  Tab(std::size_t id, const Preferences& preferences)
+      : Tab(id, plumora::TextFile{{}, preferences.default_encoding}) {
+    preferred_ending = preferences.default_ending;
+  }
+
+  Tab(std::size_t id, plumora::TextFile content, std::optional<FileReference> target = {})
       : id(id), stats(plumora::TextStats(content.text)), document(std::move(content.text)),
         baseline(document.CreateSnapshot()), file(DocumentState{target, target ? target->Name() : "", content.encoding}) {
     const auto detected = stats->LineEndings(document.GetLineCount() - 1);

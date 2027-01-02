@@ -24,22 +24,12 @@ View StatusMenu(Workspace w, Book::Ptr tab, std::string label, StringResource hi
 
 [[huxerui::composable]]
 View EndingButton(Workspace w, Book::Ptr tab) {
-  const auto current = tab->Ending();
-  const auto name = [](LineEnding ending) -> std::string {
-    switch (ResolveEnding(ending)) {
-      case LineEnding::CRLF: return "CRLF";
-      case LineEnding::CR: return "CR";
-      default: return "LF";
-    }
-  };
-  const auto label = current == LineEnding::Mixed ? w.tr(msg::mixed) : name(current);
-  return StatusMenu(w, tab, label, msg::choose_ending, [w, tab, name] {
+  const auto label = EndingLabel(w.tr, ResolveEnding(tab->Ending()));
+  return StatusMenu(w, tab, label, msg::choose_ending, [w, tab] {
     std::vector<MenuEntry> items;
-    for (auto ending : {LineEnding::CRLF, LineEnding::LF, LineEnding::CR, LineEnding::Platform}) {
-      const bool platform = ending == LineEnding::Platform;
-      if (platform) items.emplace_back(MenuSection{});
-      auto title = platform ? w.tr(msg::platform_ending, name(ending)) : name(ending);
-      items.emplace_back(CheckColumnItem(std::move(title), [w, tab, ending] {
+    for (auto ending : line_endings) {
+      if (ending == LineEnding::Platform) items.emplace_back(MenuSection{});
+      items.emplace_back(CheckColumnItem(EndingLabel(w.tr, ending), [w, tab, ending] {
         if (w.Active() == tab && !w.busy && !w.confirming) tab->SetEnding(ending);
       }, tab->Ending() == ending));
     }
@@ -60,9 +50,7 @@ View EncodingButton(Workspace w, Book::Ptr tab) {
     auto choices = ReadEncodingItems(reopen, info.encoding);
     read.insert(read.end(), choices.begin(), choices.end());
     std::vector<MenuEntry> write;
-    for (auto encoding : {Encoding::Utf8, Encoding::Utf8Bom, Encoding::Gb18030,
-                          Encoding::Utf16LEBom, Encoding::Utf16BEBom, Encoding::Utf16LE, Encoding::Utf16BE,
-                          Encoding::Utf32LEBom, Encoding::Utf32BEBom, Encoding::Utf32LE, Encoding::Utf32BE}) {
+    for (auto encoding : writable_encodings) {
       if (encoding == Encoding::Utf16LEBom || encoding == Encoding::Utf32LEBom)
         write.emplace_back(MenuSection{});
       write.emplace_back(CheckColumnItem(std::string(EncodingName(encoding)), [w, tab, encoding] {

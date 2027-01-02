@@ -177,13 +177,13 @@ void Workspace::New() const {
   BeforeReplace([w = *this] {
     w.settings = false;
     w.DismissPanel();
-    w.book.Update([](Book& tabs) { tabs.Replace(); });
+    w.book.Update([prefs = w.session->preferences](Book& tabs) { tabs.Replace(prefs.Get()); });
     if (!w.session->Flush()) w.toast.Show(msg::recovery_failed);
   });
 #else
   settings = false;
   DismissPanel();
-  book.Update([](Book& tabs) { tabs.Add(); });
+  book.Update([prefs = session->preferences](Book& tabs) { tabs.Add(prefs.Get()); });
 #endif
 }
 
@@ -520,7 +520,8 @@ Task<void> Workspace::Restore() const {
     if (!backup.MoveTo(backup.Parent()->Child("session-" + std::to_string(id) + ".bak")))
       session->recovery->file = backup.Parent()->Child("session-retry.v1");
     toast.Show(msg::recovery_invalid);
-    if (session->files.empty() && session->preferences->startup == plumora::Startup::Blank) restored.Add();
+    if (session->files.empty() && session->preferences->startup == plumora::Startup::Blank)
+      restored.Add(session->preferences.Get());
   }
   book = std::move(restored);
   session->restoring = false;

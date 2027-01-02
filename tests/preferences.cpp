@@ -6,6 +6,21 @@ int main() {
   auto custom = defaults;
   if (defaults.auto_save) return 19;
   constexpr auto mobile = Preferences::Device::Mobile;
+  if (defaults.default_encoding != Encoding::Utf8 || defaults.default_ending != LineEnding::Platform ||
+      Preferences::Decode("default_encoding=auto\ndefault_ending=mixed\n") != defaults) return 26;
+  auto legacy = Preferences::Decode("startup=blank\r\n", mobile);
+  if (legacy.default_encoding != Encoding::Utf8 || legacy.default_ending != LineEnding::Platform) return 27;
+  for (auto encoding : writable_encodings) {
+    for (auto ending : line_endings) {
+      auto next = legacy;
+      next.default_encoding = encoding;
+      next.default_ending = ending;
+      if (Preferences::Decode(next.Encode(), mobile) != next || Preferences::Decode(next.Encode()) != next)
+        return 28;
+    }
+  }
+  const auto saved = Preferences::Decode("default_encoding=UTF-16 BE BOM\r\ndefault_ending=CR\r\n");
+  if (saved.default_encoding != Encoding::Utf16BEBom || saved.default_ending != LineEnding::CR) return 29;
   if (!Preferences::Decode({}, mobile).auto_save || !Preferences::Decode("language=zh", mobile).auto_save ||
       Preferences::Decode("language=zh").auto_save) return 24;
   if (Preferences::Decode("auto_save=0\r\n", mobile).auto_save ||

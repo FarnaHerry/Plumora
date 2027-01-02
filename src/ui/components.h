@@ -27,6 +27,7 @@ View WindowContent(State<Book> book);
 View Tool(ImageVariant image, StringVariant label, std::function<void()> action);
 View Rule(Color color, float height);
 std::string CommandLabel(const Strings& tr, Cmd command);
+std::string EndingLabel(const Strings& tr, LineEnding ending);
 MenuItem CheckColumnItem(StringVariant label, std::function<void()> action,
                          std::optional<bool> checked = std::nullopt);
 std::vector<MenuEntry> ReadEncodingItems(std::function<void(Encoding)> choose,
