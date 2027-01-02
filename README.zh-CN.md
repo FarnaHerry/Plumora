@@ -78,7 +78,7 @@ cmake --install build --config Release --component Plumora --prefix dist
 
 编译后可在 Linux 或 macOS 上运行 `./run.sh`，在 Windows 上运行 `.\run.ps1`，自动启动最新构建的桌面程序（可用 `--release` 或 `--debug` 指定配置，其余参数直接作为待打开文件传入）。
 
-若已通过 mcpp 获取 HuxerUI 0.10.0，可在配置时追加 `-DFETCHCONTENT_SOURCE_DIR_HUXERUI=/path/to/HuxerUI`。若之前指定了旧版路径，配置时传入一次 `-UFETCHCONTENT_SOURCE_DIR_HUXERUI` 即可恢复使用仓库锁定的源码包。
+若已通过 mcpp 获取 [HuxerUI 775ab77](https://github.com/HuxerUI/HuxerUI/commit/775ab771f72b65fd5207bac6029cced299286da1)，可在配置时追加 `-DFETCHCONTENT_SOURCE_DIR_HUXERUI=/path/to/HuxerUI`。若之前指定了旧版路径，配置时传入一次 `-UFETCHCONTENT_SOURCE_DIR_HUXERUI` 即可恢复使用仓库锁定的源码包。
 
 ### 桌面布局预览
 
@@ -117,7 +117,9 @@ cmake --build build-debug --config Debug --target Plumora --parallel 3
 
 ## 桌面集成
 
-**Windows 安装版** 使用 `Plumora-X.Y.Z-windows-x86_64.exe`。安装向导支持选择安装位置和桌面快捷方式，自动添加开始菜单项和「打开方式」候选项。再次运行可修复或卸载。升级前请保存文档。安装版无需运行下方的便携版注册脚本。
+**Windows 安装版** 运行 `Plumora-X.Y.Z-windows-x86_64.exe`。首次安装可更改目录，升级沿用原目录。通过「浏览」选择非空目录时，向导会建议使用 `Plumora` 子目录。也可直接输入完整路径。安装时可选择创建桌面快捷方式，向导会自动添加开始菜单项和「打开方式」候选项。安装版无需运行下方的便携版注册脚本。
+
+升级前请保存文档。向导会显示安装步骤和进度，Windows Installer 忙时会自动重试。安装失败时可复制错误详情，有日志时还可定位日志文件。安装或升级成功后，如果向导提供「启动应用」，可直接以普通用户身份打开 Plumora。再次运行同版本安装包可修复或卸载，卸载前会再次确认。
 
 **Microsoft Store 版（筹备中）** [x64 MSIX](platform/windows/msix/README.md) 单独保存设置、最近文件和恢复草稿。切换版本或卸载前，请先将草稿保存到文件。Windows 管理「打开方式」和更新，可从「设置 → 关于 Plumora」打开 Microsoft Store 更新页。
 
@@ -135,7 +137,7 @@ cmake --build build-debug --config Debug --target Plumora --parallel 3
 
 支持 `.txt`, `.md`, `.markdown`, `.log`, `.ini`, `.cfg`, `.json`, `.yaml`, `.yml`, `.csv`。可在「设置 → 应用 → 默认应用」选用 Plumora。移动或删除前用原路径运行 `.\dist\associations.ps1 -Unregister`。
 
-**构建安装包** 使用 Visual Studio x64 和 .NET 8 运行时。CMake 使用 HuxerUI 0.10.0 自带的安装组件，并校验 WiX 5.0.2。Release 从标签读取版本号，安装向导在执行 MSI 之前检查已安装目录中运行的 Plumora。安装、更新、修复和卸载界面共用 [Ink 安装向导](platform/windows/setup/app.cpp)。自定义标题栏显示版本号，与正文共用跟随系统主题的背景色。
+**构建安装包** 使用 Visual Studio x64 和 .NET 8 运行时。CMake 使用 仓库锁定的 HuxerUI 安装组件，并校验 WiX 5.0.2。Release 从标签读取版本号，安装向导在执行 MSI 之前检查已安装目录中运行的 Plumora。安装、更新、修复和卸载界面共用 [Ink 安装向导](platform/windows/setup/app.cpp)。自定义标题栏显示版本号，与正文共用跟随系统主题的背景色。
 
 ```powershell
 cmake -S . -B build -A x64 -DPLUMORA_WINDOWS_SETUP=ON
@@ -158,7 +160,7 @@ Android 和 iOS 一次只打开一份文档。文件名和常用操作共用一�
 
 ## 开发与发布
 
-项目采用 CMake、HuxerUI 0.10.0、Ink 0.1.1 和 Lib-CodeEditor。构建时会应用 [焦点补丁](cmake/editor-focus.patch)，和 [历史记录补丁](cmake/editor-history.patch)，切换标签后可直接打字，跨窗口移动后可继续撤销和重做。图标源文件位于 [assets](assets)，重建方式见 [tools/icons.cjs](tools/icons.cjs)。
+项目采用 CMake、[HuxerUI 775ab77](https://github.com/HuxerUI/HuxerUI/commit/775ab771f72b65fd5207bac6029cced299286da1)、Ink 0.1.1 和 Lib-CodeEditor。构建时会应用 [焦点补丁](cmake/editor-focus.patch)，和 [历史记录补丁](cmake/editor-history.patch)，切换标签后可直接打字，跨窗口移动后可继续撤销和重做。图标源文件位于 [assets](assets)，重建方式见 [tools/icons.cjs](tools/icons.cjs)。
 
 [CI](.github/workflows/ci.yml) 检查 Windows、Linux 和 Android。[Apple 工作流](.github/workflows/apple.yml) 在版本标签、Apple 平台配置变更或手动触发时独立运行。macOS 和 iOS 的排队、失败都不阻塞主流程。
 

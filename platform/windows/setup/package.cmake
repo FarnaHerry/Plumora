@@ -16,7 +16,7 @@ run("${CMAKE_COMMAND}" --install "${build}" --config "${config}"
 run("${CMAKE_COMMAND}" --install "${build}" --config "${config}"
     --component "${component}" --prefix "${stage}/installer")
 get_filename_component(installer_name "${bootstrapper}" NAME_WE)
-foreach(icon IN ITEMS bamboo check folder)
+foreach(icon IN ITEMS bamboo check error folder)
     if(NOT EXISTS "${stage}/installer/${installer_name}.resources/huxerui/ink/images/${icon}.huxv")
         message(FATAL_ERROR "Missing Ink installer icon ${icon}")
     endif()

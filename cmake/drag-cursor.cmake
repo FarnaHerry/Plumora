@@ -3,12 +3,6 @@ function(plumora_drag_host platform)
     set(root "${huxerui_SOURCE_DIR}/platform/${platform}")
     set(out "${CMAKE_CURRENT_BINARY_DIR}/drag-host/${platform}")
     set(patches "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/drag-${platform}.patch")
-    if(platform STREQUAL "windows")
-        # Keep the first-present workaround separate until HuxerUI issue 268 is resolved.
-        list(APPEND patches "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/first-frame-windows.patch")
-        configure_file("${PROJECT_SOURCE_DIR}/platform/windows/first_frame.h"
-            "${out}/plumora_first_frame.h" COPYONLY)
-    endif()
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${patches})
     get_target_property(sources huxerui_core_objects SOURCES)
     foreach(name IN LISTS ARGN)

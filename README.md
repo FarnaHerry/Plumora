@@ -78,7 +78,7 @@ cmake --install build --config Release --component Plumora --prefix dist
 
 Run `./run.sh` on Linux or macOS, or `.\run.ps1` on Windows, to launch the most recently built desktop binary (`--release` or `--debug` selects a specific configuration, and extra arguments are passed as files to open).
 
-To reuse local HuxerUI 0.10.0 sources from mcpp, configure with `-DFETCHCONTENT_SOURCE_DIR_HUXERUI=/path/to/HuxerUI`. To clear an older override and use the pinned archive, configure once with `-UFETCHCONTENT_SOURCE_DIR_HUXERUI`.
+To reuse local [HuxerUI 775ab77](https://github.com/HuxerUI/HuxerUI/commit/775ab771f72b65fd5207bac6029cced299286da1) sources from mcpp, configure with `-DFETCHCONTENT_SOURCE_DIR_HUXERUI=/path/to/HuxerUI`. To clear an older override and use the pinned archive, configure once with `-UFETCHCONTENT_SOURCE_DIR_HUXERUI`.
 
 ### Desktop layout preview
 
@@ -117,7 +117,9 @@ Press F1 or open Settings → Shortcuts. Select a command and press a new combin
 
 ## Desktop integration
 
-**Windows installer** Run `Plumora-X.Y.Z-windows-x86_64.exe` to choose the destination and optionally create a desktop shortcut. Setup adds a Start menu entry and an Open With candidate. Run it again to repair or uninstall. Save your work before upgrading. The registration script below is for portable builds.
+**Windows installer** Run `Plumora-X.Y.Z-windows-x86_64.exe`. Choose a folder on the first install. Upgrades keep the registered location. If you browse to a nonempty folder, setup suggests a `Plumora` subfolder. You can also type the exact path. Setup adds a Start menu entry, an Open With candidate and an optional desktop shortcut. The registration script below is for portable builds.
+
+Save your work before upgrading. The wizard shows each step and automatically retries when Windows Installer is busy. If setup fails, you can copy error details and locate the log when available. After a successful install or upgrade, use **Launch app** when offered to open Plumora without elevation. Run the same installer again to repair or uninstall. Setup asks for confirmation before removal.
 
 **Microsoft Store build (in preparation)** The [x64 MSIX](platform/windows/msix/README.md) has separate settings, recent files and draft recovery. Save drafts to files before switching editions or uninstalling. Windows manages Open With and updates. Settings → About Plumora opens Microsoft Store updates.
 
@@ -135,7 +137,7 @@ Save your changes and close other Plumora windows before choosing Download and i
 
 Supported extensions include `.txt`, `.md`, `.markdown`, `.log`, `.ini`, `.cfg`, `.json`, `.yaml`, `.yml`, `.csv`. Choose Plumora in Settings → Apps → Default apps. Run `.\dist\associations.ps1 -Unregister` from the original location before moving or deleting the app.
 
-**Building setup** Use Visual Studio x64 and the .NET 8 runtime. CMake uses the installer components bundled with HuxerUI 0.10.0 and verifies WiX 5.0.2. Release builds take the version from the tag. The Burn wizard checks for running copies in the installed location before applying the MSI. The [Ink wizard](platform/windows/setup/app.cpp) shows the version in its custom title bar. The title bar and content share one background that follows the system theme during installation, updates, repairs and removal.
+**Building setup** Use Visual Studio x64 and the .NET 8 runtime. CMake uses the installer components bundled with the pinned HuxerUI revision and verifies WiX 5.0.2. Release builds take the version from the tag. The Burn wizard checks for running copies in the installed location before applying the MSI. The [Ink wizard](platform/windows/setup/app.cpp) shows the version in its custom title bar. The title bar and content share one background that follows the system theme during installation, updates, repairs and removal.
 
 ```powershell
 cmake -S . -B build -A x64 -DPLUMORA_WINDOWS_SETUP=ON
@@ -158,7 +160,7 @@ Before replacing or closing an edited document, choose Save, Discard or Keep edi
 
 ## Development and releases
 
-Plumora uses CMake, HuxerUI 0.10.0, Ink 0.1.1 and Lib-CodeEditor. The [focus patch](cmake/editor-focus.patch) focuses the active tab. The [history patch](cmake/editor-history.patch) keeps undo and redo available when moving tabs between windows. See [tools/icons.cjs](tools/icons.cjs) to regenerate the [icons](assets).
+Plumora uses CMake, [HuxerUI 775ab77](https://github.com/HuxerUI/HuxerUI/commit/775ab771f72b65fd5207bac6029cced299286da1), Ink 0.1.1 and Lib-CodeEditor. The [focus patch](cmake/editor-focus.patch) focuses the active tab. The [history patch](cmake/editor-history.patch) keeps undo and redo available when moving tabs between windows. See [tools/icons.cjs](tools/icons.cjs) to regenerate the [icons](assets).
 
 [CI](.github/workflows/ci.yml) checks Windows, Linux and Android. [Apple builds](.github/workflows/apple.yml) run independently on version tags, Apple configuration changes and manual dispatches. Their queues and failures do not block CI or releases.
 

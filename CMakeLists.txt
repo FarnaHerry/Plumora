@@ -25,8 +25,8 @@ set(HUXERUI_BUILD_CLI OFF)
 set(HUXERUI_BUILD_SHARED OFF)
 set(HUXERUI_BUILD_STATIC ON)
 FetchContent_Declare(huxerui
-    URL https://github.com/HuxerUI/HuxerUI/archive/refs/tags/v0.10.0.tar.gz
-    URL_HASH SHA256=b1313abf595f33aff14c63d984b4e7782bba61733b5fcd343e54f24271045f94)
+    URL https://github.com/HuxerUI/HuxerUI/archive/775ab771f72b65fd5207bac6029cced299286da1.tar.gz
+    URL_HASH SHA256=486b06642663161c48689567c805df99c43cae4d7fd64f22931e31dc309c18e4)
 FetchContent_Declare(ink
     GIT_REPOSITORY https://github.com/FarnaHerry/HuxerUI-Ink.git
     GIT_TAG be495ad435e2278a257c6c93f529d2ad6755610b)
@@ -209,6 +209,16 @@ install(FILES "${md4c_SOURCE_DIR}/LICENSE.md" DESTINATION licenses RENAME MD4C.t
 include(CTest)
 if(BUILD_TESTING)
     add_custom_target(plumora_tests)
+    if(WIN32)
+        add_executable(setup_destination_tests tests/setup_destination.cpp)
+        target_compile_features(setup_destination_tests PRIVATE cxx_std_20)
+        target_include_directories(setup_destination_tests PRIVATE platform/windows/setup)
+        if(MSVC)
+            target_compile_options(setup_destination_tests PRIVATE /utf-8)
+        endif()
+        add_test(NAME setup_destination COMMAND setup_destination_tests)
+        add_dependencies(plumora_tests setup_destination_tests)
+    endif()
     if(TARGET plumora_updater)
         add_executable(update_tests tests/windows_update.cpp)
         target_compile_features(update_tests PRIVATE cxx_std_20)
