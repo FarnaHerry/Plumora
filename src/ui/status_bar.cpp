@@ -45,7 +45,7 @@ View StatusBar(Workspace w, Options options, Layout layout) {
       case E::None: break;
     }
   }
-  if (layout.ShowEncoding()) info(tab->file->has_bom ? "UTF-8 BOM" : "UTF-8");
+  if (layout.ShowEncoding()) info(std::string(plumora::EncodingName(tab->file->encoding)));
   return Row(std::move(items)).With(Frame{.height = 28.0F}, CrossAlign(CrossAxisAlignment::Center),
       Spacing(width < 600 ? 7 : 14), Padding(EdgeInsets::Symmetric(width < 600 ? 8 : 18, 0)),
       Border::Top(Separator(c.on_surface)), Background(c.background));

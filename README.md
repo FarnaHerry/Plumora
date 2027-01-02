@@ -29,7 +29,8 @@ Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](ht
 - Zoom each tab independently. Changing the font size in Settings sets the base size for all tabs.
 - Click the plus after the last tab to create a document. Hover over any tab and click its × to close it.
 - Open Settings with the gear for language, theme, font size, word wrap and shortcuts. Language and theme follow the system independently. Choose Simplified Chinese or English and light or dark manually. Other system languages fall back to English. Choices persist across restarts.
-- Preserve line endings and the UTF-8 BOM. Files are read into memory. Invalid UTF-8 and files containing NUL are rejected.
+- Open UTF-8, UTF-16 and UTF-32 (little- or big-endian), and GB18030 text. GBK and GB2312 files use the GB18030 reader and writer. New documents use UTF-8. Saving preserves the detected encoding, BOM and line endings.
+- A BOM takes priority, followed by valid UTF-8. Detection can be ambiguous for short files and files without a BOM, especially UTF-16 with little ASCII text. Check the encoding in the status bar before editing. Files are read into memory. Decoded text containing NUL is rejected.
 
 ## Download and install
 
@@ -56,7 +57,7 @@ Verify the [signing key](platform/linux/plumora.asc) fingerprint `8FE0 D0E7 66B4
 
 ## Build and test
 
-Install CMake 3.24+, Git and a C++20 toolchain. The first configure downloads pinned dependencies.
+Install CMake 3.24+, Git, Python 3 and a C++20 toolchain. The first configure downloads pinned dependencies. The build uses Python's standard library to generate GB18030 tables. The app does not require Python.
 
 - Windows – MSVC + Windows SDK
 - macOS – Xcode 26

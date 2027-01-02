@@ -35,7 +35,7 @@ using Cmd = plumora::Command;
 struct DocumentState {
   std::optional<FileReference> target;
   std::string name;
-  bool has_bom = false;
+  plumora::Encoding encoding = plumora::Encoding::Utf8;
   std::optional<File> local; // Windows/Linux files reopened without a picker.
 
   std::optional<File> Path() const { return target ? target->AsFile() : local; }
@@ -68,7 +68,7 @@ struct Tab {
 
   explicit Tab(std::size_t id, plumora::TextFile content = {}, std::optional<FileReference> target = {})
       : id(id), stats(plumora::TextStats(content.text)), document(std::move(content.text)),
-        baseline(document.CreateSnapshot()), file(DocumentState{target, target ? target->Name() : "", content.has_bom}) {}
+        baseline(document.CreateSnapshot()), file(DocumentState{target, target ? target->Name() : "", content.encoding}) {}
 
   void Changed(const ce::TextChangedEvent& event);
 
@@ -128,9 +128,8 @@ struct SessionImage {
     plumora::RecoveryTab meta;
     std::size_t revision;
     ce::DocumentSnapshot text, original;
-    bool bom;
     bool operator==(const Entry& other) const {
-      return meta == other.meta && revision == other.revision && bom == other.bom;
+      return meta == other.meta && revision == other.revision;
     }
   };
   std::size_t active = 0;

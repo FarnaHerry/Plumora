@@ -1,5 +1,6 @@
 #include "workspace.h"
 #include <ink/ink.h>
+#include <span>
 
 namespace plumora::ui {
 
@@ -157,8 +158,8 @@ void Workspace::RecoverDraft(std::size_t id) const {
   auto drafts = session->drafts.Get();
   const auto found = std::ranges::find_if(drafts, [id](const auto& d) { return d.meta.id == id; });
   if (found == drafts.end()) return;
-  auto tab = std::make_shared<Tab>(id, plumora::TextFile{found->text.GetText(), found->bom});
-  tab->file = DocumentState{{}, found->meta.name, found->bom};
+  auto tab = std::make_shared<Tab>(id, plumora::TextFile{found->text.GetText(), found->meta.encoding});
+  tab->file = DocumentState{{}, found->meta.name, found->meta.encoding};
   tab->dirty = true;
   tab->scale = found->meta.zoom / 100.0F;
   const auto line = std::min(found->meta.line, tab->document.GetLineCount() - 1);
@@ -245,7 +246,7 @@ Task<bool> Workspace::Load(DocumentState info, std::string key, std::size_t revi
     if (key.empty()) toast.Show(msg::read_failed);
     co_return false;
   }
-  auto decoded = plumora::Decode(*data);
+  auto decoded = co_await RunWorker([](std::string bytes) { return plumora::Decode(bytes); }, std::move(*data));
   if (!decoded) {
     toast.Show(msg::invalid_text);
     co_return true;
@@ -271,7 +272,7 @@ Task<bool> Workspace::Load(DocumentState info, std::string key, std::size_t revi
 #endif
     auto tab = tabs.Current();
     if (info.local) {
-      info.has_bom = tab->file->has_bom;
+      info.encoding = tab->file->encoding;
       tab->file = info;
     }
     tab->recent_key = key;
@@ -396,14 +397,12 @@ Task<void> Workspace::Restore() const {
     Session::Drafts drafts;
     for (auto& item : state->TakeInactiveDrafts()) {
       Book::next_id = std::max(Book::next_id, item.id + 1);
-      auto decoded = plumora::Decode(item.bytes);
-      item.bytes = {};
-      auto text = ce::Document(std::move(decoded->text)).CreateSnapshot();
-      drafts.push_back({std::move(item), 0, text, {}, decoded->has_bom});
+      auto text = ce::Document(std::move(item.text)).CreateSnapshot();
+      drafts.push_back({std::move(item), 0, text, {}});
     }
     session->drafts = std::move(drafts);
 #endif
-    for (const auto& item : state->tabs) {
+    for (auto& item : state->tabs) {
       DocumentState info{{}, item.name};
 #if defined(__APPLE__) || defined(PLUMORA_MOBILE)
       if (!item.key.empty()) {
@@ -418,10 +417,18 @@ Task<void> Workspace::Restore() const {
         } catch (const std::invalid_argument&) {}
       }
 #endif
-      std::optional<std::string> disk;
+      std::optional<plumora::TextFile> disk;
       if (info.target || info.local) {
         auto result = co_await ReadDocument(info);
-        if (result && plumora::Decode(*result)) disk = std::move(result);
+        if (result) {
+          plumora::TextFile baseline;
+          baseline.encoding = item.encoding;
+          if (item.encoding != plumora::Encoding::Utf8)
+            baseline.text = item.dirty ? item.original : item.text;
+          disk = co_await RunWorker([](std::string bytes, plumora::TextFile original) {
+            return plumora::DecodeForRestore(bytes, std::move(original));
+          }, std::move(*result), std::move(baseline));
+        }
       }
       const auto source = plumora::Resolve(item, disk);
       if (source == plumora::RestoreSource::Copy) {
@@ -430,15 +437,15 @@ Task<void> Workspace::Restore() const {
         info.local.reset();
       }
       const bool from_disk = source == plumora::RestoreSource::Disk;
-      auto content = plumora::Decode(from_disk ? *disk : item.bytes);
-      info.has_bom = content->has_bom;
-      auto tab = std::make_shared<Tab>(item.id, std::move(*content));
+      auto content = from_disk ? std::move(*disk) : plumora::TextFile{std::move(item.text), item.encoding};
+      info.encoding = content.encoding;
+      auto tab = std::make_shared<Tab>(item.id, std::move(content));
       Book::next_id = std::max(Book::next_id, item.id + 1);
       tab->file = info;
       if (info.local || info.target) tab->recent_key = item.key;
       tab->dirty = !from_disk && (item.dirty || source == plumora::RestoreSource::Copy);
       if (tab->dirty && disk && source == plumora::RestoreSource::Draft)
-        tab->baseline = ce::Document(plumora::Decode(*disk)->text).CreateSnapshot();
+        tab->baseline = ce::Document(std::move(disk->text)).CreateSnapshot();
       tab->scale = item.zoom / 100.0F;
       const auto line = std::min(item.line, tab->document.GetLineCount() - 1);
       tab->caret = ce::TextPosition{line, std::min(item.column, tab->document.GetLineColumns(line))};
@@ -485,8 +492,12 @@ void Workspace::Save(bool save_as, Book::Ptr automatic, std::function<void()> af
         w.busy = false;
         co_return;
       }
-      const auto disk = co_await ReadDocument(info);
-      if (!disk || *disk != plumora::TextFile{tab->baseline.GetText(), info.has_bom}.Encode()) {
+      auto disk = co_await ReadDocument(info);
+      const bool unchanged = co_await RunWorker([](std::optional<std::string> bytes,
+                                                   ce::DocumentSnapshot original, plumora::Encoding encoding) {
+        return bytes && *bytes == plumora::TextFile{original.GetText(), encoding}.Encode();
+      }, std::move(disk), tab->baseline, info.encoding);
+      if (!unchanged) {
         tab->auto_paused = true;
         w.toast.Show(msg::auto_conflict);
         w.busy = false;
@@ -497,11 +508,14 @@ void Workspace::Save(bool save_as, Book::Ptr automatic, std::function<void()> af
         co_return;
       }
     }
-    auto output = plumora::TextFile{snapshot.GetText(), info.has_bom}.Encode();
     const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
     const auto staged = w.temp.Child("plumora-" + std::to_string(stamp) + ".txt");
     bool saved = false;
-    if (co_await staged.WriteStringAsync(std::move(output))) {
+    const auto ready = co_await RunWorker([](File file, ce::DocumentSnapshot document, plumora::Encoding encoding) {
+      const auto bytes = plumora::TextFile{document.GetText(), encoding}.Encode();
+      return bytes && file.WriteBytes(std::as_bytes(std::span(*bytes)));
+    }, staged, snapshot, info.encoding);
+    if (ready) {
       if (!save_as && info.local) {
         // Stage a sibling for atomic replacement even if temporary storage is on another volume.
         const auto sibling = info.local->Parent()->Child(staged.Name() + ".tmp");

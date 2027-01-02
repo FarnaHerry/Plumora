@@ -46,6 +46,17 @@ set_target_properties(plumora_markdown PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(plumora_markdown PUBLIC "${md4c_SOURCE_DIR}/src")
 include(cmake/drag-cursor.cmake)
 
+# Use the host codec at build time, including when cross-compiling for mobile.
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+set(gb_tables "${CMAKE_CURRENT_BINARY_DIR}/gb18030.inc")
+add_custom_command(OUTPUT "${gb_tables}"
+    COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/cmake/gb18030.py" "${gb_tables}"
+    DEPENDS cmake/gb18030.py VERBATIM)
+add_library(plumora_text STATIC src/text_file.cpp "${gb_tables}")
+set_target_properties(plumora_text PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_include_directories(plumora_text PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+target_compile_features(plumora_text PRIVATE cxx_std_20)
+
 # Existing build trees already have the focus patch and skip FetchContent's patch step.
 # Apply extensions once, including on incremental upgrades.
 function(plumora_patch_editor patch)
@@ -74,7 +85,7 @@ if(MSVC)
     target_precompile_headers(Plumora PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:<huxerui/huxerui.h$<ANGLE-R>>")
     target_compile_options(Plumora PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:/MP3>")
 endif()
-target_link_libraries(Plumora PRIVATE plumora_markdown)
+target_link_libraries(Plumora PRIVATE plumora_markdown plumora_text)
 target_compile_definitions(Plumora PRIVATE PLUMORA_VERSION="${PROJECT_VERSION}")
 if(APPLE)
     target_link_libraries(Plumora PRIVATE "-framework CoreText" "-framework CoreGraphics")
@@ -225,6 +236,7 @@ if(BUILD_TESTING)
     target_include_directories(tab_tests PRIVATE src)
     add_test(NAME tab_book COMMAND tab_tests)
     add_executable(text_file_tests tests/text_file.cpp)
+    target_link_libraries(text_file_tests PRIVATE plumora_text)
     target_compile_features(text_file_tests PRIVATE cxx_std_20)
     target_include_directories(text_file_tests PRIVATE src)
     if(MSVC)

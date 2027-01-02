@@ -97,9 +97,9 @@ std::string SessionImage::Encode() const {
   state.active = active;
   for (const auto& page : pages) {
     auto tab = page.meta;
-    tab.bytes = plumora::TextFile{page.text.GetText(), page.bom}.Encode();
+    tab.text = page.text.GetText();
     if (tab.dirty && !tab.name.empty() && page.original.IsValid())
-      tab.original = plumora::TextFile{page.original.GetText(), page.bom}.Encode();
+      tab.original = page.original.GetText();
     state.tabs.push_back(std::move(tab));
   }
   return state.Encode();
@@ -132,8 +132,8 @@ SessionImage Session::Capture() const {
 #endif
       image.pages.push_back({{tab->id, pos.line, pos.column,
           static_cast<std::size_t>(std::clamp(std::lround(tab->scale.Get() * 100), 75L, 500L)),
-          tab->dirty.Get(), info.name, path, tab->recent_key}, tab->revision.Get(),
-          tab->document.CreateSnapshot(), tab->baseline, info.has_bom});
+          tab->dirty.Get(), info.name, path, tab->recent_key, {}, {}, info.encoding}, tab->revision.Get(),
+          tab->document.CreateSnapshot(), tab->baseline});
     }
   }
 #ifdef PLUMORA_MOBILE
@@ -161,7 +161,7 @@ Task<void> Session::Checkpoint(ToastHandle toast) {
       std::ranges::equal(last->pages, image.pages, [](const auto& a, const auto& b) {
         return a.meta.id == b.meta.id && a.meta.dirty == b.meta.dirty && a.meta.key == b.meta.key &&
                a.meta.name == b.meta.name && a.meta.path == b.meta.path && a.meta.zoom == b.meta.zoom &&
-               a.revision == b.revision && a.bom == b.bom;
+               a.revision == b.revision && a.meta.encoding == b.meta.encoding;
       })) co_return;
   last.reset();
   const auto ticket = ++generation;
