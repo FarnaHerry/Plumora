@@ -63,10 +63,11 @@ class ReleaseAssets(unittest.TestCase):
         for asset in deb, rpm, setup:
             self.assertTrue((packages / asset).is_file())
         self.assertEqual(sums, env["PLUMORA_SUMS"])
-        self.assertEqual(sums, "Plumora-0.1.15-SHA256SUMS")
+        self.assertEqual(sums, "SHA256SUMS")
         notes = (self.root / "release-notes.md").read_text(encoding="utf-8")
         self.assertIn("## Plumora v0.1.15", notes)
-        self.assertIn(f"gpg --verify {sums}.asc {sums}", notes)
+        self.assertIn("gpg --verify SHA256SUMS.asc SHA256SUMS", notes)
+        self.assertIn("sha256sum --check --ignore-missing SHA256SUMS", notes)
         self.invoke("stage", "0.1.15", success=False)
         (packages / setup).rename(packages / "Plumora-v0.1.15-windows-x64-Setup.exe")
         self.invoke("stage", "v0.1.15", success=False)

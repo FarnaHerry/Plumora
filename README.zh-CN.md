@@ -156,7 +156,7 @@ Android 和 iOS 一次只打开一份文档。文件名和常用操作共用一�
 
 [CI](.github/workflows/ci.yml) 检查 Windows、Linux 和 Android。[Apple 工作流](.github/workflows/apple.yml) 在版本标签、Apple 平台配置变更或手动触发时独立运行。macOS 和 iOS 的排队、失败都不阻塞主流程。
 
-v0.1.14 之后的附件统一命名为 `Plumora-X.Y.Z-系统-架构.扩展名`。Windows 使用 `windows-x86_64`（`.exe`、`.zip`），Linux 使用 `linux-x86_64`（`.tar.gz`、`.deb`、`.rpm`），Android 使用 `android-arm64.apk`。APT 和 DNF 软件源保留发行版标准文件名。请用 `Plumora-X.Y.Z-SHA256SUMS` 和同名 `.asc` 签名校验下载文件。历史附件与签名保持原样。标签、发布标题和[更新日志](CHANGELOG.md)标题保留版本前缀 `v`。
+v0.1.14 之后的附件统一命名为 `Plumora-X.Y.Z-系统-架构.扩展名`。Windows 使用 `windows-x86_64`（`.exe`、`.zip`），Linux 使用 `linux-x86_64`（`.tar.gz`、`.deb`、`.rpm`），Android 使用 `android-arm64.apk`。APT 和 DNF 软件源保留发行版标准文件名。请用 `SHA256SUMS` 和 OpenPGP 签名 `SHA256SUMS.asc` 校验下载文件。历史附件与签名保持原样。标签、发布标题和[更新日志](CHANGELOG.md)标题保留版本前缀 `v`。
 
 推送 `vX.Y.Z` 标签会触发 [Release](.github/workflows/release.yml)，生成 Windows 安装包、桌面压缩包、Android ARM64 正式签名 APK、DEB、已签名 RPM，以及附带签名的 SHA256SUMS。发布草稿转为正式版后，[Pages](.github/workflows/pages.yml) 校验稳定版签名和包信息，重建 APT 和 DNF 索引。Apple 的测试产物可单独在 Actions 中下载。
 

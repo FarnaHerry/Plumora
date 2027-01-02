@@ -156,7 +156,7 @@ Plumora uses CMake, HuxerUI 0.10.0, Ink 0.1.1 and Lib-CodeEditor. The [focus pat
 
 [CI](.github/workflows/ci.yml) checks Windows, Linux and Android. [Apple builds](.github/workflows/apple.yml) run independently on version tags, Apple configuration changes and manual dispatches. Their queues and failures do not block CI or releases.
 
-After v0.1.14, downloads follow `Plumora-X.Y.Z-os-arch.ext`. Windows uses `windows-x86_64` with `.exe` or `.zip`, Linux uses `linux-x86_64` with `.tar.gz`, `.deb` or `.rpm`, and Android uses `android-arm64.apk`. APT and DNF keep their native filenames. Verify downloads with `Plumora-X.Y.Z-SHA256SUMS` and its `.asc` signature. Earlier releases keep their original filenames and signatures. Tags, release titles and [changelog](CHANGELOG.md) headings keep the `v` prefix.
+After v0.1.14, downloads follow `Plumora-X.Y.Z-os-arch.ext`. Windows uses `windows-x86_64` with `.exe` or `.zip`, Linux uses `linux-x86_64` with `.tar.gz`, `.deb` or `.rpm`, and Android uses `android-arm64.apk`. APT and DNF keep their native filenames. Verify downloads with `SHA256SUMS` and its OpenPGP signature `SHA256SUMS.asc`. Earlier releases keep their original filenames and signatures. Tags, release titles and [changelog](CHANGELOG.md) headings keep the `v` prefix.
 
 Pushing `vX.Y.Z` runs [Release](.github/workflows/release.yml) to draft the Windows installer, desktop archives, release-signed Android ARM64 APK, DEB, signed RPM and signed SHA256SUMS. When the draft is published, [Pages](.github/workflows/pages.yml) verifies stable release signatures and package metadata and rebuilds the APT and DNF indexes. Apple test artifacts are available separately in Actions.
 

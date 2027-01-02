@@ -18,7 +18,7 @@ def names(version):
         "android": f"{prefix}-android-arm64",
         "macos": f"{prefix}-macos-arm64",
         "ios": f"{prefix}-ios-arm64-simulator",
-        "sums": f"{prefix}-SHA256SUMS",
+        "sums": "SHA256SUMS",
     }
 
 

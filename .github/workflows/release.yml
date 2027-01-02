@@ -111,4 +111,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "$TAG" --verify-tag --draft --notes-file ../release-notes.md --title "Plumora $TAG" Plumora-*
+          gh release create "$TAG" --verify-tag --draft --notes-file ../release-notes.md --title "Plumora $TAG" \
+            Plumora-* "$PLUMORA_SUMS" "$PLUMORA_SUMS.asc"
