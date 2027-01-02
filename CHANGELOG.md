@@ -1,5 +1,23 @@
 # Plumora
 
+## v0.1.16
+
+### 中文
+
+- Windows、Linux 和 Android 现在可以打开并按原编码保存 UTF-8、UTF-16、UTF-32 和 GB18030 文本。GBK、GB2312 文件按 GB18030 读写。短文本和无 BOM 文件可能识别不准，遇到乱码可点击状态栏的编码，选择其他编码重新打开或保存。
+- 点击状态栏的换行符，可将全文统一为 CRLF、LF、CR 或跟随平台。转换可一次撤销，混合换行文件打开时保留原样。在「设置 → 新建文档」中可指定默认编码和换行符。
+- 点击状态栏的缩放比例，可选用 12 个预设或输入 75% 到 500% 之间的整数。每个标签页独立缩放，窄窗口按可用空间显示状态栏选项。
+- Windows 窗口在首帧绘制完成后再显示，减少启动时的闪烁。使用 v0.1.14 或更早版本的 Windows 用户仍需手动升级一次。
+- 本次提供 Windows x86_64、Linux x86_64 和 Android ARM64 安装包。macOS 和 iOS 构建为可选检查，本次未提供 Apple 平台安装包。
+
+### English
+
+- On Windows, Linux and Android, open and save UTF-8, UTF-16, UTF-32 and GB18030 text while preserving the original encoding. Plumora reads and writes GBK and GB2312 files as GB18030. Detection can be ambiguous for short files or files without a BOM. Click the encoding in the status bar to reopen or save with another encoding.
+- Click the line ending in the status bar to convert the whole document to CRLF, LF, CR or the platform default in one undoable step. Mixed endings are preserved on open. Choose defaults for encoding and line endings in Settings → New documents.
+- Click the zoom percentage in the status bar to choose one of 12 presets or enter a whole number from 75% to 500%. Each tab keeps its own zoom. Narrow windows show status bar controls as space allows.
+- On Windows, the window appears after the first frame is ready to reduce startup flicker. Windows users on v0.1.14 or earlier still need one manual upgrade.
+- Packages are available for Windows x86_64, Linux x86_64 and Android ARM64. macOS and iOS builds remain optional checks. This release includes no Apple packages.
+
 ## v0.1.15
 
 ### 中文
