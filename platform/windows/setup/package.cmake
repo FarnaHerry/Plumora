@@ -28,7 +28,7 @@ run("${wix}" build Package.wxs OpenWith.wxs -arch x64 -bindpath "Application=${s
     -bindpath "Project=${root}" -out "${stage}/Plumora.msi")
 run("${wix}" build Bundle.wxs "${stage}/payloads.wxs" -arch x64
     -bindpath "Installer=${stage}/installer" -bindpath "Package=${stage}"
-    -bindpath "Project=${root}" -out "${stage}/Plumora-windows-x64-Setup.exe")
-file(COPY_FILE "${stage}/Plumora-windows-x64-Setup.exe" "${build}/Plumora-windows-x64-Setup.exe")
+    -bindpath "Project=${root}" -out "${stage}/${setup}")
+file(COPY_FILE "${stage}/${setup}" "${build}/${setup}")
 file(COPY_FILE "${stage}/Plumora.msi" "${root}/${config}/Plumora.msi")
 file(REMOVE_RECURSE "${stage}")

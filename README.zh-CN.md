@@ -32,7 +32,7 @@ Plumora 是一款面向 Windows、Linux 和 macOS 的多标签纯文本记事本
 
 ## 下载与安装
 
-[Android ARM64 下载](https://github.com/FarnaHerry/Plumora/releases/latest) · 从 v0.1.4 起，正式包使用固定的发布签名。新包命名为 `Plumora-vX.Y.Z-android-arm64.apk`，历史附件保留原名。首次从 v0.1.3 或其他调试版切换时，请将文档备份到应用外，再卸载旧版并安装正式包。之后可直接安装使用同一正式签名的更新。
+[Android ARM64 下载](https://github.com/FarnaHerry/Plumora/releases/latest) · 从 v0.1.4 起，正式包使用固定的发布签名。新包命名为 `Plumora-X.Y.Z-android-arm64.apk`，历史附件保留原名。首次从 v0.1.3 或其他调试版切换时，请将文档备份到应用外，再卸载旧版并安装正式包。之后可直接安装使用同一正式签名的更新。
 
 从 [Releases](https://github.com/FarnaHerry/Plumora/releases) 获取发布包。Linux 软件源面向 x86-64，要求 GTK 4.14+，具体依赖由包管理器检查。从 v0.1.1 开始，包名和命令都是 `plumora`，安装时会替换原来的 `pluma-ink` v0.1.0。旧软件源用户请先停用指向 `/Pluma/` 的源，再导入新配置。
 
@@ -109,11 +109,13 @@ cmake --build build-debug --config Debug --target Plumora --parallel 3
 
 ## 桌面集成
 
-**Windows 安装版** 使用 `Plumora-vX.Y.Z-windows-x64-Setup.exe`。安装向导支持选择安装位置和桌面快捷方式，自动添加开始菜单项和「打开方式」候选项。再次运行可修复或卸载。升级前请保存文档。安装版无需运行下方的便携版注册脚本。
+**Windows 安装版** 使用 `Plumora-X.Y.Z-windows-x86_64.exe`。安装向导支持选择安装位置和桌面快捷方式，自动添加开始菜单项和「打开方式」候选项。再次运行可修复或卸载。升级前请保存文档。安装版无需运行下方的便携版注册脚本。
 
 **Microsoft Store 版（筹备中）** [x64 MSIX](platform/windows/msix/README.md) 单独保存设置、最近文件和恢复草稿。切换版本或卸载前，请先将草稿保存到文件。Windows 管理「打开方式」和更新，可从「设置 → 关于 Plumora」打开 Microsoft Store 更新页。
 
-**Windows x64 更新（安装版和便携版）** 默认每次启动时在后台检查一次稳定版。发现新版本后，工具栏下方会出现提示，可选择「下载并安装」或「稍后」。在「设置 → 关于 Plumora」中关闭「启动时自动检查更新」后，仍可手动检查。启动时离线或已是最新版本均不打扰。
+**Windows x64 更新（安装版和便携版）** v0.1.14 及更早版本只识别旧安装包名称。升级到采用新名称的版本时，请从 [Releases](https://github.com/FarnaHerry/Plumora/releases/latest) 手动下载安装一次。
+
+默认每次启动时在后台检查一次稳定版。发现新版本后，工具栏下方会出现提示，可选择「下载并安装」或「稍后」。在「设置 → 关于 Plumora」中关闭「启动时自动检查更新」后，仍可手动检查。启动时离线或已是最新版本均不打扰。
 
 请先保存修改并关闭其他 Plumora 窗口。点击「下载并安装」后程序才会下载安装包，校验 SHA-256 和 Ed25519 签名，通过后关闭编辑器并打开 Ink 安装向导。升级沿用原安装目录。便携版也会启动安装向导，保留原便携目录。
 
@@ -130,7 +132,7 @@ cmake --build build-debug --config Debug --target Plumora --parallel 3
 ```powershell
 cmake -S . -B build -A x64 -DPLUMORA_WINDOWS_SETUP=ON
 cmake --build build --config Release --target PlumoraSetup --parallel 3
-# build/Plumora-windows-x64-Setup.exe
+# build/Plumora-X.Y.Z-windows-x86_64.exe
 ```
 
 **Linux** 将安装前缀改为 `~/.local`，确保桌面会话的 PATH 包含 `~/.local/bin`，然后运行 `update-desktop-database ~/.local/share/applications`。
@@ -143,7 +145,7 @@ Android 和 iOS 一次只打开一份文档。文件名和常用操作共用一�
 
 新建、打开其他文件或关闭当前文档前，如有未保存修改，可选择「保存」「放弃更改」或「返回编辑」。取消选文件或读取失败时，原文档会保留。启动行为可选「恢复上次的文档」。旧版多标签会话中的其他未保存内容可在起始页的「恢复的草稿」中逐份打开。
 
-- **Android ARM64** · 在 Linux 上准备 JDK 17、Gradle 8.13、Ninja、Android SDK 36 和 NDK 29.0.14206865。设置 `ANDROID_HOME` 后从仓库根目录运行 `bash platform/android/build.sh` → `build-android/Plumora-android-arm64-debug.apk`.
+- **Android ARM64** · 在 Linux 上准备 JDK 17、Gradle 8.13、Ninja、Android SDK 36 和 NDK 29.0.14206865。设置 `ANDROID_HOME` 后从仓库根目录运行 `bash platform/android/build.sh` → `build-android/Plumora-X.Y.Z-android-arm64-debug.apk`.
 - **iOS Simulator ARM64** · 在搭载 Apple 芯片的 Mac 上选择 Xcode 26，运行 `bash platform/ios/build.sh` → `build-ios/Plumora.app`. `xcrun simctl install booted build-ios/Plumora.app` · `xcrun simctl launch booted dev.farna.plumora`.
 
 ## 开发与发布
@@ -152,7 +154,7 @@ Android 和 iOS 一次只打开一份文档。文件名和常用操作共用一�
 
 [CI](.github/workflows/ci.yml) 检查 Windows、Linux 和 Android。[Apple 工作流](.github/workflows/apple.yml) 在版本标签、Apple 平台配置变更或手动触发时独立运行。macOS 和 iOS 的排队、失败都不阻塞主流程。
 
-从 v0.1.3 开始，发布标题、[更新日志](CHANGELOG.md)、各平台附件和签名清单都包含版本号。请用同一版本的 `Plumora-vX.Y.Z-SHA256SUMS` 和 `.asc` 校验下载文件。构建目录中的本地文件名保持不变。
+v0.1.14 之后的附件统一命名为 `Plumora-X.Y.Z-系统-架构.扩展名`。Windows 使用 `windows-x86_64`（`.exe`、`.zip`），Linux 使用 `linux-x86_64`（`.tar.gz`、`.deb`、`.rpm`），Android 使用 `android-arm64.apk`。APT 和 DNF 软件源保留发行版标准文件名。请用 `Plumora-X.Y.Z-SHA256SUMS` 和同名 `.asc` 签名校验下载文件。历史附件与签名保持原样。标签、发布标题和[更新日志](CHANGELOG.md)标题保留版本前缀 `v`。
 
 推送 `vX.Y.Z` 标签会触发 [Release](.github/workflows/release.yml)，生成 Windows 安装包、桌面压缩包、Android ARM64 正式签名 APK、DEB、已签名 RPM，以及附带签名的 SHA256SUMS。发布草稿转为正式版后，[Pages](.github/workflows/pages.yml) 校验稳定版签名和包信息，重建 APT 和 DNF 索引。Apple 的测试产物可单独在 Actions 中下载。
 

@@ -32,7 +32,7 @@ Plumora is a tabbed plain-text editor for Windows, Linux and macOS. The [Ink](ht
 
 ## Download and install
 
-[Download Android ARM64](https://github.com/FarnaHerry/Plumora/releases/latest) · Official builds use a persistent signing key since v0.1.4. New packages use `Plumora-vX.Y.Z-android-arm64.apk`. Older releases keep their original filenames. To switch from v0.1.3 or any debug build, back up documents outside the app, uninstall the old build and install the release APK. Later releases with the same signature can update it in place.
+[Download Android ARM64](https://github.com/FarnaHerry/Plumora/releases/latest) · Official builds use a persistent signing key since v0.1.4. New packages use `Plumora-X.Y.Z-android-arm64.apk`. Older releases keep their original filenames. To switch from v0.1.3 or any debug build, back up documents outside the app, uninstall the old build and install the release APK. Later releases with the same signature can update it in place.
 
 Download archives from [Releases](https://github.com/FarnaHerry/Plumora/releases). The Linux repositories target x86-64 and require GTK 4.14+ and the runtime libraries checked by your package manager. Starting with v0.1.1, the package and command are `plumora`. Installing this package replaces the original `pluma-ink` v0.1.0. If you used the old repository, disable its `/Pluma/` entry before importing the new configuration.
 
@@ -109,11 +109,13 @@ Press F1 or open Settings → Shortcuts. Select a command and press a new combin
 
 ## Desktop integration
 
-**Windows installer** Run `Plumora-vX.Y.Z-windows-x64-Setup.exe` to choose the destination and optionally create a desktop shortcut. Setup adds a Start menu entry and an Open With candidate. Run it again to repair or uninstall. Save your work before upgrading. The registration script below is for portable builds.
+**Windows installer** Run `Plumora-X.Y.Z-windows-x86_64.exe` to choose the destination and optionally create a desktop shortcut. Setup adds a Start menu entry and an Open With candidate. Run it again to repair or uninstall. Save your work before upgrading. The registration script below is for portable builds.
 
 **Microsoft Store build (in preparation)** The [x64 MSIX](platform/windows/msix/README.md) has separate settings, recent files and draft recovery. Save drafts to files before switching editions or uninstalling. Windows manages Open With and updates. Settings → About Plumora opens Microsoft Store updates.
 
-**Windows x64 updates (installer and portable)** Plumora checks for a new stable version once at startup by default. If one is available, a banner offers Download and install or Later. You can turn off Check for updates on startup under Settings → About Plumora and still check manually there. Startup checks are silent when offline or up to date.
+**Windows x64 updates (installer and portable)** If you use v0.1.14 or earlier, download the next installer manually from [Releases](https://github.com/FarnaHerry/Plumora/releases/latest) once. Older builds only recognize the previous installer filename.
+
+Plumora checks for a new stable version once at startup by default. If one is available, a banner offers Download and install or Later. You can turn off Check for updates on startup under Settings → About Plumora and still check manually there. Startup checks are silent when offline or up to date.
 
 Save your changes and close other Plumora windows before choosing Download and install. Only then does Plumora download the installer, verify its SHA-256 digest and Ed25519 signature, close the editor and open Ink Setup. Upgrades reuse the registered location. The portable build also opens Setup and leaves the portable directory intact.
 
@@ -130,7 +132,7 @@ Supported extensions include `.txt`, `.md`, `.markdown`, `.log`, `.ini`, `.cfg`,
 ```powershell
 cmake -S . -B build -A x64 -DPLUMORA_WINDOWS_SETUP=ON
 cmake --build build --config Release --target PlumoraSetup --parallel 3
-# build/Plumora-windows-x64-Setup.exe
+# build/Plumora-X.Y.Z-windows-x86_64.exe
 ```
 
 **Linux** Use `~/.local` as the install prefix, include `~/.local/bin` in the desktop session’s PATH and run `update-desktop-database ~/.local/share/applications`.
@@ -143,7 +145,7 @@ Android and iOS open one document at a time. The editor fills the space below a 
 
 Before replacing or closing an edited document, choose Save, Discard or Keep editing. Cancelling the file picker or a failed read leaves the original in place. Choose **Restore last document** to resume on launch. Other unsaved drafts from older multi-tab sessions appear on the start page as recovered copies.
 
-- **Android ARM64** · On Linux, install JDK 17, Gradle 8.13, Ninja, Android SDK 36 and NDK 29.0.14206865. Set `ANDROID_HOME` and run `bash platform/android/build.sh` → `build-android/Plumora-android-arm64-debug.apk`.
+- **Android ARM64** · On Linux, install JDK 17, Gradle 8.13, Ninja, Android SDK 36 and NDK 29.0.14206865. Set `ANDROID_HOME` and run `bash platform/android/build.sh` → `build-android/Plumora-X.Y.Z-android-arm64-debug.apk`.
 - **iOS Simulator ARM64** · On Apple silicon with Xcode 26, run `bash platform/ios/build.sh` → `build-ios/Plumora.app`. `xcrun simctl install booted build-ios/Plumora.app` · `xcrun simctl launch booted dev.farna.plumora`.
 
 ## Development and releases
@@ -152,7 +154,7 @@ Plumora uses CMake, HuxerUI 0.9.7, Ink 0.1.1 and Lib-CodeEditor. The [focus patc
 
 [CI](.github/workflows/ci.yml) checks Windows, Linux and Android. [Apple builds](.github/workflows/apple.yml) run independently on version tags, Apple configuration changes and manual dispatches. Their queues and failures do not block CI or releases.
 
-Starting with v0.1.3, release titles, [changelog](CHANGELOG.md) entries, platform downloads and checksum files carry the version. Verify downloads with the matching `Plumora-vX.Y.Z-SHA256SUMS` and its `.asc` signature. Local build filenames stay unchanged.
+After v0.1.14, downloads follow `Plumora-X.Y.Z-os-arch.ext`. Windows uses `windows-x86_64` with `.exe` or `.zip`, Linux uses `linux-x86_64` with `.tar.gz`, `.deb` or `.rpm`, and Android uses `android-arm64.apk`. APT and DNF keep their native filenames. Verify downloads with `Plumora-X.Y.Z-SHA256SUMS` and its `.asc` signature. Earlier releases keep their original filenames and signatures. Tags, release titles and [changelog](CHANGELOG.md) headings keep the `v` prefix.
 
 Pushing `vX.Y.Z` runs [Release](.github/workflows/release.yml) to draft the Windows installer, desktop archives, release-signed Android ARM64 APK, DEB, signed RPM and signed SHA256SUMS. When the draft is published, [Pages](.github/workflows/pages.yml) verifies stable release signatures and package metadata and rebuilds the APT and DNF indexes. Apple test artifacts are available separately in Actions.
 

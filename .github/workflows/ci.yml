@@ -27,19 +27,24 @@ jobs:
       matrix:
         include:
           - os: windows-2025
-            platform: windows-x64
+            platform: windows-x86_64
+            artifact: PLUMORA_WINDOWS
           - os: ubuntu-24.04
-            platform: linux-x64
+            platform: linux-x86_64
+            artifact: PLUMORA_LINUX
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Verify release version and changelog
-        if: runner.os == 'Linux'
+        shell: bash
         run: |
           tag=""
           if [[ $GITHUB_REF_TYPE == tag ]]; then tag=$GITHUB_REF_NAME; fi
-          python3 .github/scripts/release.py check "$tag"
+          python .github/scripts/release.py check "$tag" --github-env
+      - name: Test release filenames and repository mappings
+        if: runner.os == 'Linux'
+        run: python3 tests/release_assets.py
       - name: Install GTK and compiler
         if: runner.os == 'Linux'
         run: |
@@ -67,14 +72,16 @@ jobs:
       - name: Verify Linux relaunch and file activation
         if: runner.os == 'Linux'
         run: xvfb-run -a dbus-run-session -- bash .github/scripts/test-relaunch.sh dist/bin/Plumora
+      - name: Package Linux
+        if: runner.os == 'Linux'
+        run: tar -czf "$PLUMORA_LINUX.tar.gz" -C dist .
       - name: Check offline repository setup in DEB and RPM
         if: runner.os == 'Linux' && !startsWith(github.ref, 'refs/tags/v')
         run: |
           sudo apt-get install -y rpm rpm2cpio cpio dpkg-dev
           mkdir -p packages
-          tar -czf packages/Plumora-linux-x64.tar.gz -C dist .
-          version=$(awk '/^project\(Plumora VERSION / {print $3}' CMakeLists.txt)
-          bash .github/scripts/package-linux.sh "v$version"
+          cp "$PLUMORA_LINUX.tar.gz" packages/
+          bash .github/scripts/package-linux.sh "$PLUMORA_VERSION"
           bash .github/scripts/test-linux-packages.sh
       - name: Build and test Windows setup
         if: runner.os == 'Windows'
@@ -84,19 +91,16 @@ jobs:
         run: |
           cmake --build build --config Release --target PlumoraSetup --parallel 3
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Copy-Item build/Plumora-windows-x64-Setup.exe .
+          Copy-Item -LiteralPath "build/$env:PLUMORA_WINDOWS.exe" .
           ./.github/scripts/test-setup.ps1
       - name: Package Windows
         if: runner.os == 'Windows'
-        run: Compress-Archive -Path dist/* -DestinationPath Plumora-windows-x64.zip
-      - name: Package Unix
-        if: runner.os != 'Windows' && startsWith(github.ref, 'refs/tags/v')
-        run: tar -czf Plumora-${{ matrix.platform }}.tar.gz -C dist .
+        run: Compress-Archive -Path dist/* -DestinationPath "$env:PLUMORA_WINDOWS.zip"
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Windows' || startsWith(github.ref, 'refs/tags/v')
         with:
-          name: Plumora-${{ matrix.platform }}
-          path: Plumora-${{ matrix.platform }}*
+          name: ${{ env[matrix.artifact] }}
+          path: ${{ env[matrix.artifact] }}.*
           if-no-files-found: error
   android:
     name: Android ARM64
@@ -110,6 +114,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - run: python3 .github/scripts/release.py check --github-env
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
@@ -122,17 +127,17 @@ jobs:
       - name: Verify debug signature
         if: ${{ !inputs.release_android }}
         run: |
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify build-android/Plumora-android-arm64-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "build-android/$PLUMORA_ANDROID-debug.apk"
       - uses: actions/upload-artifact@v4
         if: ${{ !inputs.release_android }}
         with:
-          name: Plumora-android-arm64-debug
-          path: build-android/Plumora-android-arm64-debug.apk
+          name: ${{ env.PLUMORA_ANDROID }}-debug
+          path: build-android/${{ env.PLUMORA_ANDROID }}-debug.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: inputs.release_android
         with:
           name: Android-unsigned
-          path: build-android/Plumora-android-arm64-unsigned.apk
+          path: build-android/${{ env.PLUMORA_ANDROID }}-unsigned.apk
           retention-days: 1
           if-no-files-found: error

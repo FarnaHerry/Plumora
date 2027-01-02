@@ -23,20 +23,20 @@ while IFS= read -r tag; do
   # The original signed v0.1.0 assets predate the rename.
   name=plumora
   if [[ $tag == v0.1.0 ]]; then name=pluma-ink; fi
-  deb=${name}_${v}-1_amd64.deb
-  pkg=$name-$v-1.x86_64.rpm
-  sums="Plumora-$tag-SHA256SUMS"
-  case "$tag" in v0.1.0|v0.1.1|v0.1.2) sums=SHA256SUMS ;; esac
+  assets=$(python3 .github/scripts/release.py repository "$tag")
+  read -r deb pkg sums setup <<< "$assets"
+  deb_repo=${name}_${v}-1_amd64.deb
+  rpm_repo=$name-$v-1.x86_64.rpm
   gh release download "$tag" -D "$work/$tag" -p "$deb" -p "$pkg" -p "$sums" -p "$sums.asc"
   (
     cd "$work/$tag"
     gpg --batch --verify "$sums.asc" "$sums"
     if [[ $tag == "$latest" ]]; then
-      setup="Plumora-$tag-windows-x64-Setup.exe"
+      test -n "$setup"
       gh release download "$tag" -p "$setup"
       hash=$(sha256sum "$setup" | cut -d' ' -f1)
       grep -Fx "$hash  $setup" "$sums"
-      printf '%s\n' "$v" "$hash" "$(stat -c%s "$setup")" > "$RUNNER_TEMP/plumora-setup.txt"
+      printf '%s\n' "$v" "$hash" "$(stat -c%s "$setup")" "$setup" > "$RUNNER_TEMP/plumora-setup.txt"
     fi
     sha256sum "$deb" "$pkg" | while read -r hash file; do
       grep -Fx "$hash  $file" "$sums"
@@ -44,10 +44,11 @@ while IFS= read -r tag; do
     test "$(dpkg-deb -f "$deb" Package)" = "$name"
     test "$(dpkg-deb -f "$deb" Version)" = "$v-1"
     test "$(dpkg-deb -f "$deb" Architecture)" = amd64
-    test "$(rpm -qp --nosignature --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}.rpm' "$pkg")" = "$pkg"
+    test "$(rpm -qp --nosignature --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}.rpm' "$pkg")" = "$rpm_repo"
     rpm --dbpath "$GNUPGHOME/rpmdb" -Kv "$pkg" | grep -i 'signature.*: OK'
-    cp "$deb" "$apt/$pool/"
-    cp "$pkg" "$rpmroot/"
+    # Preserve the verified bytes and use native filenames only inside the repositories.
+    cp "$deb" "$apt/$pool/$deb_repo"
+    cp "$pkg" "$rpmroot/$rpm_repo"
   )
 done < "$work/tags"
 (

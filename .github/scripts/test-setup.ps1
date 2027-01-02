@@ -3,8 +3,8 @@ $ErrorActionPreference = 'Stop'
 if ($env:SETUP_TEST_ENVIRONMENT -ne 'github-hosted' -or $env:RUNNER_OS -ne 'Windows') {
     throw 'This test installs a machine-wide application. Run it on the Windows CI runner.'
 }
-$setup = (Resolve-Path .\Plumora-windows-x64-Setup.exe).Path
 $version = (Get-Item .\dist\Plumora.exe).VersionInfo.ProductVersion
+$setup = (Resolve-Path -LiteralPath ".\Plumora-$version-windows-x86_64.exe").Path
 if ($version -notmatch '^\d+\.\d+\.\d+$' -or (Get-Item $setup).VersionInfo.ProductVersion -ne $version) {
     throw "Expected a matching program and installer version, got program $version"
 }

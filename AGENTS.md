@@ -30,19 +30,20 @@ python .github/scripts/release.py check
 
 - 使用语义化版本 `X.Y.Z`，根 CMake 项目版本为准。每版同步 Android versionName、iOS CFBundleShortVersionString，并递增 versionCode 与 CFBundleVersion。Windows 程序、安装器和 macOS 包使用项目版本。
 - 在 `CHANGELOG.md` 用 `## vX.Y.Z` 分节，逐版写明中英文变化、适用平台及已知限制。Git 标签固定为 `vX.Y.Z`，Release 标题固定为 `Plumora vX.Y.Z`，正文带版本。已发布的标签、文件和签名保持不变。
-- 发布附件使用 `Plumora-vX.Y.Z-平台-架构[-类型].扩展名`，Android 正式包固定为 `Plumora-vX.Y.Z-android-arm64.apk`，使用小写扩展名，已发布的历史附件保持原名。DEB 和 RPM 使用发行版命名 `plumora_X.Y.Z-1_amd64.deb` 和 `plumora-X.Y.Z-1.x86_64.rpm`。签名清单为 `Plumora-vX.Y.Z-SHA256SUMS` 和同名 `.asc`。
+- 发布附件使用 `Plumora-X.Y.Z-系统-架构.扩展名`，版本号不带 `v`，系统和扩展名用小写，架构用 `x86_64` 或 `arm64`。Windows 安装版和便携版分别使用 `.exe` 和 `.zip`，不加 Setup 后缀。Android 正式包使用 `Plumora-X.Y.Z-android-arm64.apk`。签名清单为 `Plumora-X.Y.Z-SHA256SUMS` 和同名 `.asc`。
+- DEB 和 RPM 附件也使用上述规则。Pages 校验后，按发行版规范将相同内容放入软件源，命名为 `plumora_X.Y.Z-1_amd64.deb` 和 `plumora-X.Y.Z-1.x86_64.rpm`。保留已发布版本的原始文件名和签名。
 - 获得该版本发布授权并确认目标提交 CI 通过后，再推送标签。Release 工作流重新构建、检查版本、打包签名并创建草稿。核对附件、SHA-256、OpenPGP 签名和 APK 签名后再发布。
 - 正式发布触发 Pages 重建软件源。验证线上 APT InRelease、DNF repomd.xml 签名、软件包版本以及 DEB/RPM 与 Release 的校验值。维护对旧版签名清单的兼容。
 
 ## Windows 更新
 
-- Windows x64 使用仓库锁定的 Lib-DesktopUpdater，只接受官方稳定版 Setup.exe。保留安装器升级 GUID，只在首次安装时选择路径。
+- Windows x64 使用仓库锁定的 Lib-DesktopUpdater，仅接受官方稳定版 `Plumora-X.Y.Z-windows-x86_64.exe`，更新协议仍使用 `x64`。保留安装器升级 GUID，只在首次安装时选择路径。
 - Pages 先校验 OpenPGP 签名清单和安装包哈希，再在独立步骤使用 Secret `DESKTOP_UPDATE_SIGNING_KEY` 签署 `windows-x64.json`。私钥为 Base64 编码的 PKCS#8 DER，仅在签名步骤使用。客户端固定 `platform/windows/update-key.txt` 中的 Ed25519 公钥。不得跳过验签或为通过测试直接替换公钥。
 - Windows x64 默认启动时后台检查一次更新，可在设置中关闭。拆窗不重复检查，离线或无新版时静默，手动检查始终可用。仅在用户选择「下载并安装」后下载，启动安装器前重新检查未保存内容、多窗口和会话备份，保留正常关闭流程。
 
 ## Android 签名
 
-- 日常 CI（推送、PR 和手动运行 CI）执行 `assembleDebug`，只上传 `Plumora-android-arm64-debug.apk`。构建任务不接收正式密钥。
+- 日常 CI（推送、PR 和手动运行 CI）执行 `assembleDebug`，只上传 `Plumora-X.Y.Z-android-arm64-debug.apk`。构建任务不接收正式密钥。
 - 从 v0.1.4 开始，Release 用 `assembleRelease` 生成未签名 APK。独立的 `sign_android` 任务通过 [签名脚本](.github/scripts/sign-android.sh) 校验包名、版本、架构、调试标记和对齐，再用 `apksigner` 正式签名并验证证书。仅标签构建上传签名包供 Release 打包，禁止回退到 Debug 或未签名包。
 - 只在签名步骤注入仓库 Secrets `ANDROID_KEYSTORE_BASE64`、`ANDROID_STORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。JKS 仅在运行器临时目录解码并在退出时清理。禁止打印密钥、密码和 Base64，禁止将它们写入缓存、构建产物或 Git。
 - 正式证书 SHA-256 为 `5cb47b9082fae1b43fc811223f10f371ca559a8aa4076358bec710d4e3afb82a`。更换凭据后在 `main` 手动运行 Release，两个输入都留空即可验证签名。此模式不上传签名包、不创建草稿。证书不匹配时先核对密钥，禁止为通过检查直接替换指纹。仅恢复已有标签的打包时同时填写 `tag` 和原 Release 的 `run`。

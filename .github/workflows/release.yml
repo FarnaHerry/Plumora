@@ -39,7 +39,7 @@ jobs:
         run: |
           tag=""
           if [[ $GITHUB_REF_TYPE == tag ]]; then tag=$GITHUB_REF_NAME; fi
-          python3 .github/scripts/release.py check "$tag"
+          python3 .github/scripts/release.py check "$tag" --github-env
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0"
       - name: Sign and verify Android release
         env:
@@ -51,8 +51,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'push'
         with:
-          name: Plumora-android-arm64
-          path: Plumora-android-arm64.apk
+          name: ${{ env.PLUMORA_ANDROID }}
+          path: ${{ env.PLUMORA_ANDROID }}.apk
           if-no-files-found: error
   release:
     needs: [packages, sign_android]
@@ -88,12 +88,13 @@ jobs:
           pattern: Plumora-*
           merge-multiple: true
           path: packages
+      - run: python3 .github/scripts/release.py check "$TAG" --github-env
       - name: Check required artifacts and build Linux packages
         run: |
-          test -s packages/Plumora-windows-x64.zip
-          test -s packages/Plumora-windows-x64-Setup.exe
-          test -s packages/Plumora-linux-x64.tar.gz
-          test -s packages/Plumora-android-arm64.apk
+          test -s "packages/$PLUMORA_WINDOWS.zip"
+          test -s "packages/$PLUMORA_WINDOWS.exe"
+          test -s "packages/$PLUMORA_LINUX.tar.gz"
+          test -s "packages/$PLUMORA_ANDROID.apk"
           sudo apt-get update
           sudo apt-get install -y rpm rpm2cpio cpio dpkg-dev desktop-file-utils libgtk-4-1 libsoup-3.0-0
           bash .github/scripts/package-linux.sh "$TAG"
@@ -110,4 +111,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "$TAG" --verify-tag --draft --notes-file ../release-notes.md --title "Plumora $TAG" Plumora-* plumora*
+          gh release create "$TAG" --verify-tag --draft --notes-file ../release-notes.md --title "Plumora $TAG" Plumora-*

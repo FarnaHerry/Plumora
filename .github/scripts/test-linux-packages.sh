@@ -5,7 +5,10 @@ work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 deb=$work/deb
 rpmroot=$work/rpm
-dpkg-deb --raw-extract packages/plumora_*_amd64.deb "$deb"
+archive="packages/${PLUMORA_LINUX:?}"
+test "$(dpkg-deb -f "$archive.deb" Architecture)" = amd64
+test "$(rpm -qp --qf '%{ARCH}' "$archive.rpm")" = x86_64
+dpkg-deb --raw-extract "$archive.deb" "$deb"
 parts=$deb/etc/apt/sources.list.d
 source_file=$parts/plumora.sources
 configure() { DPKG_ROOT="$deb" "$deb/DEBIAN/postinst" configure; }
@@ -33,14 +36,14 @@ for path in "$parts/plumora.list" "$source_file" "$parts/other.list"; do
 done
 
 mkdir "$rpmroot"
-rpm2cpio packages/plumora-*.rpm | (cd "$rpmroot" && cpio --quiet -id --no-absolute-filenames)
+rpm2cpio "$archive.rpm" | (cd "$rpmroot" && cpio --quiet -id --no-absolute-filenames)
 cmp platform/linux/plumora.asc "$rpmroot/etc/pki/rpm-gpg/PLUMORA"
 repo=$rpmroot/etc/yum.repos.d/plumora.repo
 for line in '[plumora]' 'baseurl=https://farnaherry.github.io/Plumora/rpm/x86_64/' \
     enabled=1 gpgcheck=1 repo_gpgcheck=1 gpgkey=file:///etc/pki/rpm-gpg/PLUMORA; do
   grep -Fxq "$line" "$repo"
 done
-rpm -qp --qf '[%{FILENAMES} %{FILEFLAGS:fflags}\n]' packages/plumora-*.rpm > "$work/flags"
+rpm -qp --qf '[%{FILENAMES} %{FILEFLAGS:fflags}\n]' "$archive.rpm" > "$work/flags"
 for path in /etc/yum.repos.d/plumora.repo /etc/pki/rpm-gpg/PLUMORA; do
   grep -F "$path " "$work/flags" | grep -E ' (c.*n|n.*c)'
 done

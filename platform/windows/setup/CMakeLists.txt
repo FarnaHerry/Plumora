@@ -55,6 +55,7 @@ _huxerui_install_runtime_dependencies(Plumora Plumora . "$<TARGET_FILE_NAME:Plum
 
 add_custom_target(PlumoraSetup
     COMMAND "${CMAKE_COMMAND}" "-Dbuild=${CMAKE_BINARY_DIR}" "-Dconfig=$<CONFIG>"
+        "-Dsetup=Plumora-${PROJECT_VERSION}-windows-x86_64.exe"
         "-Dpayloads=${huxerui_SOURCE_DIR}/cmake/HuxerUIGenerateWixPayloads.cmake"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/package.cmake"
     WORKING_DIRECTORY "${out}"

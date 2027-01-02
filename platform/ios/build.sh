@@ -18,4 +18,5 @@ cp -R "$core/resources/package/." "$app/HuxerUI/"
 test -s "$app/HuxerUI/huxerui/resources.bin"
 plutil -lint "$app/Info.plist"
 codesign --force --sign - "$app"
-ditto -c -k --keepParent "$app" build-ios/Plumora-ios-simulator.zip
+version=$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")
+ditto -c -k --keepParent "$app" "build-ios/Plumora-${version:?}-ios-arm64-simulator.zip"

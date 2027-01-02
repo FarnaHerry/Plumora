@@ -1,5 +1,6 @@
 """Check version metadata before packaging and stage versioned release assets."""
 import argparse
+import os
 import plistlib
 import re
 from pathlib import Path
@@ -7,6 +8,37 @@ from pathlib import Path
 
 def read(path):
     return Path(path).read_text(encoding="utf-8")
+
+
+def names(version):
+    prefix = f"Plumora-{version}"
+    return {
+        "windows": f"{prefix}-windows-x86_64",
+        "linux": f"{prefix}-linux-x86_64",
+        "android": f"{prefix}-android-arm64",
+        "macos": f"{prefix}-macos-arm64",
+        "ios": f"{prefix}-ios-arm64-simulator",
+        "sums": f"{prefix}-SHA256SUMS",
+    }
+
+
+def repository_assets(tag):
+    """Return the published DEB, RPM, checksum and installer names for Pages."""
+    if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag):
+        raise SystemExit(f"Invalid release tag: {tag}")
+    version = tag[1:]
+    if tuple(map(int, version.split("."))) <= (0, 1, 14):
+        # Published releases and their signed checksum lists are immutable.
+        package = "pluma-ink" if tag == "v0.1.0" else "plumora"
+        if tag in ("v0.1.0", "v0.1.1", "v0.1.2"):
+            sums = "SHA256SUMS"
+            setup = "" if tag == "v0.1.0" else "Plumora-windows-x64-Setup.exe"
+        else:
+            sums = f"Plumora-{tag}-SHA256SUMS"
+            setup = f"Plumora-{tag}-windows-x64-Setup.exe"
+        return f"{package}_{version}-1_amd64.deb", f"{package}-{version}-1.x86_64.rpm", sums, setup
+    base = names(version)
+    return (base["linux"] + ".deb", base["linux"] + ".rpm", base["sums"], base["windows"] + ".exe")
 
 
 def check(tag):
@@ -25,23 +57,22 @@ def check(tag):
     if len(sections) < 3 or sections[1] != f"v{version}" or not sections[2].strip():
         raise SystemExit(f"Expected release notes for v{version} at the top of CHANGELOG.md")
     print(f"Plumora v{version} (build {code})")
-    return sections[2].strip()
+    return version, sections[2].strip()
 
 
-def stage(tag, notes):
+def stage(version, notes):
     directory = Path("packages")
-    binaries = ["windows-x64-Setup.exe", "windows-x64.zip",
-                "linux-x64.tar.gz", "android-arm64.apk"]
-    version = tag[1:]
-    packages = [f"plumora_{version}-1_amd64.deb", f"plumora-{version}-1.x86_64.rpm"]
-    expected = set(packages + ["Plumora-" + name for name in binaries])
+    base = names(version)
+    expected = {
+        base["windows"] + ".exe", base["windows"] + ".zip",
+        base["linux"] + ".tar.gz", base["linux"] + ".deb", base["linux"] + ".rpm",
+        base["android"] + ".apk",
+    }
     if {p.name for p in directory.iterdir()} != expected or any(
             not (directory / name).is_file() or not (directory / name).stat().st_size for name in expected):
         raise SystemExit(f"Expected exactly six non-empty release assets: {sorted(expected)}")
-    for name in binaries:
-        (directory / f"Plumora-{name}").rename(directory / f"Plumora-{tag}-{name}")
-    sums = f"Plumora-{tag}-SHA256SUMS"
-    Path("release-notes.md").write_text(f"""## Plumora {tag}
+    sums = base["sums"]
+    Path("release-notes.md").write_text(f"""## Plumora v{version}
 
 {notes}
 
@@ -61,11 +92,20 @@ sha256sum --check --ignore-missing {sums}
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("action", choices=["check", "stage"])
+    parser.add_argument("action", choices=["check", "stage", "repository"])
     parser.add_argument("tag", nargs="?")
+    parser.add_argument("--github-env", action="store_true", help="Export artifact names for later workflow steps")
     args = parser.parse_args()
-    if args.action == "stage" and not args.tag:
-        parser.error("stage requires a version tag")
-    notes = check(args.tag)
+    if args.action != "check" and not args.tag:
+        parser.error(f"{args.action} requires a version tag")
+    if args.action == "repository":
+        print(*repository_assets(args.tag))
+        raise SystemExit
+    version, notes = check(args.tag)
     if args.action == "stage":
-        stage(args.tag, notes)
+        stage(version, notes)
+    if args.github_env:
+        with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+            print(f"PLUMORA_VERSION={version}", file=env)
+            for key, value in names(version).items():
+                print(f"PLUMORA_{key.upper()}={value}", file=env)

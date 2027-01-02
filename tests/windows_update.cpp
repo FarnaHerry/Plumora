@@ -5,11 +5,11 @@
 
 int main() {
   namespace du = huxerui::desktopupdater;
-  // First signed Pages feed, checked offline against the client trust root.
+  // The URL is outside the signed payload. Exercise the new path with the original signed bytes.
   constexpr auto manifest = R"({
     "schema_version":1, "version":"0.1.6", "channel":"stable",
     "assets":[{"platform":"windows","arch":"x64","format":"windows_setup_exe",
-    "url":"https://github.com/FarnaHerry/Plumora/releases/download/v0.1.6/Plumora-v0.1.6-windows-x64-Setup.exe",
+    "url":"https://github.com/FarnaHerry/Plumora/releases/download/v0.1.6/Plumora-0.1.6-windows-x86_64.exe",
     "sha256":"3a9115221edd391e7521f65791648078105b6da59d02946e2ad2b482808a9fff",
     "size":4613105,"ed25519_sig":"X6l5svnvlufxFcSlrG2ftFz+jr/3yOeXyFs/p8gJc/77XoQGHK+DoTCuq4xwEsf37m/X0CnWx6TVvdBEKnpGBg=="}]
   })";
@@ -35,8 +35,14 @@ int main() {
   const auto current = Status::Checked({}, true);
   if (current.notify || current.release || current.phase != Status::Phase::Current) return 10;
   if (Status::Checked({true, std::nullopt}, true) != Status{}) return 11;
-  release.asset.url += ".zip";
-  if (valid() || Status::Checked({true, release}, true) != Status{}) return 3;
+  for (auto path : {"v0.1.6/Plumora-v0.1.6-windows-x64-Setup.exe",
+                    "v0.1.6/Plumora-v0.1.6-windows-x86_64.exe",
+                    "v0.1.6/Plumora-0.1.6-windows-x86_64.zip",
+                    "v0.1.6/Plumora-0.1.6-windows-arm64.exe",
+                    "v0.1.7/Plumora-0.1.6-windows-x86_64.exe"}) {
+    release.asset.url = std::string("https://github.com/FarnaHerry/Plumora/releases/download/") + path;
+    if (valid() || Status::Checked({true, release}, true) != Status{}) return 3;
+  }
   release = *result.Value();
   release.asset.sha256_hex[0] = '0';
   if (valid()) return 4;

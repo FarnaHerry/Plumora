@@ -19,11 +19,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [macos-arm64, ios-simulator]
+        include:
+          - platform: macos-arm64
+            artifact: PLUMORA_MACOS
+          - platform: ios-simulator
+            artifact: PLUMORA_IOS
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - run: python3 .github/scripts/release.py check --github-env
       - name: Select Xcode with C++20 stop tokens
         run: |
           for dir in /Applications/Xcode_26.2.app /Applications/Xcode_26*.app; do
@@ -42,14 +47,14 @@ jobs:
           cmake --install build --component Plumora --prefix dist
           plutil -lint dist/Plumora.app/Contents/Info.plist
           test -s dist/Plumora.app/Contents/Resources/plumora.icns
-          tar -czf Plumora-macos-arm64.tar.gz -C dist .
+          tar -czf "$PLUMORA_MACOS.tar.gz" -C dist .
       - name: Build iOS simulator app
         if: matrix.platform == 'ios-simulator'
         run: bash platform/ios/build.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: Plumora-${{ matrix.platform }}
+          name: ${{ env[matrix.artifact] }}
           path: |
-            Plumora-macos-arm64.tar.gz
-            build-ios/Plumora-ios-simulator.zip
+            ${{ env.PLUMORA_MACOS }}.tar.gz
+            build-ios/${{ env.PLUMORA_IOS }}.zip
           if-no-files-found: error

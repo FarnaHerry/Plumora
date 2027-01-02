@@ -7,9 +7,10 @@ version=${1#v}
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 out=$PWD/packages
+archive="$out/Plumora-$version-linux-x86_64"
 root=$work/root
 mkdir -p "$out" "$root/usr/lib/plumora" "$root/usr/share/doc/plumora" "$root/usr/bin"
-tar -xzf "$out/Plumora-linux-x64.tar.gz" -C "$work"
+tar -xzf "$archive.tar.gz" -C "$work"
 cp -a "$work/bin/." "$root/usr/lib/plumora/"
 cp -a "$work/share" "$root/usr/"
 cp -a "$work/licenses/." "$root/usr/share/doc/plumora/"
@@ -49,7 +50,7 @@ Depends: $deps, libgtk-4-1 (>= 4.14)
 Description: Plumora, a tabbed UTF-8 text editor
  Configures the signed Plumora APT repository for future updates.
 EOF
-dpkg-deb --root-owner-group --build "$root" "$out/plumora_${version}-1_amd64.deb"
+dpkg-deb --root-owner-group --build "$root" "$archive.deb"
 cat > plumora.spec <<EOF
 Name: plumora
 Version: $version
@@ -76,4 +77,4 @@ cp -a "$root/usr" "$work/rpm/etc" %{buildroot}/
 /usr/share/icons/hicolor/*/apps/dev.farna.Plumora.*
 EOF
 rpmbuild --define "_topdir $work/rpmbuild" -bb plumora.spec
-cp "$work/rpmbuild/RPMS/x86_64/plumora-$version-1.x86_64.rpm" "$out/"
+cp "$work/rpmbuild/RPMS/x86_64/plumora-$version-1.x86_64.rpm" "$archive.rpm"

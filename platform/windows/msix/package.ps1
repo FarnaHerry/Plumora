@@ -51,7 +51,7 @@ function Write-StoreLogos([string]$Destination) {
 }
 
 $BuildDir = (Resolve-Path -LiteralPath $BuildDir).Path
-$name = "Plumora-v$Version-windows-x64.msix"
+$name = "Plumora-$Version-windows-x86_64.msix"
 $work = Join-Path $BuildDir ("msix-" + [guid]::NewGuid().ToString('N'))
 $payload = Join-Path $work 'payload'
 [void](New-Item -ItemType Directory -Path $work)

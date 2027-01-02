@@ -13,7 +13,7 @@ ctest --test-dir build-store -C Release --no-tests=error --output-on-failure
 cmake --build build-store --config Release --target PlumoraMSIX --parallel 3
 ```
 
-[手动工作流](../../../.github/workflows/store.yml)执行相同检查，只上传未签名的 Actions 构建产物。构建时不要启用 `PLUMORA_WINDOWS_SETUP`。脚本在独立目录暂存组件，用 MakeAppx 打包并解包，执行[包内容测试](../../../tests/msix.ps1)，通过后输出 `build-store/Plumora-vX.Y.Z-windows-x64.msix` 和 SHA-256。
+[手动工作流](../../../.github/workflows/store.yml)执行相同检查，只上传未签名的 Actions 构建产物。构建时不要启用 `PLUMORA_WINDOWS_SETUP`。脚本在独立目录暂存组件，用 MakeAppx 打包并解包，执行[包内容测试](../../../tests/msix.ps1)，通过后输出 `build-store/Plumora-X.Y.Z-windows-x86_64.msix` 和 SHA-256。
 
 [微软的版本规则](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/app-package-requirements#package-version-numbering)要求首段非零并保留末段。应用、文件名及 EXE 继续使用 CMake 的 X.Y.Z。MSIX 固定使用 (X+1).Y.Z.0，例如 0.1.13 对应 1.1.13.0，未来 1.0.0 对应 2.0.0.0。同一架构再次提交更新时先递增项目版本。
 

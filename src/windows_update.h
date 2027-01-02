@@ -23,12 +23,12 @@ inline du::UpdaterConfig WindowsUpdates() {
 
 inline bool IsPlumoraSetup(const du::ReleaseInfo& release) {
   const auto& a = release.asset;
-  const std::string tag = "v" + release.version.ToString();
+  const auto version = release.version.ToString();
   // The upstream signature payload does not include the download URL.
   return a.format == du::PackageFormat::WindowsSetupExe && a.platform == du::PlatformKind::Windows &&
          a.architecture == du::Architecture::X64 && a.size_bytes.value_or(0) > 0 &&
-         a.url == "https://github.com/FarnaHerry/Plumora/releases/download/" + tag +
-                  "/Plumora-" + tag + "-windows-x64-Setup.exe";
+         a.url == "https://github.com/FarnaHerry/Plumora/releases/download/v" + version +
+                  "/Plumora-" + version + "-windows-x86_64.exe";
 }
 
 struct UpdateStatus {
